@@ -12,7 +12,7 @@ Alles passiert im privaten Chat mit deinem Bot. Tippe auf **/** im Eingabefeld, 
 |---|---|---|
 | `XAUUSD` | Paar | Gold. Andere Paare wie `EURUSD` gehen auch |
 | `buy` | Richtung | `buy` `sell` (oder `long` `short`) |
-| `4150` | Entry | Wird bei Gold automatisch zur Zone `4148 – 4152` (±2 $). Eigene Zone: `4145-4150` |
+| `4150` | Entry | Wird bei Gold automatisch zur Zone `4147 – 4153` (±3 $). Eigene Zone: `4145-4150` |
 | `4140` | Stop-Loss | |
 | `4165 4180 4200` | Ziele TP1–TP3 | 1 bis 5 Ziele |
 | `10x` | Hebel (optional) | irgendwo einfügen |

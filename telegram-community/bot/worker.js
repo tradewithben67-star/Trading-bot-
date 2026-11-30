@@ -115,7 +115,7 @@ Du möchtest <b>{chat}</b> beitreten. Bitte lies kurz unsere Regeln und bestäti
 <b>Signal posten</b>
 <code>/signal XAUUSD buy 4150 4140 4165 4180</code>
 Reihenfolge: Paar · buy/sell · Entry · Stop · TP1 · TP2 · TP3
-• Ein Entry wie <code>4150</code> wird automatisch zur Zone <code>4148 – 4152</code>
+• Ein Entry wie <code>4150</code> wird automatisch zur Zone <code>4147 – 4153</code>
 • Eigene Zone geht auch: <code>4145-4150</code>
 • Hebel: <code>10x</code> irgendwo einfügen
 • Notiz: am Ende <code>| dein Text</code>
@@ -253,7 +253,7 @@ function config(env) {
     briefing: env.BRIEFING !== 'false',
     welcomeImage: env.WELCOME_IMAGE_URL || null,
     // Gesamtbreite der automatischen Entry-Zone bei Gold in Pips (40 = 4 $, also ±2 $). 0 = aus.
-    zonePips: env.ENTRY_ZONE_PIPS !== undefined && env.ENTRY_ZONE_PIPS !== '' ? Number(env.ENTRY_ZONE_PIPS) : 40,
+    zonePips: env.ENTRY_ZONE_PIPS !== undefined && env.ENTRY_ZONE_PIPS !== '' ? Number(env.ENTRY_ZONE_PIPS) : 60,
     kv: env.KV || null,
   };
 }

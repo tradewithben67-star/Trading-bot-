@@ -237,7 +237,7 @@ Schick `assets/banner.png` als Foto an deinen Bot. Er antwortet mit einer **Bild
 | `DELETE_JOIN_MESSAGES` | | `true` | Blendet „X ist beigetreten“ aus |
 | `BRIEFING` | | `true` | `false` schaltet das Morgen-Briefing aus |
 | `WELCOME_IMAGE_URL` | | – | Banner für das Startmenü |
-| `ENTRY_ZONE_PIPS` | | `40` | Breite der automatischen Entry-Zone bei Gold in Pips (40 = ±2 $). `0` schaltet sie aus |
+| `ENTRY_ZONE_PIPS` | | `60` | Breite der automatischen Entry-Zone bei Gold in Pips (60 = ±3 $). `0` schaltet sie aus |
 | Binding `KV` | | – | Speicher für Statistik und Wochenrückblick |
 
 Die Texte (Regeln, FAQ, Risikohinweis, Begrüßung) stehen ganz oben in `bot/worker.js` im Block `TEXT` und können dort direkt im Cloudflare-Editor angepasst werden.

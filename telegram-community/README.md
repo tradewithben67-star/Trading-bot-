@@ -1,4 +1,4 @@
-# Trading Community auf Telegram
+# GoldTraderBen · Gold-Trading-Community auf Telegram
 
 Eine komplette, sauber strukturierte Trading-Community auf Telegram, mit eigenem Bot, der **kostenlos in der Cloud läuft**. Du brauchst **keinen PC**: Alles wird mit iPad oder Handy eingerichtet und bedient.
 
@@ -17,10 +17,10 @@ telegram-community/
 
 ```mermaid
 flowchart TD
-    F["📂 Ordner-Link<br/>alle Chats mit 1 Klick"] --> N["📣 Trading Hub | News<br/>Kanal"]
-    F --> S["📈 Trading Hub | Signals<br/>Kanal"]
-    F --> C["💬 Trading Hub | Community<br/>Gruppe mit Topics"]
-    B["🤖 Trading Hub Bot<br/>läuft auf Cloudflare"] -- postet Signale & Updates --> S
+    F["📂 Ordner-Link<br/>alle Chats mit 1 Klick"] --> N["📣 GoldTraderBen | News<br/>Kanal"]
+    F --> S["📈 GoldTraderBen | Signals<br/>Kanal"]
+    F --> C["💬 GoldTraderBen | Community<br/>Gruppe mit Topics"]
+    B["🤖 GoldTraderBen Bot<br/>läuft auf Cloudflare"] -- postet Signale & Updates --> S
     B -- Willkommen, Briefing, Link-Schutz --> C
     B -- deine Posts --> N
     B -- Startmenü, Regeln, FAQ --> U["👤 Mitglied"]
@@ -45,14 +45,14 @@ flowchart TD
 - `/regeln`, `/stats`, `/faq`, `/disclaimer`
 
 **Für dich als Admin, alles per Handy**
-- `/signal BTCUSDT long 65000 63500 67000 69000` ➜ fertig gestaltetes Signal mit %-Abständen und R-Werten, erst als Vorschau, dann mit einem Tipp gepostet
+- `/signal XAUUSD buy 4150 4140 4165 4180` ➜ fertig gestaltetes Gold-Signal mit Pip-Abständen und R-Werten, erst als Vorschau, dann mit einem Tipp gepostet
 - Updates per Button unter dem Signal: 🎯 TP1/2/3 · 🛑 SL · ⚖️ BE · ❌ Storno (mit Sicherheitsabfrage). Erscheinen als Antwort direkt unter dem Signal.
 - Beliebige Nachricht (Text, Foto, Video, Sprachnachricht) an den Bot schicken ➜ Bot fragt: News, Signals oder Community?
 - Automatische Statistik: Trefferquote und Ergebnis in R, pro Monat und gesamt
 - Link-Schutz: Fremde Links von Mitgliedern werden gelöscht (TradingView bleibt erlaubt)
 
 **Automatisch**
-- ☀️ Morgen-Briefing jeden Werktag: BTC, ETH, SOL, Fear & Greed, Session-Zeiten
+- ☀️ Gold-Briefing jeden Werktag: XAU/USD-Preis, 24h-Veränderung, wichtige Zeiten (London, US-Daten, NY)
 - 📊 Wochenrückblick jeden Freitag im Signals-Kanal
 - 🔔 Optional: TradingView-Alerts landen im Topic „Alerts“
 
@@ -77,7 +77,7 @@ Der Bot läuft als **Cloudflare Worker**. Das ist ein kleines Programm, das Clou
 **A1. News-Kanal**
 1. Stift-Symbol ➜ **Neuer Kanal**
 2. Name und Beschreibung aus `TEXTE.md` einfügen, Profilbild `assets/news.png` setzen
-3. Typ: **Öffentlich** (z. B. `t.me/tradinghub_news`), damit du ihn überall teilen kannst
+3. Typ: **Öffentlich** (z. B. `t.me/goldtraderben_news`), damit du ihn überall teilen kannst
 4. Kanal-Info ➜ Bearbeiten:
    - **Reaktionen:** nur ausgewählte, z. B. 🔥 👍 🚀 ❤️
    - **Beiträge signieren:** aus
@@ -100,7 +100,7 @@ Der Bot läuft als **Cloudflare Worker**. Das ist ein kleines Programm, das Clou
 8. **Verlauf für neue Mitglieder:** sichtbar
 
 **A4. Ordner-Link (alle Chats mit einem Klick)**
-1. Einstellungen ➜ **Chat-Ordner** ➜ Neuer Ordner, Name „Trading Hub“
+1. Einstellungen ➜ **Chat-Ordner** ➜ Neuer Ordner, Name „GoldTraderBen“
 2. News, Signals und Community hinzufügen
 3. **Ordner teilen** ➜ Link erstellen (sieht aus wie `t.me/addlist/…`)
 4. Diesen Link überall teilen: Bio, Instagram, TikTok, YouTube.
@@ -108,7 +108,7 @@ Der Bot läuft als **Cloudflare Worker**. Das ist ein kleines Programm, das Clou
 ### B · Bot erstellen (Handy, ca. 5 Min.)
 
 1. In Telegram **@BotFather** öffnen ➜ `/newbot`
-2. Name: `Trading Hub Bot` · Benutzername: z. B. `TradingHubBot` (muss auf `bot` enden)
+2. Name: `GoldTraderBen Bot` · Benutzername: z. B. `GoldTraderBenBot` (muss auf `bot` enden)
 3. BotFather schickt dir den **Token** (z. B. `7123456789:AAF…`). **Niemandem zeigen!**
 4. `/setuserpic` ➜ deinen Bot wählen ➜ `assets/bot.png` senden
 5. `/setabouttext` ➜ Text aus `TEXTE.md`
@@ -122,8 +122,8 @@ Beschreibung und Befehlsmenü setzt der Bot später selbst.
 
 **C2. Worker anlegen**
 1. Links im Menü: **Workers & Pages** ➜ **Erstellen** (Create)
-2. **„Start with Hello World“** wählen, Name z. B. `trading-hub-bot` ➜ **Deploy**
-3. Du bekommst eine Adresse wie `https://trading-hub-bot.deinname.workers.dev`. **Merken!**
+2. **„Start with Hello World“** wählen, Name z. B. `goldtraderben-bot` ➜ **Deploy**
+3. Du bekommst eine Adresse wie `https://goldtraderben-bot.deinname.workers.dev`. **Merken!**
 
 **C3. Code einfügen**
 1. **Edit code** (Code bearbeiten)
@@ -139,14 +139,14 @@ Worker ➜ **Settings** ➜ **Variables and Secrets** ➜ **Add**:
 |---|---|---|
 | `BOT_TOKEN` | **Secret** | Token von BotFather |
 | `WEBHOOK_SECRET` | **Secret** | Ein eigenes Passwort, nur Buchstaben und Zahlen, z. B. `hub8Kq2xLm93` |
-| `BRAND_NAME` | Text | `Trading Hub` |
+| `BRAND_NAME` | Text | `GoldTraderBen` |
 
 Speichern / **Deploy**.
 
 **C5. Bot einschalten**
 Öffne in Safari:
 ```
-https://trading-hub-bot.deinname.workers.dev/setup?key=DEIN_WEBHOOK_SECRET
+https://goldtraderben-bot.deinname.workers.dev/setup?key=DEIN_WEBHOOK_SECRET
 ```
 Du siehst eine Checkliste. „Bot-Token“ und „Webhook verbunden“ müssen ✅ sein.
 
@@ -187,7 +187,7 @@ Für das Topic „Signal-Talk“: Topic lange drücken ➜ **Link kopieren**.
 | `LINK_FOLDER` | `https://t.me/addlist/…` | „📂 Alles beitreten“-Button |
 | `LINK_COMMUNITY` | `https://t.me/+…` | Community-Button |
 | `LINK_SIGNALS` | `https://t.me/+…` | Signals-Button |
-| `LINK_NEWS` | `https://t.me/tradinghub_news` | News-Button |
+| `LINK_NEWS` | `https://t.me/goldtraderben_news` | News-Button |
 | `LINK_SIGNAL_TALK` | `https://t.me/c/…/16` | „💬 Diskutieren“ unter jedem Signal |
 
 Danach `/setup?key=…` neu laden. **Alles sollte ✅ sein.**
@@ -195,9 +195,9 @@ Danach `/setup?key=…` neu laden. **Alles sollte ✅ sein.**
 ### E · Extras einschalten (ca. 5 Min.)
 
 **E1. Statistik & Wochenrückblick (KV-Speicher)**
-1. Cloudflare ➜ **Storage & Databases** ➜ **KV** ➜ **Create** ➜ Name `trading-hub`
+1. Cloudflare ➜ **Storage & Databases** ➜ **KV** ➜ **Create** ➜ Name `goldtraderben`
 2. Dein Worker ➜ **Bindings** ➜ **Add binding** ➜ **KV namespace**
-3. Variablenname: `KV` (genau so) ➜ Namespace `trading-hub` wählen ➜ Speichern
+3. Variablenname: `KV` (genau so) ➜ Namespace `goldtraderben` wählen ➜ Speichern
 
 **E2. Automatische Posts (Cron)**
 Worker ➜ **Settings** ➜ **Trigger Events** ➜ **Add** ➜ **Cron Triggers**:
@@ -212,7 +212,7 @@ Cloudflare rechnet in UTC, deshalb verschieben sich die deutschen Uhrzeiten mit 
 **E3. TradingView-Alerts (optional, braucht ein bezahltes TradingView-Abo)**
 Beim Alert unter „Benachrichtigungen“ ➜ **Webhook-URL**:
 ```
-https://trading-hub-bot.deinname.workers.dev/tv?key=DEIN_WEBHOOK_SECRET
+https://goldtraderben-bot.deinname.workers.dev/tv?key=DEIN_WEBHOOK_SECRET
 ```
 Die Alert-Nachricht erscheint im Topic „Alerts“.
 
@@ -228,7 +228,7 @@ Schick `assets/banner.png` als Foto an deinen Bot. Er antwortet mit einer **Bild
 | `BOT_TOKEN` | ✅ Secret | – | Token von @BotFather |
 | `WEBHOOK_SECRET` | ✅ Secret | – | Dein Passwort für `/setup` und `/tv` |
 | `ADMIN_IDS` | ✅ | – | User-IDs der Admins, mit Komma getrennt |
-| `BRAND_NAME` | | `Trading Hub` | Dein Community-Name in allen Texten |
+| `BRAND_NAME` | | `GoldTraderBen` | Dein Community-Name in allen Texten |
 | `COMMUNITY_GROUP_ID` / `SIGNALS_CHANNEL_ID` / `NEWS_CHANNEL_ID` | | – | Chat-IDs |
 | `TOPIC_WELCOME` / `TOPIC_NEWS` / `TOPIC_ANNOUNCE` / `TOPIC_ALERTS` | | – | Topic-IDs |
 | `LINK_FOLDER` / `LINK_COMMUNITY` / `LINK_SIGNALS` / `LINK_NEWS` / `LINK_SIGNAL_TALK` | | – | Links für Buttons |

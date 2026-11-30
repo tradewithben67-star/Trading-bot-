@@ -1,74 +1,74 @@
 # Texte zum Kopieren
 
-Alle Texte sind fertig formuliert. Ersetze **Trading Hub** durch deinen Namen und **@TradingHubBot** durch den Benutzernamen deines Bots.
+Alle Texte sind fertig formuliert. Ersetze **@GoldTraderBenBot** durch den echten Benutzernamen deines Bots, sobald du ihn bei @BotFather erstellt hast.
 Beschreibungen von Kanälen und Gruppen dürfen in Telegram höchstens 255 Zeichen lang sein. Alle Texte hier passen.
 
 ## Namen
 
 ### News-Kanal: Name
 ```text
-Trading Hub | News
+GoldTraderBen | News
 ```
 
 ### Signals-Kanal: Name
 ```text
-Trading Hub | Signals
+GoldTraderBen | Signals
 ```
 
 ### Community-Gruppe: Name
 ```text
-Trading Hub | Community
+GoldTraderBen | Community
 ```
 
 ### Ordner: Name
 ```text
-Trading Hub
+GoldTraderBen
 ```
 
 ### Bot: Anzeigename (bei @BotFather)
 ```text
-Trading Hub Bot
+GoldTraderBen Bot
 ```
 
 ## Beschreibungen
 
 ### News-Kanal: Beschreibung
 ```text
-📣 Offizielle News von Trading Hub
+📣 Offizielle News von GoldTraderBen
 
 Ankündigungen · Markt-Updates · Wochenausblick
 
-🤖 Start & alle Links: @TradingHubBot
+🤖 Start & alle Links: @GoldTraderBenBot
 
 ⚠️ Keine Finanzberatung.
 ```
 
 ### Signals-Kanal: Beschreibung
 ```text
-📈 Trading-Signale von Trading Hub
+📈 Trading-Signale von GoldTraderBen
 
 Klare Setups mit Entry, Stop-Loss & Zielen – plus Live-Updates direkt unter jedem Signal.
 
-🤖 Regeln, FAQ & Performance: @TradingHubBot
+🤖 Regeln, FAQ & Performance: @GoldTraderBenBot
 
 ⚠️ Keine Finanzberatung. Trading birgt hohe Risiken.
 ```
 
 ### Community-Gruppe: Beschreibung
 ```text
-💬 Die Trading Hub Community
+💬 Die GoldTraderBen Community
 
 Talk · Chart-Analysen · Education · Q&A – sauber sortiert in Themen.
 
 📜 Regeln: /regeln
-🤖 Alle Kanäle: @TradingHubBot
+🤖 Alle Kanäle: @GoldTraderBenBot
 
 ⚠️ Keine Finanzberatung.
 ```
 
 ### Bot: Info-Text (BotFather → /setabouttext)
 ```text
-Dein Zugang zu Trading Hub: Signals, News & Community – alles an einem Ort. 📈
+Dein Zugang zu GoldTraderBen: Signals, News & Community – alles an einem Ort. 📈
 ```
 
 ## Topics der Community
@@ -92,7 +92,7 @@ Dein Zugang zu Trading Hub: Signals, News & Community – alles an einem Ort. �
 ```text
 📌 START HIER
 
-Willkommen in der Trading Hub Community! So ist alles aufgebaut:
+Willkommen in der GoldTraderBen Community! So ist alles aufgebaut:
 
 📣 News-Kanal – Ankündigungen & Markt-Updates
 📈 Signals-Kanal – Setups mit Entry, Stop & Zielen
@@ -109,7 +109,7 @@ Willkommen in der Trading Hub Community! So ist alles aufgebaut:
 ☕ Off-Topic – alles außer Trading
 
 📜 Regeln: /regeln
-🤖 Alle Links & FAQ: @TradingHubBot
+🤖 Alle Links & FAQ: @GoldTraderBenBot
 
 ⚠️ Admins schreiben dich niemals zuerst per DM an.
 ```
@@ -122,7 +122,7 @@ Neu hier? Stell dich kurz vor:
 
 • Name / Spitzname
 • Seit wann tradest du?
-• Was tradest du? (Krypto, Forex, Indizes, Aktien …)
+• Was tradest du? (Gold, Forex, Indizes …)
 • Dein Ziel für die nächsten 12 Monate
 
 Wir freuen uns auf dich! 🙌
@@ -138,33 +138,76 @@ Hier wird über die Signale aus dem Signals-Kanal gesprochen.
 • Wie du das Signal umgesetzt hast
 • Teil-Gewinne & Management
 
-Bitte immer das Paar nennen (z. B. „BTC Long von heute“), damit alle wissen, worum es geht.
+Bitte immer das Paar nennen (z. B. „Gold Buy von heute“), damit alle wissen, worum es geht.
 ```
 
 ### 📊 Chart-Analysen – erster Beitrag
 ```text
 📊 CHART-ANALYSEN
 
-Teile deine eigenen Setups & Ideen.
+Hier teilt ihr eure eigenen Setups & Ideen – egal ob Anfänger oder Profi. Jede Analyse hilft der ganzen Community. 🥇
 
 So sieht ein guter Beitrag aus:
-1. Paar & Zeiteinheit (z. B. ETH/USDT · 4H)
-2. Screenshot oder TradingView-Link
-3. Deine Idee: Long/Short, Entry, Stop, Ziel
-4. Warum? (Struktur, Level, Indikator …)
 
-TradingView-Links sind erlaubt ✅
+1️⃣ Paar & Zeiteinheit
+z. B. XAUUSD · 1H
+
+2️⃣ Chart
+Screenshot oder TradingView-Link
+
+3️⃣ Deine Idee
+🟢 Buy oder 🔴 Sell
+📍 Entry:
+🛑 SL:
+🎯 TP:
+
+4️⃣ Warum?
+z. B. Support/Resistance, Trendlinie, Liquidität, Indikator
+
+━━━━━━━━━━━━━━━
+
+💡 Regeln für dieses Thema:
+• Nur eigene Analysen, keine kopierten Signale
+• Konstruktives Feedback, kein Schlechtreden
+• Fragen zu einer Analyse? Antworte direkt auf den Beitrag
+
+⚠️ Keine Finanzberatung – jede Analyse ist nur eine Meinung.
 ```
 
 ### 📰 Markt & News – erster Beitrag
 ```text
 📰 MARKT & NEWS
 
-Jeden Werktag kommt hier automatisch das Morgen-Briefing: Kurse, Stimmung (Fear & Greed) und die wichtigsten Session-Zeiten.
+Hier dreht sich alles um das, was Gold und die Märkte bewegt. 🥇
 
-Teilt hier auch wichtige News – bitte mit Quelle.
+Jeden Werktag kommt hier automatisch das Gold-Briefing: XAU/USD-Preis, 24h-Veränderung und die wichtigsten Zeiten.
 
-📅 Wirtschaftskalender: forexfactory.com/calendar
+Was hier reingehört:
+• Wichtige News zu Gold, USD & Zinsen
+• Wirtschaftstermine & ihre Auswirkungen
+• Geopolitik, die den Markt bewegt
+• Eure Einschätzungen zu aktuellen Ereignissen
+
+━━━━━━━━━━━━━━━
+
+📅 WICHTIGE TERMINE FÜR GOLD
+• CPI – US-Inflationsdaten
+• NFP – US-Arbeitsmarktbericht (1. Freitag im Monat)
+• FOMC – Zinsentscheid der US-Notenbank
+• FED-Reden – Hinweise auf künftige Zinsen
+
+⚠️ Rund um diese Termine kann Gold stark schwanken. Lieber 15 Minuten vorher und nachher nicht neu einsteigen.
+
+🔗 Wirtschaftskalender: forexfactory.com/calendar
+
+━━━━━━━━━━━━━━━
+
+💡 Regeln für dieses Thema:
+• News immer mit Quelle posten
+• Keine Gerüchte als Fakten verkaufen
+• Diskussion gerne direkt als Antwort auf die News
+
+⚠️ Keine Finanzberatung.
 ```
 
 ### 🎓 Education – erster Beitrag
@@ -203,7 +246,7 @@ Kein Angeben, kein Auslachen. 🤝
 
 Keine Frage ist zu klein. Admins und erfahrene Mitglieder helfen dir.
 
-Bevor du fragst: Schau kurz ins FAQ beim Bot (@TradingHubBot → ❓ FAQ).
+Bevor du fragst: Schau kurz ins FAQ beim Bot (@GoldTraderBenBot → ❓ FAQ).
 ```
 
 ### ☕ Off-Topic – erster Beitrag
@@ -221,12 +264,13 @@ Die Regeln gelten trotzdem: respektvoll bleiben, keine Werbung.
 ```text
 📈 SO LIEST DU UNSERE SIGNALE
 
-🟢 LONG = auf steigende Kurse
-🔴 SHORT = auf fallende Kurse
+🟢 BUY = auf steigende Kurse
+🔴 SELL = auf fallende Kurse
 
 📍 Entry – Einstiegspreis oder -Zone
 🛑 Stop – hier wird der Trade geschlossen, wenn er nicht aufgeht
 🎯 TP1/2/3 – Gewinnziele
+Pips – Abstand zum Entry (1 $ = 10 Pips)
 R – Chance im Verhältnis zum Risiko (2R = doppelter Gewinn im Vergleich zum Risiko)
 
 UPDATES kommen immer als Antwort direkt unter dem Signal:
@@ -238,13 +282,13 @@ GOLDENE REGELN
 3. Bei TP1: Teilgewinn + Stop auf Entry
 4. Kein Signal ist eine Garantie
 
-📊 Performance & FAQ: @TradingHubBot
+📊 Performance & FAQ: @GoldTraderBenBot
 ⚠️ Keine Finanzberatung.
 ```
 
 ### News-Kanal – angepinnter Beitrag
 ```text
-👋 WILLKOMMEN BEI TRADING HUB
+👋 WILLKOMMEN BEI GOLDTRADERBEN
 
 Hier bekommst du alle wichtigen Ankündigungen, Markt-Updates und jeden Sonntag den Wochenausblick.
 
@@ -253,7 +297,7 @@ Unsere Kanäle:
 📈 Signals – Setups mit Entry, Stop & Zielen
 💬 Community – Austausch in Themen
 
-🤖 Alles mit einem Klick: @TradingHubBot
+🤖 Alles mit einem Klick: @GoldTraderBenBot
 
 ⚠️ Keine Finanzberatung.
 ```
@@ -272,9 +316,9 @@ Wichtige Termine
 • Fr – 
 
 Meine Watchlist
-• BTC – 
-• ETH – 
-• Gold – 
+• Gold (XAU/USD) – 
+• US-Dollar (DXY) – 
+• Silber – 
 
 Fokus der Woche: 
 

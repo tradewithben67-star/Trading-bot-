@@ -5,41 +5,43 @@ Alles passiert im privaten Chat mit deinem Bot. Tippe auf **/** im Eingabefeld, 
 ## Signal posten
 
 ```
-/signal BTCUSDT long 65000 63500 67000 69000 71000
+/signal XAUUSD buy 4150 4140 4165 4180 4200
 ```
 
 | Teil | Bedeutung | Varianten |
 |---|---|---|
-| `BTCUSDT` | Paar | `EURUSD`, `XAUUSD`, `ETH/USDT`, `US30` |
-| `long` | Richtung | `long` `short` `buy` `sell` |
-| `65000` | Entry | Zone: `64800-65200` |
-| `63500` | Stop-Loss | |
-| `67000 69000 71000` | Ziele TP1–TP3 | 1 bis 5 Ziele |
+| `XAUUSD` | Paar | Gold. Andere Paare wie `EURUSD` gehen auch |
+| `buy` | Richtung | `buy` `sell` (oder `long` `short`) |
+| `4150` | Entry | Zone: `4148-4152` |
+| `4140` | Stop-Loss | |
+| `4165 4180 4200` | Ziele TP1–TP3 | 1 bis 5 Ziele |
 | `10x` | Hebel (optional) | irgendwo einfügen |
 | `\| Text` | Notiz (optional) | ganz am Ende |
 
-Kommas gehen auch: `1,0850` wird zu `1.0850`.
+Kommas gehen auch: `4150,5` wird zu `4150.5`.
 
-**Ablauf:** Befehl senden ➜ Vorschau prüfen ➜ **✅ Jetzt posten**. Der Bot rechnet die Prozent-Abstände und R-Werte aus und prüft, ob Stop und Ziele auf der richtigen Seite liegen.
+Bei Gold zeigt der Bot die Abstände in **Pips** (1 Pip = 0,10 $, also 1 $ = 10 Pips) und schreibt **BUY/SELL**.
+
+**Ablauf:** Befehl senden ➜ Vorschau prüfen ➜ **✅ Jetzt posten**. Der Bot rechnet die Pip-Abstände und R-Werte aus und prüft, ob Stop und Ziele auf der richtigen Seite liegen.
 
 So sieht es im Kanal aus:
 
 ```
-🟢 LONG · BTC/USDT  ·  ⚡ 10x
+🟢 BUY · XAU/USD
 ━━━━━━━━━━━━━━━
-📍 Entry   64800 – 65200
-🛑 Stop    63500  (−2,3 %)
-🎯 TP1     67000  (+3,1 % · 1,3R)
-🎯 TP2     69000  (+6,2 % · 2,7R)
-🎯 TP3     71000  (+9,2 % · 4,0R)
+📍 Entry   4148 – 4152
+🛑 Stop    4140  (−100 Pips · −1R)
+🎯 TP1     4165  (+150 Pips · 1,5R)
+🎯 TP2     4180  (+300 Pips · 3,0R)
+🎯 TP3     4200  (+500 Pips · 5,0R)
 ━━━━━━━━━━━━━━━
-📝 Breakout über Range
+📝 Retest Support
 
 ⚖️ Risiko max. 1–2 % pro Trade
 🛡 Bei TP1 Stop auf Entry ziehen
 
-#BTC #LONG
-⚠️ Keine Finanzberatung · Trading Hub
+#GOLD #XAUUSD #BUY
+⚠️ Keine Finanzberatung · GoldTraderBen
 ```
 
 ## Signal-Updates
@@ -57,9 +59,9 @@ Jeder Button fragt einmal nach („Ja, posten“), damit nichts aus Versehen rau
 
 | Befehl | Was im Kanal erscheint |
 |---|---|
-| `/update 512 tp1` | 🎯 TP1 erreicht! +3,1 % · +1,3R, plus Hinweis „Stop auf Entry“ |
+| `/update 512 tp1` | 🎯 TP1 erreicht! +150 Pips · +1,5R, plus Hinweis „Stop auf Entry“ |
 | `/update 512 tp2 Rest laufen lassen` | 🎯 TP2 erreicht! mit deinem Kommentar |
-| `/update 512 sl` | 🛑 Stop-Loss erreicht · −1R |
+| `/update 512 sl` | 🛑 Stop-Loss erreicht · −100 Pips · −1R |
 | `/update 512 be` | ⚖️ Break-Even |
 | `/update 512 cancel` | ❌ Signal storniert |
 | `/update 512 close 1.8` | ✅ Trade geschlossen · +1,8R |
@@ -80,7 +82,7 @@ Tipp: Formatierung (fett, kursiv, Links) bleibt erhalten.
 |---|---|---|
 | `/offen` | Bot | Laufende Signale |
 | `/stats` | Bot & Gruppe | Trefferquote und Ergebnis in R |
-| `/briefing` | Bot | Morgen-Briefing sofort senden (gut zum Testen) |
+| `/briefing` | Bot | Gold-Briefing sofort senden (gut zum Testen) |
 | `/rueckblick` | Bot | Wochenrückblick sofort senden |
 | `/id` | Bot, Gruppe, Topic | Zeigt User-, Gruppen- und Topic-ID |
 | `/admin` | Bot | Diese Hilfe im Bot |

@@ -12,7 +12,7 @@
  *   ADMIN_IDS                      Deine Telegram-User-ID(s), Komma-getrennt
  *
  *  ── Chats ───────────────────────────────────────────────────────────
- *   BRAND_NAME                     z. B. "Trading Hub"
+ *   BRAND_NAME                     z. B. "GoldTraderBen"
  *   COMMUNITY_GROUP_ID             ID der Community-Gruppe (-100…)
  *   SIGNALS_CHANNEL_ID             ID des Signals-Kanals   (-100…)
  *   NEWS_CHANNEL_ID                ID des News-Kanals      (-100…)
@@ -76,7 +76,7 @@ Verstöße ➜ Verwarnung, Stummschaltung oder Bann.`,
 
 Alle Inhalte von {brand} dienen ausschließlich der Bildung und Information. Sie sind <b>keine Anlage-, Finanz- oder Steuerberatung</b>.
 
-Trading mit Krypto, Forex, CFDs und Hebelprodukten ist mit einem <b>hohen Verlustrisiko</b> verbunden – bis hin zum Totalverlust. Vergangene Ergebnisse garantieren keine zukünftigen Gewinne.
+Trading mit Gold, Forex, CFDs und Hebelprodukten ist mit einem <b>hohen Verlustrisiko</b> verbunden – bis hin zum Totalverlust. Vergangene Ergebnisse garantieren keine zukünftigen Gewinne.
 
 Handle nur mit Geld, dessen Verlust du verkraften kannst, und riskiere pro Trade nur einen kleinen Teil deines Kontos (z. B. 1–2 %).`,
 
@@ -113,9 +113,9 @@ Du möchtest <b>{chat}</b> beitreten. Bitte lies kurz unsere Regeln und bestäti
   adminHelp: `🛠 <b>Admin-Befehle</b>
 
 <b>Signal posten</b>
-<code>/signal BTCUSDT long 65000 63500 67000 69000</code>
-Reihenfolge: Paar · long/short · Entry · Stop · TP1 · TP2 · TP3
-• Entry-Zone: <code>64800-65200</code>
+<code>/signal XAUUSD buy 4150 4140 4165 4180</code>
+Reihenfolge: Paar · buy/sell · Entry · Stop · TP1 · TP2 · TP3
+• Entry-Zone: <code>4148-4152</code>
 • Hebel: <code>10x</code> irgendwo einfügen
 • Notiz: am Ende <code>| dein Text</code>
 ➜ Du bekommst eine Vorschau mit „Posten“-Button.
@@ -202,7 +202,7 @@ function config(env) {
   return {
     token: env.BOT_TOKEN,
     secret: env.WEBHOOK_SECRET,
-    brand: env.BRAND_NAME || 'Trading Hub',
+    brand: env.BRAND_NAME || 'GoldTraderBen',
     admins: list(env.ADMIN_IDS).map(Number).filter(Boolean),
     groupId: id(env.COMMUNITY_GROUP_ID),
     signalsId: id(env.SIGNALS_CHANNEL_ID),
@@ -607,12 +607,12 @@ async function postToTarget(c, q, key, answer) {
 // ─────────────────────────────────────────────────────────────────────
 
 const SIGNAL_USAGE = `Format:
-<code>/signal PAAR long|short ENTRY STOP TP1 [TP2] [TP3]</code>
+<code>/signal PAAR buy|sell ENTRY STOP TP1 [TP2] [TP3]</code>
 
 Beispiele:
-<code>/signal BTCUSDT long 65000 63500 67000 69000</code>
-<code>/signal EURUSD short 1.0850-1.0870 1.0910 1.0800 1.0750 | London-Breakout</code>
-<code>/signal SOLUSDT long 142 136 150 158 10x</code>`;
+<code>/signal XAUUSD buy 4150 4140 4165 4180</code>
+<code>/signal XAUUSD sell 4172-4175 4182 4160 4150 4140 | Rejection am Widerstand</code>
+<code>/signal XAUUSD buy 4150 4143 4160 4170 4190</code>`;
 
 function parseSignal(raw) {
   const body = String(raw || '').replace(/^\/signal(@\w+)?/i, '').trim();
@@ -662,7 +662,8 @@ function parseSignal(raw) {
 
   const m = /^(.+?)(USDT|USDC|BUSD|USD|EUR|BTC|ETH|JPY|GBP|CHF|AUD|CAD|NZD)$/.exec(pair);
   const display = pair.includes('/') ? pair : m ? `${m[1]}/${m[2]}` : pair;
-  const tag = display.split('/')[0].replace(/[^A-Z0-9]/g, '');
+  const base = display.split('/')[0].replace(/[^A-Z0-9]/g, '');
+  const tag = isGold({ pair: display }) ? 'GOLD #XAUUSD' : base;
 
   return {
     pair: display,
@@ -679,30 +680,40 @@ function parseSignal(raw) {
   };
 }
 
+// Gold (XAU/USD): Abstände in Pips statt Prozent. 1 Pip = 0,10 $ (üblich in Gold-Signalgruppen).
+const isGold = (sig) => /^(XAU|GOLD)/.test(String(sig.pair || ''));
+const dirLabel = (sig) => (isGold(sig) ? (sig.dir === 'LONG' ? 'BUY' : 'SELL') : sig.dir);
+
 function metrics(sig) {
   const s = sig.dir === 'LONG' ? 1 : -1;
   const risk = Math.abs(sig.entry - sig.sl);
+  const gold = isGold(sig);
+  const dist = (price) => {
+    const d = s * (price - sig.entry);
+    if (!gold) return pct((d / sig.entry) * 100);
+    return `${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.round(Math.abs(d) * 10).toLocaleString('de-DE')} Pips`;
+  };
   return {
-    slPct: (s * (sig.sl - sig.entry) / sig.entry) * 100,
-    tps: sig.tps.map((tp) => ({ pct: (s * (tp - sig.entry) / sig.entry) * 100, r: Math.abs(tp - sig.entry) / risk })),
+    sl: dist(sig.sl),
+    tps: sig.tps.map((tp) => ({ dist: dist(tp), r: Math.abs(tp - sig.entry) / risk })),
   };
 }
 
 function renderSignal(c, sig) {
   const m = metrics(sig);
   const L = [];
-  L.push(`${sig.dir === 'LONG' ? '🟢' : '🔴'} <b>${sig.dir}</b> · <b>${esc(sig.pair)}</b>${sig.leverage ? `  ·  ⚡ ${esc(sig.leverage)}x` : ''}`);
+  L.push(`${sig.dir === 'LONG' ? '🟢' : '🔴'} <b>${dirLabel(sig)}</b> · <b>${esc(sig.pair)}</b>${sig.leverage ? `  ·  ⚡ ${esc(sig.leverage)}x` : ''}`);
   L.push(LINE);
   L.push(`📍 <b>Entry</b>   <code>${esc(sig.entryStr)}</code>`);
-  L.push(`🛑 <b>Stop</b>    <code>${esc(sig.slStr)}</code>  <i>(${pct(m.slPct)})</i>`);
+  L.push(`🛑 <b>Stop</b>    <code>${esc(sig.slStr)}</code>  <i>(${m.sl} · −1R)</i>`);
   sig.tpStrs.forEach((t, i) => {
-    L.push(`🎯 <b>TP${i + 1}</b>     <code>${esc(t)}</code>  <i>(${pct(m.tps[i].pct)} · ${num1(m.tps[i].r)}R)</i>`);
+    L.push(`🎯 <b>TP${i + 1}</b>     <code>${esc(t)}</code>  <i>(${m.tps[i].dist} · ${num1(m.tps[i].r)}R)</i>`);
   });
   L.push(LINE);
   if (sig.note) L.push(`📝 ${esc(sig.note)}`, '');
   L.push(`⚖️ Risiko max. 1–2 % pro Trade${sig.tps.length > 1 ? '\n🛡 Bei TP1 Stop auf Entry ziehen' : ''}`);
   L.push('');
-  L.push(`#${sig.tag} #${sig.dir}`);
+  L.push(`#${sig.tag} #${dirLabel(sig)}`);
   L.push(`<i>⚠️ Keine Finanzberatung · ${esc(c.brand)}</i>`);
   return L.join('\n');
 }
@@ -859,7 +870,7 @@ async function publishUpdate(c, id, act, extra, sigFromCard, rValue = null, prio
 }
 
 function updateText(sig, act, extra, rValue, wasWin) {
-  const head = sig ? ` · ${esc(sig.pair)} ${sig.dir}` : '';
+  const head = sig ? ` · ${esc(sig.pair)} ${dirLabel(sig)}` : '';
   const m = sig ? metrics(sig) : null;
   const note = extra ? `\n\n💬 ${esc(extra)}` : '';
   const tp = /^tp(\d)$/.exec(act);
@@ -869,14 +880,14 @@ function updateText(sig, act, extra, rValue, wasWin) {
     const t = m && m.tps[n - 1];
     const last = sig && n >= sig.tps.length;
     let s = `🎯 <b>TP${n} erreicht!</b>${head}`;
-    if (t) s += `\n<b>${pct(t.pct)}</b> · <b>+${num1(t.r)}R</b> 🔥`;
+    if (t) s += `\n<b>${t.dist}</b> · <b>+${num1(t.r)}R</b> 🔥`;
     if (n === 1 && !last) s += '\n🛡 Jetzt Stop auf Entry ziehen – ab hier risikofrei.';
     if (last) s += '\n🏁 Alle Ziele erreicht – Trade abgeschlossen!';
     return s + note;
   }
   if (act === 'sl') {
     if (wasWin) return `🛡 <b>Rest-Position ausgestoppt</b>${head}\nDie Gewinne aus den Zielen bleiben gesichert.` + note;
-    return `🛑 <b>Stop-Loss erreicht</b>${head}\n<b>−1R</b> · Gehört dazu – Risk-Management schützt das Konto. Nächstes Setup kommt. 💪` + note;
+    return `🛑 <b>Stop-Loss erreicht</b>${head}\n<b>${m ? m.sl + ' · ' : ''}−1R</b> · Gehört dazu – Risk-Management schützt das Konto. Nächstes Setup kommt. 💪` + note;
   }
   if (act === 'be') return `⚖️ <b>Break-Even</b>${head}\nRest-Position bei Entry geschlossen – kein Verlust.` + note;
   if (act === 'cancel') return `❌ <b>Signal storniert</b>${head}\nEntry wurde nicht erreicht – bitte keine Order mehr platzieren.` + note;
@@ -984,7 +995,7 @@ async function openSignalsText(c) {
   if (!open.length) return '✅ Keine laufenden Signale.';
   const lines = open.slice(0, 30).map((s) => {
     const state = s.hits.length ? `TP${Math.max(...s.hits)} ✔️` : 'offen';
-    return `<code>${s.id}</code> · ${s.dir === 'LONG' ? '🟢' : '🔴'} ${esc(s.pair)} · ${state}`;
+    return `<code>${s.id}</code> · ${s.dir === 'LONG' ? '🟢' : '🔴'} ${esc(s.pair)} ${dirLabel(s)} · ${state}`;
   });
   return `⏳ <b>Laufende Signale</b>\n\n${lines.join('\n')}\n\nUpdate: <code>/update ID tp1</code>`;
 }
@@ -995,34 +1006,31 @@ async function openSignalsText(c) {
 
 async function sendBriefing(c, force = false) {
   if ((!c.briefing && !force) || !c.groupId) return false;
-  const [prices, fng] = await Promise.all([
-    getJson('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd&include_24hr_change=true'),
-    getJson('https://api.alternative.me/fng/?limit=1'),
+  // Gold-Spotpreis (gold-api.com, ohne Schlüssel) + 24h-Veränderung über PAX Gold (CoinGecko, folgt dem Goldpreis)
+  const [spot, paxg] = await Promise.all([
+    getJson('https://api.gold-api.com/price/XAU'),
+    getJson('https://api.coingecko.com/api/v3/simple/price?ids=pax-gold&vs_currencies=usd&include_24hr_change=true'),
   ]);
+  const px = paxg && paxg['pax-gold'];
+  const price = (spot && Number(spot.price)) || (px && px.usd) || null;
+  const change = px && typeof px.usd_24h_change === 'number' ? px.usd_24h_change : null;
 
   const day = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Berlin' });
-  const L = [`☀️ <b>Guten Morgen, Trader!</b>`, `<i>${day}</i>`, ''];
+  const L = [`☀️ <b>Guten Morgen, Gold-Trader!</b>`, `<i>${day}</i>`, ''];
 
-  if (prices) {
-    L.push('<b>Markt-Check</b>');
-    for (const [id, sym] of [['bitcoin', 'BTC'], ['ethereum', 'ETH'], ['solana', 'SOL']]) {
-      const p = prices[id];
-      if (!p) continue;
-      const ch = p.usd_24h_change || 0;
-      L.push(`${ch >= 0 ? '🟢' : '🔴'} ${sym}  <code>$${p.usd.toLocaleString('de-DE', { maximumFractionDigits: p.usd < 10 ? 2 : 0 })}</code>  ${pct(ch)}`);
-    }
+  if (price) {
+    const arrow = change === null ? '🥇' : change >= 0 ? '🟢' : '🔴';
+    const p = price.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    L.push('<b>Gold-Check</b>');
+    L.push(`${arrow} XAU/USD  <code>$${p}</code>${change === null ? '' : `  ${pct(change)} (24h)`}`);
+    L.push('');
   }
-  const f = fng && fng.data && fng.data[0];
-  if (f) {
-    const de = { 'Extreme Fear': 'Extreme Angst', Fear: 'Angst', Neutral: 'Neutral', Greed: 'Gier', 'Extreme Greed': 'Extreme Gier' };
-    L.push(`🧭 Fear &amp; Greed: <b>${f.value}</b> – ${de[f.value_classification] || f.value_classification}`);
-  }
-  if (prices || f) L.push('');
 
-  L.push('<b>Sessions (deutsche Zeit)</b>');
-  L.push('🇬🇧 London-Open 09:00 · 🇺🇸 NY-Aktien 15:30');
+  L.push('<b>Wichtige Zeiten (deutsche Zeit)</b>');
+  L.push('🇬🇧 London-Open 09:00');
+  L.push('🇺🇸 US-Daten meist 14:30 · NY-Open 15:30');
   L.push('');
-  L.push('📅 Check den Wirtschaftskalender, bevor du tradest.');
+  L.push('📅 CPI, NFP oder FED heute? Gold kann stark schwanken – check den Kalender.');
   L.push('🎯 Plane deinen Trade – trade deinen Plan.');
 
   const row = [{ text: '📅 Wirtschaftskalender', url: 'https://www.forexfactory.com/calendar' }];
@@ -1043,7 +1051,7 @@ async function sendWeeklyRecap(c) {
   const best = list.filter((x) => x.status === 'win').sort((a, b) => b.r - a.r)[0];
   const kw = isoWeek(new Date());
   const L = [`📊 <b>Wochenrückblick · KW ${kw}</b>`, LINE, summaryLines(s)];
-  if (best) L.push('', `🏆 <b>Top-Trade:</b> ${esc(best.pair)} ${best.dir} · +${num1(best.r)}R`);
+  if (best) L.push('', `🏆 <b>Top-Trade:</b> ${esc(best.pair)} ${dirLabel(best)} · +${num1(best.r)}R`);
   L.push(LINE, 'Schönes Wochenende – und denkt dran: Kapital schützen geht vor. 🏖', `<i>⚠️ Keine Finanzberatung · ${esc(c.brand)}</i>`);
   const r = await send(c, target, L.join('\n'));
   return r.ok;
@@ -1105,7 +1113,7 @@ async function runSetup(c, origin) {
     { command: 'offen', description: '⏳ Laufende Signale' },
     { command: 'update', description: '🔄 Update zu einem Signal' },
     { command: 'stats', description: '📊 Performance' },
-    { command: 'briefing', description: '☀️ Morgen-Briefing jetzt senden' },
+    { command: 'briefing', description: '☀️ Gold-Briefing jetzt senden' },
     { command: 'rueckblick', description: '🗓 Wochenrückblick jetzt senden' },
     { command: 'id', description: '🪪 IDs anzeigen' },
     { command: 'admin', description: '🛠 Admin-Hilfe' },

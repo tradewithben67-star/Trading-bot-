@@ -143,8 +143,27 @@ const LINE = '━━━━━━━━━━━━━━━';
 
 export default {
   async fetch(request, env, ctx) {
-    const c = config(env);
+    const c = await loadConfig(env);
     const url = new URL(request.url);
+    const keyOk = !!c.secret && url.searchParams.get('key') === c.secret;
+
+    if (url.pathname === '/connect') {
+      if (!keyOk) return html(page('🔒 Falscher Schlüssel', '<p>Bitte den vollständigen Link verwenden.</p>'), 403);
+      if (request.method === 'POST') return html(await connectBot(c, request, url.origin));
+      return html(connectPage(c, url));
+    }
+
+    if (url.pathname === '/info') {
+      if (!keyOk) return new Response('forbidden', { status: 403 });
+      const me = c.token ? await tg(c, 'getMe') : null;
+      const seen = c.kv ? (await c.kv.get('seen', 'json')) || {} : {};
+      return Response.json({ bot: me && me.ok ? me.result : null, seen });
+    }
+
+    if (url.pathname === '/invite') {
+      if (!keyOk) return new Response('forbidden', { status: 403 });
+      return Response.json(await createInviteLinks(c));
+    }
 
     if (url.pathname === '/webhook' && request.method === 'POST') {
       if (!c.secret || request.headers.get('X-Telegram-Bot-Api-Secret-Token') !== c.secret) {
@@ -178,7 +197,7 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    const c = config(env);
+    const c = await loadConfig(env);
     const t = new Date(event.scheduledTime);
     // Freitag-Nachmittag (UTC) = Wochenrückblick, alles andere = Morgen-Briefing
     if (t.getUTCDay() === 5 && t.getUTCHours() >= 12) ctx.waitUntil(sendWeeklyRecap(c));
@@ -189,6 +208,13 @@ export default {
 // ─────────────────────────────────────────────────────────────────────
 //  KONFIGURATION
 // ─────────────────────────────────────────────────────────────────────
+
+// Bot-Token: entweder als Cloudflare-Secret BOT_TOKEN oder über die Seite /connect (dann im KV-Speicher).
+async function loadConfig(env) {
+  const c = config(env);
+  if (!c.token && c.kv) c.token = (await c.kv.get('bot_token')) || undefined;
+  return c;
+}
 
 function config(env) {
   const list = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean);
@@ -284,6 +310,7 @@ function parseCommand(text, username) {
 // ─────────────────────────────────────────────────────────────────────
 
 async function handleUpdate(c, u, ctx) {
+  ctx.waitUntil(recordSeen(c, u).catch((e) => console.warn('recordSeen', e)));
   if (u.callback_query) return onCallback(c, u.callback_query);
   if (u.chat_join_request) return onJoinRequest(c, u.chat_join_request);
   const msg = u.message;
@@ -1085,7 +1112,7 @@ async function runSetup(c, origin) {
   const wh = await tg(c, 'setWebhook', {
     url: `${origin}/webhook`,
     secret_token: c.secret,
-    allowed_updates: ['message', 'callback_query', 'chat_join_request'],
+    allowed_updates: ['message', 'channel_post', 'callback_query', 'chat_join_request', 'my_chat_member'],
     drop_pending_updates: true,
   });
   ok('Webhook verbunden', wh.ok, wh.ok ? `${origin}/webhook` : esc(wh.description));
@@ -1151,10 +1178,95 @@ async function runSetup(c, origin) {
   return page('Einrichtung', `<ul>${rows.join('')}</ul><p>Fertig? Öffne <a href="https://t.me/${me.result.username}">@${me.result.username}</a> und tippe /start.</p>`);
 }
 
+// ─────────────────────────────────────────────────────────────────────
+//  VERBINDEN & IDs MERKEN  (/connect, /info, /invite)
+// ─────────────────────────────────────────────────────────────────────
+
+function connectPage(c, url) {
+  const done = c.token ? '<p class="ok-note">✅ Ein Bot ist bereits verbunden. Du kannst ihn hier ersetzen.</p>' : '';
+  return page(
+    '🤖 Bot verbinden',
+    `${done}<p>Füge hier den Token ein, den dir <b>@BotFather</b> geschickt hat (sieht aus wie <code>7123456789:AAF…</code>).</p>
+<form method="post" action="/connect?key=${encodeURIComponent(url.searchParams.get('key'))}">
+<input name="token" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="7123456789:AAF…" required
+ style="width:100%;font:16px monospace;padding:14px;border-radius:10px;border:1px solid #2a3442;background:#0b1016;color:#e8edf3;box-sizing:border-box">
+<button style="margin-top:14px;width:100%;padding:14px;font:600 17px -apple-system,sans-serif;border:0;border-radius:10px;background:#2fbf71;color:#04130b">Bot verbinden</button>
+</form><p><small>Der Token wird nur in deinem Cloudflare-Konto gespeichert.</small></p>`
+  );
+}
+
+async function connectBot(c, request, origin) {
+  if (!c.kv) return page('⚠️ Speicher fehlt', '<p>Der KV-Speicher ist nicht verbunden.</p>');
+  const form = await request.formData().catch(() => null);
+  const token = String((form && form.get('token')) || '').trim();
+  if (!/^\d+:[\w-]{30,}$/.test(token)) {
+    return page('❌ Das sieht nicht wie ein Bot-Token aus', '<p>Ein Bot-Token sieht so aus: <code>7123456789:AAF…</code> (Zahlen, Doppelpunkt, Buchstaben). Geh zurück und versuch es nochmal.</p>');
+  }
+  const test = await tg({ ...c, token }, 'getMe');
+  if (!test.ok) return page('❌ Telegram kennt diesen Token nicht', `<p>${esc(test.description)}</p><p>Kopiere den Token nochmal bei @BotFather.</p>`);
+  await c.kv.put('bot_token', token);
+  c.token = token;
+  BOT_USERNAME = null;
+  return runSetup(c, origin);
+}
+
+let SEEN_CACHE = null;
+async function recordSeen(c, u) {
+  if (!c.kv) return;
+  const seen = SEEN_CACHE || (await c.kv.get('seen', 'json')) || {};
+  seen.chats = seen.chats || {};
+  seen.users = seen.users || {};
+  seen.topics = seen.topics || {};
+  let changed = false;
+  const put = (obj, key, val) => {
+    if (JSON.stringify(obj[key]) !== JSON.stringify(val)) {
+      obj[key] = val;
+      changed = true;
+    }
+  };
+
+  if (u.my_chat_member) {
+    const m = u.my_chat_member;
+    put(seen.chats, m.chat.id, { title: m.chat.title || '', type: m.chat.type, is_forum: !!m.chat.is_forum, bot: m.new_chat_member.status });
+  }
+  const msg = u.message || u.channel_post || (u.callback_query && u.callback_query.message);
+  if (msg && msg.chat) {
+    const ch = msg.chat;
+    if (ch.type === 'private' && u.message && msg.from) {
+      put(seen.users, msg.from.id, { name: msg.from.first_name || '', username: msg.from.username || '' });
+    } else if (ch.type !== 'private') {
+      const prev = seen.chats[ch.id] || {};
+      put(seen.chats, ch.id, { ...prev, title: ch.title || prev.title || '', type: ch.type, is_forum: !!ch.is_forum || !!prev.is_forum });
+      if (msg.message_thread_id && (msg.is_topic_message || msg.forum_topic_created)) {
+        const created = msg.forum_topic_created || (msg.reply_to_message && msg.reply_to_message.forum_topic_created);
+        const edited = msg.forum_topic_edited && msg.forum_topic_edited.name;
+        const key = `${ch.id}:${msg.message_thread_id}`;
+        const old = seen.topics[key] || {};
+        put(seen.topics, key, { chat: ch.id, thread: msg.message_thread_id, name: edited || (created && created.name) || old.name || '' });
+      }
+    }
+  }
+  SEEN_CACHE = seen;
+  if (changed) await c.kv.put('seen', JSON.stringify(seen));
+}
+
+async function createInviteLinks(c) {
+  const out = {};
+  const make = async (key, chat, joinRequest) => {
+    if (!chat) return;
+    const r = await tg(c, 'createChatInviteLink', { chat_id: chat, name: `${c.brand} ${key}`, creates_join_request: joinRequest });
+    out[key] = r.ok ? r.result.invite_link : { error: r.description };
+  };
+  await make('community', c.groupId, true);
+  await make('signals', c.signalsId, true);
+  await make('news', c.newsId, false);
+  return out;
+}
+
 function setupMissingPage(c) {
   return page(
     '⚙️ Fast geschafft',
-    `<p>Es fehlen noch Pflicht-Einstellungen in Cloudflare (Settings → Variables and Secrets):</p><ul>${!c.token ? '<li class="bad">BOT_TOKEN</li>' : ''}${!c.secret ? '<li class="bad">WEBHOOK_SECRET</li>' : ''}</ul>`
+    `<p>Es fehlen noch Pflicht-Einstellungen:</p><ul>${!c.token ? '<li class="bad">Bot-Token – über <code>/connect?key=…</code> eintragen oder als Secret BOT_TOKEN</li>' : ''}${!c.secret ? '<li class="bad">WEBHOOK_SECRET</li>' : ''}</ul>`
   );
 }
 

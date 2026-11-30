@@ -50,7 +50,8 @@ So sieht es im Kanal aus:
 
 ```
 [ 🎯 TP1 ] [ 🎯 TP2 ] [ 🎯 TP3 ]
-[ 🛑 SL  ] [ ⚖️ BE  ] [ ❌ Storno ]
+[ 🛡 SL auf BE ziehen ] [ ⚖️ BE erreicht ]
+[ 🛑 SL erreicht      ] [ ❌ Storno      ]
 ```
 
 Jeder Button fragt einmal nach („Ja, posten“), damit nichts aus Versehen rausgeht. Erledigte Ziele bekommen ein ✔️.
@@ -62,7 +63,8 @@ Jeder Button fragt einmal nach („Ja, posten“), damit nichts aus Versehen rau
 | `/update 512 tp1` | 🎯 TP1 erreicht! +150 Pips · +1,5R, plus Hinweis „Stop auf Entry“ |
 | `/update 512 tp2 Rest laufen lassen` | 🎯 TP2 erreicht! mit deinem Kommentar |
 | `/update 512 sl` | 🛑 Stop-Loss erreicht · −100 Pips · −1R |
-| `/update 512 be` | ⚖️ Break-Even |
+| `/update 512 slbe` | 🛡 SL auf Break-Even ziehen! (Hinweis an alle, Trade läuft weiter) |
+| `/update 512 be` | ⚖️ Break-Even erreicht (Trade ohne Verlust geschlossen) |
 | `/update 512 cancel` | ❌ Signal storniert |
 | `/update 512 close 1.8` | ✅ Trade geschlossen · +1,8R |
 | `/update 512 Teilgewinne sichern!` | 📌 Update mit deinem Text |

@@ -1,0 +1,1197 @@
+/**
+ * ════════════════════════════════════════════════════════════════════
+ *  TRADING COMMUNITY BOT  ·  läuft kostenlos auf Cloudflare Workers
+ * ════════════════════════════════════════════════════════════════════
+ *
+ *  Kein PC nötig: Dieser Code läuft 24/7 in der Cloud (Cloudflare).
+ *  Einrichtung komplett über iPad oder Handy – siehe README.md.
+ *
+ *  ── Pflicht-Einstellungen (Cloudflare → Settings → Variables) ──────
+ *   BOT_TOKEN            (Secret)  Token von @BotFather
+ *   WEBHOOK_SECRET       (Secret)  Eigenes Passwort, nur Buchstaben/Zahlen
+ *   ADMIN_IDS                      Deine Telegram-User-ID(s), Komma-getrennt
+ *
+ *  ── Chats ───────────────────────────────────────────────────────────
+ *   BRAND_NAME                     z. B. "Trading Hub"
+ *   COMMUNITY_GROUP_ID             ID der Community-Gruppe (-100…)
+ *   SIGNALS_CHANNEL_ID             ID des Signals-Kanals   (-100…)
+ *   NEWS_CHANNEL_ID                ID des News-Kanals      (-100…)
+ *
+ *  ── Topic-IDs in der Community (optional) ──────────────────────────
+ *   TOPIC_WELCOME                  Begrüßungen neuer Mitglieder
+ *   TOPIC_NEWS                     Morgen-Briefing
+ *   TOPIC_ANNOUNCE                 Admin-Posts in die Gruppe
+ *   TOPIC_ALERTS                   TradingView-Alerts
+ *
+ *  ── Einladungs-Links (optional, für Buttons) ───────────────────────
+ *   LINK_FOLDER                    t.me/addlist/… (alle Chats mit 1 Klick)
+ *   LINK_COMMUNITY  LINK_SIGNALS  LINK_NEWS  LINK_SIGNAL_TALK
+ *
+ *  ── Schalter (optional) ────────────────────────────────────────────
+ *   ANTI_LINK=false                Link-Schutz in der Gruppe ausschalten
+ *   ALLOWED_DOMAINS                Erlaubte Link-Domains (Standard: tradingview.com)
+ *   DELETE_JOIN_MESSAGES=false     „X ist beigetreten“-Meldungen behalten
+ *   BRIEFING=false                 Morgen-Briefing ausschalten
+ *   WELCOME_IMAGE_URL              Banner-Bild für /start
+ *
+ *  ── Speicher (optional, für Statistik) ─────────────────────────────
+ *   KV-Namespace mit dem Variablennamen  KV  verbinden.
+ * ════════════════════════════════════════════════════════════════════
+ */
+
+// ─────────────────────────────────────────────────────────────────────
+//  TEXTE – hier kannst du alles umformulieren. {brand} = dein Name.
+// ─────────────────────────────────────────────────────────────────────
+
+const TEXT = {
+  home: `<b>Willkommen bei {brand}</b> 👋
+
+Hier bekommst du alles rund ums Trading – sauber sortiert an einem Ort:
+
+📈 <b>Signals</b> – Setups mit Entry, Stop & Zielen
+📣 <b>News</b> – Ankündigungen & Markt-Updates
+💬 <b>Community</b> – Talk, Charts, Education & Q&A
+
+<b>Tipp:</b> Über „📂 Alles beitreten“ bekommst du alle Kanäle mit einem einzigen Tipp.
+
+Wähle unten aus 👇`,
+
+  rules: `📜 <b>Community-Regeln</b>
+
+1️⃣ <b>Respekt</b> – Keine Beleidigungen, kein Flamen, keine Diskriminierung.
+
+2️⃣ <b>Kein Spam & keine Werbung</b> – Keine fremden Gruppen, Referral-Links oder Angebote per DM.
+
+3️⃣ <b>Richtiges Topic</b> – Charts in 📊 Chart-Analysen, Fragen in ❓ Q&A, Smalltalk in ☕ Off-Topic.
+
+4️⃣ <b>Inhalte bleiben hier</b> – Signale nicht weiterverkaufen oder in andere Gruppen kopieren.
+
+5️⃣ <b>Eigenverantwortung</b> – Jeder Trade ist deine Entscheidung. Riskiere nur, was du verlieren kannst.
+
+6️⃣ <b>Admins schreiben dich nie zuerst an</b> – Wer dir per DM „Investments“ anbietet, ist ein Betrüger. Blockieren & melden.
+
+Verstöße ➜ Verwarnung, Stummschaltung oder Bann.`,
+
+  disclaimer: `⚠️ <b>Risikohinweis</b>
+
+Alle Inhalte von {brand} dienen ausschließlich der Bildung und Information. Sie sind <b>keine Anlage-, Finanz- oder Steuerberatung</b>.
+
+Trading mit Krypto, Forex, CFDs und Hebelprodukten ist mit einem <b>hohen Verlustrisiko</b> verbunden – bis hin zum Totalverlust. Vergangene Ergebnisse garantieren keine zukünftigen Gewinne.
+
+Handle nur mit Geld, dessen Verlust du verkraften kannst, und riskiere pro Trade nur einen kleinen Teil deines Kontos (z. B. 1–2 %).`,
+
+  faq: `❓ <b>Häufige Fragen</b>
+
+<b>Wie lese ich ein Signal?</b>
+Entry = Einstiegsbereich · Stop = Stop-Loss · TP = Gewinnziel. „2R“ heißt: doppelt so viel Gewinn wie Risiko.
+
+<b>Wie viel riskiere ich pro Trade?</b>
+Faustregel: max. 1–2 % deines Kontos. Positionsgröße = Risiko in € ÷ Abstand zum Stop.
+
+<b>Was mache ich bei TP1?</b>
+Üblich: Teilgewinn sichern und den Stop auf Entry ziehen. Updates kommen als Antwort direkt unter dem Signal.
+
+<b>Wo stelle ich Fragen?</b>
+Im Topic ❓ Q&A der Community.
+
+<b>Ich habe eine komische DM bekommen?</b>
+Ignorieren, blockieren, melden. Admins schreiben nie zuerst.`,
+
+  welcomeGroup: `👋 Willkommen, {names}!
+
+Schön, dass du bei <b>{brand}</b> bist. So startest du:
+1. 📜 Regeln lesen
+2. 🙋 Kurz im Topic <b>Vorstellung</b> Hallo sagen
+3. 📈 Den Signals-Kanal abonnieren`,
+
+  joinRequest: `👋 Hey {name}!
+
+Du möchtest <b>{chat}</b> beitreten. Bitte lies kurz unsere Regeln und bestätige sie – danach wirst du sofort freigeschaltet.
+
+`,
+
+  adminHelp: `🛠 <b>Admin-Befehle</b>
+
+<b>Signal posten</b>
+<code>/signal BTCUSDT long 65000 63500 67000 69000</code>
+Reihenfolge: Paar · long/short · Entry · Stop · TP1 · TP2 · TP3
+• Entry-Zone: <code>64800-65200</code>
+• Hebel: <code>10x</code> irgendwo einfügen
+• Notiz: am Ende <code>| dein Text</code>
+➜ Du bekommst eine Vorschau mit „Posten“-Button.
+
+<b>Signal-Updates</b>
+Am einfachsten über die Buttons unter dem geposteten Signal.
+Oder: <code>/update ID tp1</code> · <code>tp2</code> · <code>sl</code> · <code>be</code> · <code>cancel</code> · <code>close 1.5</code>
+Freitext: <code>/update ID Teilgewinne sichern!</code>
+
+<b>Beliebige Posts</b>
+Schick mir einfach Text, Foto, Video oder Sprachnachricht ➜ ich frage, wohin damit.
+
+<b>Weitere</b>
+/offen – laufende Signale
+/stats – Performance
+/briefing – Morgen-Briefing jetzt senden
+/id – IDs anzeigen (auch in Gruppen & Topics)`,
+};
+
+const LINE = '━━━━━━━━━━━━━━━';
+
+// ─────────────────────────────────────────────────────────────────────
+//  CLOUDFLARE EINSTIEG
+// ─────────────────────────────────────────────────────────────────────
+
+export default {
+  async fetch(request, env, ctx) {
+    const c = config(env);
+    const url = new URL(request.url);
+
+    if (url.pathname === '/webhook' && request.method === 'POST') {
+      if (!c.secret || request.headers.get('X-Telegram-Bot-Api-Secret-Token') !== c.secret) {
+        return new Response('forbidden', { status: 403 });
+      }
+      const update = await request.json().catch(() => null);
+      if (update) {
+        try {
+          await handleUpdate(c, update, ctx);
+        } catch (e) {
+          console.error('Fehler bei Update', e && e.stack ? e.stack : e);
+        }
+      }
+      return new Response('ok');
+    }
+
+    if (url.pathname === '/setup') {
+      if (!c.token || !c.secret) return html(setupMissingPage(c), 500);
+      if (url.searchParams.get('key') !== c.secret) return html(page('🔒 Falscher Schlüssel', '<p>Hänge <code>?key=DEIN_WEBHOOK_SECRET</code> an die Adresse.</p>'), 403);
+      return html(await runSetup(c, url.origin));
+    }
+
+    if (url.pathname === '/tv' && request.method === 'POST') {
+      if (url.searchParams.get('key') !== c.secret) return new Response('forbidden', { status: 403 });
+      const raw = await request.text();
+      ctx.waitUntil(postTradingViewAlert(c, raw));
+      return new Response('ok');
+    }
+
+    return html(page('✅ Bot läuft', `<p>Der Worker ist online.</p><p>Einrichtung: <code>/setup?key=…</code></p>`));
+  },
+
+  async scheduled(event, env, ctx) {
+    const c = config(env);
+    const t = new Date(event.scheduledTime);
+    // Freitag-Nachmittag (UTC) = Wochenrückblick, alles andere = Morgen-Briefing
+    if (t.getUTCDay() === 5 && t.getUTCHours() >= 12) ctx.waitUntil(sendWeeklyRecap(c));
+    else ctx.waitUntil(sendBriefing(c));
+  },
+};
+
+// ─────────────────────────────────────────────────────────────────────
+//  KONFIGURATION
+// ─────────────────────────────────────────────────────────────────────
+
+function config(env) {
+  const list = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const id = (s) => (s && String(s).trim()) || null;
+  const topic = (s) => (s && Number(s) > 0 ? Number(s) : undefined);
+  const link = (s) => {
+    if (!s) return null;
+    const v = String(s).trim();
+    return v.startsWith('http') ? v : 'https://' + v.replace(/^\/+/, '');
+  };
+  return {
+    token: env.BOT_TOKEN,
+    secret: env.WEBHOOK_SECRET,
+    brand: env.BRAND_NAME || 'Trading Hub',
+    admins: list(env.ADMIN_IDS).map(Number).filter(Boolean),
+    groupId: id(env.COMMUNITY_GROUP_ID),
+    signalsId: id(env.SIGNALS_CHANNEL_ID),
+    newsId: id(env.NEWS_CHANNEL_ID),
+    topics: {
+      welcome: topic(env.TOPIC_WELCOME),
+      news: topic(env.TOPIC_NEWS),
+      announce: topic(env.TOPIC_ANNOUNCE),
+      alerts: topic(env.TOPIC_ALERTS),
+    },
+    links: {
+      folder: link(env.LINK_FOLDER),
+      community: link(env.LINK_COMMUNITY),
+      signals: link(env.LINK_SIGNALS),
+      news: link(env.LINK_NEWS),
+      signalTalk: link(env.LINK_SIGNAL_TALK),
+    },
+    antiLink: env.ANTI_LINK !== 'false',
+    allowedDomains: list(env.ALLOWED_DOMAINS || 'tradingview.com').map((d) => d.toLowerCase()),
+    deleteJoin: env.DELETE_JOIN_MESSAGES !== 'false',
+    briefing: env.BRIEFING !== 'false',
+    welcomeImage: env.WELCOME_IMAGE_URL || null,
+    kv: env.KV || null,
+  };
+}
+
+const isAdmin = (c, userId) => c.admins.includes(Number(userId));
+const fill = (c, s, vars = {}) =>
+  s.replace(/&(?![a-z]+;|#\d+;)/gi, '&amp;').replace(/\{(\w+)\}/g, (m, k) => (k === 'brand' ? esc(c.brand) : vars[k] !== undefined ? vars[k] : m));
+
+// ─────────────────────────────────────────────────────────────────────
+//  TELEGRAM-API
+// ─────────────────────────────────────────────────────────────────────
+
+async function tg(c, method, payload = {}) {
+  const res = await fetch(`https://api.telegram.org/bot${c.token}/${method}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({ ok: false, description: `HTTP ${res.status}` }));
+  if (!data.ok) console.warn(`Telegram ${method}:`, data.description);
+  return data;
+}
+
+function send(c, chatId, text, extra = {}) {
+  return tg(c, 'sendMessage', {
+    chat_id: chatId,
+    text,
+    parse_mode: 'HTML',
+    link_preview_options: { is_disabled: true },
+    ...extra,
+  });
+}
+
+function reply(c, msg, text, extra = {}) {
+  const thread = msg.is_topic_message ? { message_thread_id: msg.message_thread_id } : {};
+  return send(c, msg.chat.id, text, { ...thread, ...extra });
+}
+
+let BOT_USERNAME = null;
+async function botUsername(c) {
+  if (!BOT_USERNAME) {
+    const me = await tg(c, 'getMe');
+    BOT_USERNAME = me.ok ? me.result.username : null;
+  }
+  return BOT_USERNAME;
+}
+
+function parseCommand(text, username) {
+  const m = /^\/([a-zA-Z0-9_]+)(?:@(\w+))?(?:\s+([\s\S]*))?$/.exec((text || '').trim());
+  if (!m) return null;
+  if (m[2] && username && m[2].toLowerCase() !== username.toLowerCase()) return null;
+  return { name: m[1].toLowerCase(), args: (m[3] || '').trim() };
+}
+
+// ─────────────────────────────────────────────────────────────────────
+//  UPDATE-VERTEILER
+// ─────────────────────────────────────────────────────────────────────
+
+async function handleUpdate(c, u, ctx) {
+  if (u.callback_query) return onCallback(c, u.callback_query);
+  if (u.chat_join_request) return onJoinRequest(c, u.chat_join_request);
+  const msg = u.message;
+  if (!msg || !msg.chat) return;
+  if (msg.chat.type === 'private') return onPrivate(c, msg);
+  if (msg.chat.type === 'group' || msg.chat.type === 'supergroup') return onGroup(c, msg, ctx);
+}
+
+// ─────────────────────────────────────────────────────────────────────
+//  PRIVATER CHAT
+// ─────────────────────────────────────────────────────────────────────
+
+async function onPrivate(c, msg) {
+  const admin = isAdmin(c, msg.from.id);
+  const cmd = parseCommand(msg.text, await botUsername(c));
+
+  if (!cmd) {
+    if (admin) return askPostTarget(c, msg);
+    return sendHome(c, msg.chat.id);
+  }
+
+  switch (cmd.name) {
+    case 'start':
+      if (cmd.args === 'rules') return send(c, msg.chat.id, fill(c, TEXT.rules), { reply_markup: backKb() });
+      if (cmd.args === 'disclaimer') return send(c, msg.chat.id, fill(c, TEXT.disclaimer), { reply_markup: backKb() });
+      if (cmd.args === 'faq') return send(c, msg.chat.id, fill(c, TEXT.faq), { reply_markup: backKb() });
+      return sendHome(c, msg.chat.id);
+    case 'regeln':
+    case 'rules':
+      return send(c, msg.chat.id, fill(c, TEXT.rules), { reply_markup: backKb() });
+    case 'disclaimer':
+      return send(c, msg.chat.id, fill(c, TEXT.disclaimer), { reply_markup: backKb() });
+    case 'faq':
+      return send(c, msg.chat.id, fill(c, TEXT.faq), { reply_markup: backKb() });
+    case 'links':
+      return sendHome(c, msg.chat.id);
+    case 'stats':
+      return send(c, msg.chat.id, await statsText(c), { reply_markup: backKb() });
+    case 'id':
+      return send(c, msg.chat.id, `🪪 Deine User-ID: <code>${msg.from.id}</code>\n\nTipp: Leite mir einen Beitrag aus einem Kanal weiter, dann zeige ich dir die Kanal-ID.`);
+    case 'hilfe':
+    case 'help':
+      return send(c, msg.chat.id, fill(c, admin ? TEXT.adminHelp : TEXT.faq), { reply_markup: admin ? undefined : backKb() });
+  }
+
+  if (!admin) return sendHome(c, msg.chat.id);
+
+  switch (cmd.name) {
+    case 'admin':
+      return send(c, msg.chat.id, fill(c, TEXT.adminHelp));
+    case 'signal':
+      return previewSignal(c, msg);
+    case 'update':
+      return updateCommand(c, msg, cmd.args);
+    case 'offen':
+      return send(c, msg.chat.id, await openSignalsText(c));
+    case 'briefing': {
+      const r = await sendBriefing(c, true);
+      return send(c, msg.chat.id, r ? '✅ Briefing gesendet.' : '⚠️ Kein Ziel: COMMUNITY_GROUP_ID fehlt.');
+    }
+    case 'rueckblick': {
+      const r = await sendWeeklyRecap(c);
+      return send(c, msg.chat.id, r ? '✅ Wochenrückblick gesendet.' : 'ℹ️ Keine abgeschlossenen Signale in den letzten 7 Tagen (oder KV fehlt).');
+    }
+  }
+  return send(c, msg.chat.id, 'Unbekannter Befehl. /admin zeigt alle Befehle.');
+}
+
+async function homeKb(c) {
+  const L = c.links;
+  const rows = [];
+  if (L.folder) rows.push([{ text: '📂 Alles beitreten', url: L.folder }]);
+  const chats = [];
+  if (L.signals) chats.push({ text: '📈 Signals', url: L.signals });
+  if (L.news) chats.push({ text: '📣 News', url: L.news });
+  if (chats.length) rows.push(chats);
+  if (L.community) rows.push([{ text: '💬 Community', url: L.community }]);
+  rows.push([
+    { text: '📜 Regeln', callback_data: 'm:rules' },
+    { text: '⚠️ Risiko', callback_data: 'm:disc' },
+  ]);
+  const last = [{ text: '❓ FAQ', callback_data: 'm:faq' }];
+  if (c.kv) last.unshift({ text: '📊 Performance', callback_data: 'm:stats' });
+  rows.push(last);
+  return { inline_keyboard: rows };
+}
+
+const backKb = () => ({ inline_keyboard: [[{ text: '« Zurück zum Menü', callback_data: 'm:home' }]] });
+
+async function sendHome(c, chatId) {
+  const text = fill(c, TEXT.home);
+  const reply_markup = await homeKb(c);
+  if (c.welcomeImage) {
+    const r = await tg(c, 'sendPhoto', { chat_id: chatId, photo: c.welcomeImage, caption: text, parse_mode: 'HTML', reply_markup });
+    if (r.ok) return r;
+  }
+  return send(c, chatId, text, { reply_markup });
+}
+
+// ─────────────────────────────────────────────────────────────────────
+//  GRUPPE
+// ─────────────────────────────────────────────────────────────────────
+
+async function onGroup(c, msg, ctx) {
+  const inCommunity = String(msg.chat.id) === c.groupId;
+
+  if (msg.new_chat_members) {
+    if (inCommunity && c.deleteJoin) await tg(c, 'deleteMessage', { chat_id: msg.chat.id, message_id: msg.message_id });
+    const humans = msg.new_chat_members.filter((m) => !m.is_bot);
+    if (inCommunity && humans.length) await welcomeMembers(c, msg.chat.id, humans);
+    return;
+  }
+  if (msg.left_chat_member) {
+    if (inCommunity && c.deleteJoin) await tg(c, 'deleteMessage', { chat_id: msg.chat.id, message_id: msg.message_id });
+    return;
+  }
+
+  const cmd = parseCommand(msg.text, await botUsername(c));
+  if (cmd) return groupCommand(c, msg, cmd);
+
+  if (inCommunity && c.antiLink) await antiLink(c, msg, ctx);
+}
+
+async function groupCommand(c, msg, cmd) {
+  const bot = await botUsername(c);
+  switch (cmd.name) {
+    case 'regeln':
+    case 'rules':
+      return reply(c, msg, fill(c, TEXT.rules));
+    case 'stats':
+      return reply(c, msg, await statsText(c));
+    case 'links':
+      return reply(c, msg, `🔗 <b>Alle Links</b> findest du beim Bot:`, {
+        reply_markup: { inline_keyboard: [[{ text: '🤖 Menü öffnen', url: `https://t.me/${bot}?start=links` }]] },
+      });
+    case 'id': {
+      if (c.admins.length && !(await isGroupAdmin(c, msg))) return;
+      const lines = [`🪪 <b>Gruppen-ID:</b> <code>${msg.chat.id}</code>`];
+      if (msg.is_topic_message) lines.push(`🧵 <b>Topic-ID:</b> <code>${msg.message_thread_id}</code>`);
+      else lines.push(`🧵 Topic-ID: – (allgemeines Topic oder keine Topics)`);
+      if (msg.from) lines.push(`👤 <b>Deine User-ID:</b> <code>${msg.from.id}</code>`);
+      return reply(c, msg, lines.join('\n'));
+    }
+  }
+}
+
+async function welcomeMembers(c, chatId, users) {
+  const names = users.map((u) => `<a href="tg://user?id=${u.id}">${esc(u.first_name || 'Trader')}</a>`).join(', ');
+  const bot = await botUsername(c);
+  const row = [{ text: '📜 Regeln', url: `https://t.me/${bot}?start=rules` }];
+  if (c.links.signals) row.push({ text: '📈 Signals', url: c.links.signals });
+  const extra = { reply_markup: { inline_keyboard: [row] } };
+  if (c.topics.welcome) extra.message_thread_id = c.topics.welcome;
+  return send(c, chatId, fill(c, TEXT.welcomeGroup, { names }), extra);
+}
+
+async function isGroupAdmin(c, msg) {
+  if (msg.sender_chat && String(msg.sender_chat.id) === String(msg.chat.id)) return true; // anonymer Admin
+  if (msg.is_automatic_forward || (msg.from && msg.from.id === 777000)) return true; // verknüpfter Kanal
+  if (!msg.from) return false;
+  if (isAdmin(c, msg.from.id)) return true;
+  const r = await tg(c, 'getChatMember', { chat_id: msg.chat.id, user_id: msg.from.id });
+  return r.ok && ['creator', 'administrator'].includes(r.result.status);
+}
+
+async function antiLink(c, msg, ctx) {
+  const entities = [...(msg.entities || []), ...(msg.caption_entities || [])];
+  const text = msg.text || msg.caption || '';
+  const urls = [];
+  for (const e of entities) {
+    if (e.type === 'text_link') urls.push(e.url);
+    if (e.type === 'url') urls.push(text.substr(e.offset, e.length));
+  }
+  if (/t\.me\/|telegram\.me\//i.test(text)) urls.push('https://t.me/');
+  if (!urls.length) return;
+
+  const blocked = urls.some((u) => {
+    try {
+      const host = new URL(/^https?:\/\//i.test(u) ? u : 'https://' + u).hostname.toLowerCase().replace(/^www\./, '');
+      return !c.allowedDomains.some((d) => host === d || host.endsWith('.' + d));
+    } catch {
+      return true;
+    }
+  });
+  if (!blocked || (await isGroupAdmin(c, msg))) return;
+
+  await tg(c, 'deleteMessage', { chat_id: msg.chat.id, message_id: msg.message_id });
+  const name = esc((msg.from && msg.from.first_name) || 'Hey');
+  const warn = await reply(c, msg, `🔗 ${name}, Links sind hier nur von Admins erlaubt (Ausnahme: ${c.allowedDomains.join(', ')}). Danke! 🙏`);
+  if (warn.ok) {
+    ctx.waitUntil(
+      new Promise((r) => setTimeout(r, 15000)).then(() =>
+        tg(c, 'deleteMessage', { chat_id: msg.chat.id, message_id: warn.result.message_id })
+      )
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────
+//  BEITRITTSANFRAGEN  (Regeln bestätigen ➜ automatisch freischalten)
+// ─────────────────────────────────────────────────────────────────────
+
+async function onJoinRequest(c, req) {
+  const name = esc(req.from.first_name || 'Trader');
+  const text = fill(c, TEXT.joinRequest, { name, chat: esc(req.chat.title || c.brand) }) + fill(c, TEXT.rules);
+  const r = await send(c, req.user_chat_id || req.from.id, text, {
+    reply_markup: { inline_keyboard: [[{ text: '✅ Regeln gelesen & akzeptiert', callback_data: `acc:${req.chat.id}` }]] },
+  });
+  // Falls die Nachricht nicht zugestellt werden kann: lieber freischalten als ewig warten lassen.
+  if (!r.ok) await tg(c, 'approveChatJoinRequest', { chat_id: req.chat.id, user_id: req.from.id });
+}
+
+// ─────────────────────────────────────────────────────────────────────
+//  BUTTONS
+// ─────────────────────────────────────────────────────────────────────
+
+async function onCallback(c, q) {
+  const data = q.data || '';
+  const msg = q.message;
+  const answer = (text, alert = false) => tg(c, 'answerCallbackQuery', { callback_query_id: q.id, text, show_alert: alert });
+
+  // Menü-Seiten (für alle)
+  if (data.startsWith('m:')) {
+    const page = data.slice(2);
+    let text;
+    let kb = backKb();
+    if (page === 'home') {
+      text = fill(c, TEXT.home);
+      kb = await homeKb(c);
+    } else if (page === 'rules') text = fill(c, TEXT.rules);
+    else if (page === 'disc') text = fill(c, TEXT.disclaimer);
+    else if (page === 'faq') text = fill(c, TEXT.faq);
+    else if (page === 'stats') text = await statsText(c);
+    if (text && msg) await editText(c, msg, text, kb);
+    return answer();
+  }
+
+  // Beitrittsanfrage bestätigen
+  if (data.startsWith('acc:')) {
+    const chatId = data.slice(4);
+    const r = await tg(c, 'approveChatJoinRequest', { chat_id: chatId, user_id: q.from.id });
+    const already = !r.ok && /USER_ALREADY_PARTICIPANT/i.test(r.description || '');
+    if (r.ok || already) {
+      await editText(c, msg, `✅ <b>Du bist drin!</b>\n\nWillkommen bei ${esc(c.brand)}. Hier ist dein Menü 👇`, await homeKb(c));
+      return answer('Willkommen! 🎉');
+    }
+    await editText(c, msg, '⏳ Diese Anfrage ist abgelaufen. Bitte tritt einfach nochmal über den Einladungs-Link bei.', null);
+    return answer();
+  }
+
+  if (data === 'noop') return answer();
+
+  // Ab hier nur Admins
+  if (!isAdmin(c, q.from.id)) return answer('Nur für Admins.', true);
+
+  if (data === 'sig:post') return postSignal(c, q, answer);
+  if (data === 'sig:drop') {
+    await editText(c, msg, '🗑 Signal verworfen.', null);
+    return answer();
+  }
+  if (data.startsWith('p:')) return postToTarget(c, q, data.slice(2), answer);
+  if (/^u[cb]?:/.test(data)) return quickUpdate(c, q, data, answer);
+  return answer();
+}
+
+async function editText(c, msg, text, kb) {
+  if (!msg) return;
+  const base = { chat_id: msg.chat.id, message_id: msg.message_id, parse_mode: 'HTML' };
+  const reply_markup = kb || { inline_keyboard: [] };
+  if (msg.photo) return tg(c, 'editMessageCaption', { ...base, caption: text, reply_markup });
+  return tg(c, 'editMessageText', { ...base, text, reply_markup, link_preview_options: { is_disabled: true } });
+}
+
+// ─────────────────────────────────────────────────────────────────────
+//  ADMIN: BELIEBIGE POSTS VERTEILEN
+// ─────────────────────────────────────────────────────────────────────
+
+const TARGETS = {
+  news: { label: '📣 News', chat: (c) => c.newsId },
+  signals: { label: '📈 Signals', chat: (c) => c.signalsId },
+  community: { label: '💬 Community', chat: (c) => c.groupId, topic: (c) => c.topics.announce },
+};
+
+async function askPostTarget(c, msg) {
+  const fwd = msg.forward_origin && msg.forward_origin.type === 'channel' ? msg.forward_origin.chat : null;
+  let info = fwd ? `\n\n🪪 Kanal „${esc(fwd.title)}“ hat die ID <code>${fwd.id}</code>` : '';
+  if (msg.photo) info += `\n\n🖼 Bild-ID (z. B. für WELCOME_IMAGE_URL):\n<code>${msg.photo[msg.photo.length - 1].file_id}</code>`;
+  const buttons = Object.entries(TARGETS)
+    .filter(([, t]) => t.chat(c))
+    .map(([k, t]) => ({ text: t.label, callback_data: `p:${k}` }));
+  if (!buttons.length) {
+    return send(c, msg.chat.id, `ℹ️ Noch keine Kanäle eingerichtet (NEWS_CHANNEL_ID, SIGNALS_CHANNEL_ID, COMMUNITY_GROUP_ID).${info}`);
+  }
+  const rows = [buttons, [{ text: '✖️ Abbrechen', callback_data: 'p:x' }]];
+  return send(c, msg.chat.id, `📤 <b>Wohin soll das?</b>${info}`, {
+    reply_parameters: { message_id: msg.message_id },
+    reply_markup: { inline_keyboard: rows },
+  });
+}
+
+async function postToTarget(c, q, key, answer) {
+  const msg = q.message;
+  if (key === 'x') {
+    await editText(c, msg, '✖️ Abgebrochen.', null);
+    return answer();
+  }
+  const target = TARGETS[key];
+  const source = msg && msg.reply_to_message;
+  if (!target || !source) return answer('Originalnachricht nicht gefunden.', true);
+  const payload = { chat_id: target.chat(c), from_chat_id: msg.chat.id, message_id: source.message_id };
+  const topic = target.topic && target.topic(c);
+  if (topic) payload.message_thread_id = topic;
+  const r = await tg(c, 'copyMessage', payload);
+  if (!r.ok) return answer(`Fehler: ${r.description}`, true);
+  await editText(c, msg, `✅ Gepostet in ${target.label}`, null);
+  return answer('Gepostet ✅');
+}
+
+// ─────────────────────────────────────────────────────────────────────
+//  SIGNALE
+// ─────────────────────────────────────────────────────────────────────
+
+const SIGNAL_USAGE = `Format:
+<code>/signal PAAR long|short ENTRY STOP TP1 [TP2] [TP3]</code>
+
+Beispiele:
+<code>/signal BTCUSDT long 65000 63500 67000 69000</code>
+<code>/signal EURUSD short 1.0850-1.0870 1.0910 1.0800 1.0750 | London-Breakout</code>
+<code>/signal SOLUSDT long 142 136 150 158 10x</code>`;
+
+function parseSignal(raw) {
+  const body = String(raw || '').replace(/^\/signal(@\w+)?/i, '').trim();
+  const [main, ...rest] = body.split('|');
+  const note = rest.join('|').trim();
+  let tokens = main.trim().split(/\s+/).filter(Boolean);
+
+  let leverage = null;
+  tokens = tokens.filter((t) => {
+    const m = /^(?:x(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)x)$/i.exec(t);
+    if (m) {
+      leverage = (m[1] || m[2]).replace(',', '.');
+      return false;
+    }
+    return true;
+  });
+
+  if (tokens.length < 5) return { error: 'Zu wenig Angaben.' };
+
+  const pair = tokens.shift().toUpperCase().replace(/^#/, '');
+  const d = tokens.shift().toUpperCase();
+  const dir = ['LONG', 'L', 'BUY', 'KAUF'].includes(d) ? 'LONG' : ['SHORT', 'S', 'SELL', 'VERKAUF'].includes(d) ? 'SHORT' : null;
+  if (!dir) return { error: `„${esc(d)}“ ist keine Richtung – nimm long oder short.` };
+
+  const num = (s) => {
+    const str = String(s).replace(',', '.');
+    const v = Number(str);
+    return Number.isFinite(v) && v > 0 ? { v, str } : null;
+  };
+
+  const entryParts = tokens.shift().split(/[-–—\/]/).filter(Boolean).map(num);
+  if (!entryParts.length || entryParts.length > 2 || entryParts.some((x) => !x)) return { error: 'Entry ist keine gültige Zahl.' };
+  const sl = num(tokens.shift());
+  if (!sl) return { error: 'Stop ist keine gültige Zahl.' };
+  const tps = tokens.slice(0, 5).map(num);
+  if (!tps.length || tps.some((x) => !x)) return { error: 'Mindestens ein gültiges Ziel (TP) fehlt.' };
+
+  const lo = Math.min(...entryParts.map((x) => x.v));
+  const hi = Math.max(...entryParts.map((x) => x.v));
+  const entry = (lo + hi) / 2;
+
+  if (dir === 'LONG' && sl.v >= lo) return { error: 'Bei LONG muss der Stop <b>unter</b> dem Entry liegen.' };
+  if (dir === 'SHORT' && sl.v <= hi) return { error: 'Bei SHORT muss der Stop <b>über</b> dem Entry liegen.' };
+  if (tps.some((tp) => (dir === 'LONG' ? tp.v <= hi : tp.v >= lo))) {
+    return { error: `Bei ${dir} müssen alle Ziele ${dir === 'LONG' ? 'über' : 'unter'} dem Entry liegen.` };
+  }
+
+  const m = /^(.+?)(USDT|USDC|BUSD|USD|EUR|BTC|ETH|JPY|GBP|CHF|AUD|CAD|NZD)$/.exec(pair);
+  const display = pair.includes('/') ? pair : m ? `${m[1]}/${m[2]}` : pair;
+  const tag = display.split('/')[0].replace(/[^A-Z0-9]/g, '');
+
+  return {
+    pair: display,
+    tag,
+    dir,
+    entry,
+    entryStr: entryParts.length === 2 ? `${entryParts[0].str} – ${entryParts[1].str}` : entryParts[0].str,
+    sl: sl.v,
+    slStr: sl.str,
+    tps: tps.map((t) => t.v),
+    tpStrs: tps.map((t) => t.str),
+    leverage,
+    note,
+  };
+}
+
+function metrics(sig) {
+  const s = sig.dir === 'LONG' ? 1 : -1;
+  const risk = Math.abs(sig.entry - sig.sl);
+  return {
+    slPct: (s * (sig.sl - sig.entry) / sig.entry) * 100,
+    tps: sig.tps.map((tp) => ({ pct: (s * (tp - sig.entry) / sig.entry) * 100, r: Math.abs(tp - sig.entry) / risk })),
+  };
+}
+
+function renderSignal(c, sig) {
+  const m = metrics(sig);
+  const L = [];
+  L.push(`${sig.dir === 'LONG' ? '🟢' : '🔴'} <b>${sig.dir}</b> · <b>${esc(sig.pair)}</b>${sig.leverage ? `  ·  ⚡ ${esc(sig.leverage)}x` : ''}`);
+  L.push(LINE);
+  L.push(`📍 <b>Entry</b>   <code>${esc(sig.entryStr)}</code>`);
+  L.push(`🛑 <b>Stop</b>    <code>${esc(sig.slStr)}</code>  <i>(${pct(m.slPct)})</i>`);
+  sig.tpStrs.forEach((t, i) => {
+    L.push(`🎯 <b>TP${i + 1}</b>     <code>${esc(t)}</code>  <i>(${pct(m.tps[i].pct)} · ${num1(m.tps[i].r)}R)</i>`);
+  });
+  L.push(LINE);
+  if (sig.note) L.push(`📝 ${esc(sig.note)}`, '');
+  L.push(`⚖️ Risiko max. 1–2 % pro Trade${sig.tps.length > 1 ? '\n🛡 Bei TP1 Stop auf Entry ziehen' : ''}`);
+  L.push('');
+  L.push(`#${sig.tag} #${sig.dir}`);
+  L.push(`<i>⚠️ Keine Finanzberatung · ${esc(c.brand)}</i>`);
+  return L.join('\n');
+}
+
+async function previewSignal(c, msg) {
+  if (!c.signalsId) return send(c, msg.chat.id, '⚠️ SIGNALS_CHANNEL_ID ist noch nicht eingestellt.');
+  const sig = parseSignal(msg.text);
+  if (sig.error) return send(c, msg.chat.id, `❌ ${sig.error}\n\n${SIGNAL_USAGE}`);
+  return send(c, msg.chat.id, `👀 <b>Vorschau</b> – so erscheint es im Kanal:\n\n${renderSignal(c, sig)}`, {
+    reply_parameters: { message_id: msg.message_id },
+    reply_markup: {
+      inline_keyboard: [[
+        { text: '✅ Jetzt posten', callback_data: 'sig:post' },
+        { text: '🗑 Verwerfen', callback_data: 'sig:drop' },
+      ]],
+    },
+  });
+}
+
+function signalButtons(c) {
+  const row = [];
+  if (c.links.signalTalk) row.push({ text: '💬 Diskutieren', url: c.links.signalTalk });
+  else if (c.links.community) row.push({ text: '💬 Community', url: c.links.community });
+  return row.length ? { inline_keyboard: [row] } : undefined;
+}
+
+async function postSignal(c, q, answer) {
+  const msg = q.message;
+  const source = msg && msg.reply_to_message;
+  if (!source || !source.text) return answer('Original-Befehl nicht gefunden – bitte /signal neu senden.', true);
+  const sig = parseSignal(source.text);
+  if (sig.error) return answer(sig.error.replace(/<[^>]+>/g, ''), true);
+
+  const r = await send(c, c.signalsId, renderSignal(c, sig), { reply_markup: signalButtons(c) });
+  if (!r.ok) return answer(`Fehler: ${r.description}`, true);
+  const id = r.result.message_id;
+
+  if (c.kv) {
+    const all = await loadSignals(c);
+    all[id] = { id, pair: sig.pair, dir: sig.dir, entry: sig.entry, sl: sig.sl, tps: sig.tps, created: Date.now(), status: 'open', r: 0, hits: [], done: false };
+    await saveSignals(c, all);
+  }
+
+  await editText(c, msg, adminCard(c, sig, id), quickKb(id, sig.tps.length, ''));
+  return answer('Signal gepostet ✅');
+}
+
+function adminCard(c, sig, id, final) {
+  return `${renderSignal(c, sig)}\n\n✅ <b>Gepostet</b> · ID <code>${id}</code>\n${final ? `🏁 <b>Abgeschlossen:</b> ${final}` : 'Updates per Button 👇'}`;
+}
+
+const ACTIONS = {
+  tp1: '🎯 TP1', tp2: '🎯 TP2', tp3: '🎯 TP3', tp4: '🎯 TP4', tp5: '🎯 TP5',
+  sl: '🛑 Stop-Loss', be: '⚖️ Break-Even', cancel: '❌ Storno', close: '✅ Geschlossen',
+};
+
+function quickKb(id, nTps, hits) {
+  const tpRow = [];
+  for (let i = 1; i <= nTps; i++) {
+    const done = hits.includes(String(i));
+    tpRow.push(done ? { text: `✔️ TP${i}`, callback_data: 'noop' } : { text: `🎯 TP${i}`, callback_data: `u:${id}:tp${i}:${hits}` });
+  }
+  const rows = [];
+  for (let i = 0; i < tpRow.length; i += 3) rows.push(tpRow.slice(i, i + 3));
+  rows.push([
+    { text: '🛑 SL', callback_data: `u:${id}:sl:${hits}` },
+    { text: '⚖️ BE', callback_data: `u:${id}:be:${hits}` },
+    { text: '❌ Storno', callback_data: `u:${id}:cancel:${hits}` },
+  ]);
+  return { inline_keyboard: rows };
+}
+
+async function quickUpdate(c, q, data, answer) {
+  const msg = q.message;
+  const [kind, idStr, act, hits = ''] = data.split(':');
+  const id = Number(idStr);
+  const source = msg && msg.reply_to_message;
+  const sig = source && source.text ? parseSignal(source.text) : null;
+  const nTps = sig && !sig.error ? sig.tps.length : 3;
+
+  if (kind === 'ub') {
+    await tg(c, 'editMessageReplyMarkup', { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: quickKb(id, nTps, act || '') });
+    return answer();
+  }
+  if (kind === 'u') {
+    // Sicherheitsabfrage – verhindert versehentliche Posts
+    await tg(c, 'editMessageReplyMarkup', {
+      chat_id: msg.chat.id,
+      message_id: msg.message_id,
+      reply_markup: {
+        inline_keyboard: [[
+          { text: `Ja, ${ACTIONS[act]} posten`, callback_data: `uc:${id}:${act}:${hits}` },
+          { text: '↩️ Zurück', callback_data: `ub:${id}:${hits}` },
+        ]],
+      },
+    });
+    return answer();
+  }
+
+  // kind === 'uc' ➜ ausführen
+  const result = await publishUpdate(c, id, act, '', sig && !sig.error ? sig : null, null, hits.length > 0);
+  if (!result.ok) return answer(`Fehler: ${result.error}`, true);
+
+  const tpN = /^tp(\d)$/.exec(act);
+  const newHits = tpN ? hits + tpN[1] : hits;
+  const final = !tpN || Number(tpN[1]) >= nTps;
+  if (final && sig && !sig.error) {
+    await editText(c, msg, adminCard(c, sig, id, ACTIONS[act]), null);
+  } else {
+    await tg(c, 'editMessageReplyMarkup', { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: final ? { inline_keyboard: [] } : quickKb(id, nTps, newHits) });
+  }
+  return answer(`${ACTIONS[act]} gepostet ✅`);
+}
+
+async function updateCommand(c, msg, args) {
+  const m = /^(\d+)\s*([\s\S]*)$/.exec(args);
+  if (!m) return send(c, msg.chat.id, 'Format: <code>/update ID tp1</code> · <code>sl</code> · <code>be</code> · <code>cancel</code> · <code>close 1.5</code> · oder Freitext\n\n/offen zeigt die IDs.');
+  const id = Number(m[1]);
+  const rest = m[2].trim();
+  const a = /^(tp[1-5]|sl|be|cancel|close)\b\s*([\s\S]*)$/i.exec(rest);
+  let act = 'text';
+  let extra = rest;
+  let rValue = null;
+  if (a) {
+    act = a[1].toLowerCase();
+    extra = a[2].trim();
+    if (act === 'close') {
+      const rm = /^([+-]?\d+(?:[.,]\d+)?)\s*R?\b\s*([\s\S]*)$/i.exec(extra);
+      if (rm) {
+        rValue = Number(rm[1].replace(',', '.'));
+        extra = rm[2].trim();
+      }
+    }
+  }
+  if (act === 'text' && !extra) return send(c, msg.chat.id, 'Bitte einen Text oder ein Kürzel (tp1, sl, be …) angeben.');
+  const r = await publishUpdate(c, id, act, extra, null, rValue);
+  return send(c, msg.chat.id, r.ok ? `✅ Update zu Signal <code>${id}</code> gepostet.` : `❌ ${esc(r.error)}`);
+}
+
+async function publishUpdate(c, id, act, extra, sigFromCard, rValue = null, priorWin = false) {
+  const all = c.kv ? await loadSignals(c) : {};
+  const rec = all[id];
+  const sig = sigFromCard || rec || null;
+  const text = updateText(sig, act, extra, rValue, priorWin || (rec && rec.status === 'win'));
+
+  const r = await send(c, c.signalsId, text, { reply_parameters: { message_id: id, allow_sending_without_reply: true } });
+  if (!r.ok) return { ok: false, error: r.description };
+
+  if (rec && act !== 'text') {
+    applyResult(rec, act, rValue);
+    await saveSignals(c, all);
+  }
+  return { ok: true };
+}
+
+function updateText(sig, act, extra, rValue, wasWin) {
+  const head = sig ? ` · ${esc(sig.pair)} ${sig.dir}` : '';
+  const m = sig ? metrics(sig) : null;
+  const note = extra ? `\n\n💬 ${esc(extra)}` : '';
+  const tp = /^tp(\d)$/.exec(act);
+
+  if (tp) {
+    const n = Number(tp[1]);
+    const t = m && m.tps[n - 1];
+    const last = sig && n >= sig.tps.length;
+    let s = `🎯 <b>TP${n} erreicht!</b>${head}`;
+    if (t) s += `\n<b>${pct(t.pct)}</b> · <b>+${num1(t.r)}R</b> 🔥`;
+    if (n === 1 && !last) s += '\n🛡 Jetzt Stop auf Entry ziehen – ab hier risikofrei.';
+    if (last) s += '\n🏁 Alle Ziele erreicht – Trade abgeschlossen!';
+    return s + note;
+  }
+  if (act === 'sl') {
+    if (wasWin) return `🛡 <b>Rest-Position ausgestoppt</b>${head}\nDie Gewinne aus den Zielen bleiben gesichert.` + note;
+    return `🛑 <b>Stop-Loss erreicht</b>${head}\n<b>−1R</b> · Gehört dazu – Risk-Management schützt das Konto. Nächstes Setup kommt. 💪` + note;
+  }
+  if (act === 'be') return `⚖️ <b>Break-Even</b>${head}\nRest-Position bei Entry geschlossen – kein Verlust.` + note;
+  if (act === 'cancel') return `❌ <b>Signal storniert</b>${head}\nEntry wurde nicht erreicht – bitte keine Order mehr platzieren.` + note;
+  if (act === 'close') {
+    const r = rValue !== null ? `\n<b>${rValue > 0 ? '+' : rValue < 0 ? '−' : '±'}${num1(Math.abs(rValue))}R</b>` : '';
+    return `✅ <b>Trade geschlossen</b>${head}${r}` + note;
+  }
+  return `📌 <b>Update</b>${head}\n\n${esc(extra)}`;
+}
+
+function applyResult(rec, act, rValue) {
+  const tp = /^tp(\d)$/.exec(act);
+  if (tp) {
+    const n = Number(tp[1]);
+    const r = metrics(rec).tps[n - 1];
+    if (!rec.hits.includes(n)) rec.hits.push(n);
+    rec.status = 'win';
+    rec.r = Math.max(rec.r || 0, r ? r.r : 0);
+    if (n >= rec.tps.length) rec.done = true;
+  } else if (act === 'sl') {
+    if (rec.status !== 'win') {
+      rec.status = 'loss';
+      rec.r = -1;
+    }
+    rec.done = true;
+  } else if (act === 'be') {
+    if (rec.status !== 'win') {
+      rec.status = 'be';
+      rec.r = 0;
+    }
+    rec.done = true;
+  } else if (act === 'cancel') {
+    rec.status = 'cancel';
+    rec.r = 0;
+    rec.done = true;
+  } else if (act === 'close') {
+    if (rValue !== null) {
+      rec.r = rValue;
+      rec.status = rValue > 0 ? 'win' : rValue < 0 ? 'loss' : 'be';
+    } else if (rec.status === 'open') {
+      rec.status = 'be';
+    }
+    rec.done = true;
+  }
+  rec.updated = Date.now();
+}
+
+// ─────────────────────────────────────────────────────────────────────
+//  STATISTIK (benötigt KV)
+// ─────────────────────────────────────────────────────────────────────
+
+async function loadSignals(c) {
+  if (!c.kv) return {};
+  return (await c.kv.get('signals', 'json')) || {};
+}
+
+async function saveSignals(c, all) {
+  if (c.kv) await c.kv.put('signals', JSON.stringify(all));
+}
+
+function summarize(list) {
+  const win = list.filter((s) => s.status === 'win').length;
+  const loss = list.filter((s) => s.status === 'loss').length;
+  const be = list.filter((s) => s.status === 'be').length;
+  const open = list.filter((s) => s.status === 'open').length;
+  const sumR = list.filter((s) => s.status !== 'cancel').reduce((a, s) => a + (s.r || 0), 0);
+  const total = list.filter((s) => s.status !== 'cancel').length;
+  const rate = win + loss ? Math.round((win / (win + loss)) * 100) : null;
+  return { win, loss, be, open, sumR, total, rate };
+}
+
+function summaryLines(s) {
+  return [
+    `Signale <b>${s.total}</b> · ✅ ${s.win} · ❌ ${s.loss} · ⚖️ ${s.be}${s.open ? ` · ⏳ ${s.open}` : ''}`,
+    `Trefferquote <b>${s.rate === null ? '–' : s.rate + ' %'}</b> · Ergebnis <b>${s.sumR >= 0 ? '+' : '−'}${num1(Math.abs(s.sumR))}R</b>`,
+  ].join('\n');
+}
+
+async function statsText(c) {
+  if (!c.kv) return '📊 Die Performance-Statistik ist noch nicht aktiviert.';
+  const list = Object.values(await loadSignals(c));
+  if (!list.length) return '📊 Noch keine Signale erfasst – die Statistik startet mit dem ersten Signal.';
+  const now = new Date();
+  const month = list.filter((s) => {
+    const d = new Date(s.created);
+    return d.getUTCFullYear() === now.getUTCFullYear() && d.getUTCMonth() === now.getUTCMonth();
+  });
+  const monthName = now.toLocaleDateString('de-DE', { month: 'long', timeZone: 'Europe/Berlin' });
+  return [
+    `📊 <b>Performance · ${esc(c.brand)}</b>`,
+    '',
+    `<b>${monthName}</b>`,
+    month.length ? summaryLines(summarize(month)) : 'Noch keine Signale diesen Monat.',
+    '',
+    '<b>Gesamt</b>',
+    summaryLines(summarize(list)),
+    '',
+    '<i>R = Vielfaches des Risikos (Abstand Entry ➜ Stop). Stornierte Signale zählen nicht.</i>',
+  ].join('\n');
+}
+
+async function openSignalsText(c) {
+  if (!c.kv) return 'ℹ️ Ohne KV-Speicher kann ich keine Liste führen. Nutze die Buttons unter deinen Signal-Karten.';
+  const open = Object.values(await loadSignals(c)).filter((s) => !s.done).sort((a, b) => b.created - a.created);
+  if (!open.length) return '✅ Keine laufenden Signale.';
+  const lines = open.slice(0, 30).map((s) => {
+    const state = s.hits.length ? `TP${Math.max(...s.hits)} ✔️` : 'offen';
+    return `<code>${s.id}</code> · ${s.dir === 'LONG' ? '🟢' : '🔴'} ${esc(s.pair)} · ${state}`;
+  });
+  return `⏳ <b>Laufende Signale</b>\n\n${lines.join('\n')}\n\nUpdate: <code>/update ID tp1</code>`;
+}
+
+// ─────────────────────────────────────────────────────────────────────
+//  AUTOMATISCHE POSTS
+// ─────────────────────────────────────────────────────────────────────
+
+async function sendBriefing(c, force = false) {
+  if ((!c.briefing && !force) || !c.groupId) return false;
+  const [prices, fng] = await Promise.all([
+    getJson('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd&include_24hr_change=true'),
+    getJson('https://api.alternative.me/fng/?limit=1'),
+  ]);
+
+  const day = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Berlin' });
+  const L = [`☀️ <b>Guten Morgen, Trader!</b>`, `<i>${day}</i>`, ''];
+
+  if (prices) {
+    L.push('<b>Markt-Check</b>');
+    for (const [id, sym] of [['bitcoin', 'BTC'], ['ethereum', 'ETH'], ['solana', 'SOL']]) {
+      const p = prices[id];
+      if (!p) continue;
+      const ch = p.usd_24h_change || 0;
+      L.push(`${ch >= 0 ? '🟢' : '🔴'} ${sym}  <code>$${p.usd.toLocaleString('de-DE', { maximumFractionDigits: p.usd < 10 ? 2 : 0 })}</code>  ${pct(ch)}`);
+    }
+  }
+  const f = fng && fng.data && fng.data[0];
+  if (f) {
+    const de = { 'Extreme Fear': 'Extreme Angst', Fear: 'Angst', Neutral: 'Neutral', Greed: 'Gier', 'Extreme Greed': 'Extreme Gier' };
+    L.push(`🧭 Fear &amp; Greed: <b>${f.value}</b> – ${de[f.value_classification] || f.value_classification}`);
+  }
+  if (prices || f) L.push('');
+
+  L.push('<b>Sessions (deutsche Zeit)</b>');
+  L.push('🇬🇧 London-Open 09:00 · 🇺🇸 NY-Aktien 15:30');
+  L.push('');
+  L.push('📅 Check den Wirtschaftskalender, bevor du tradest.');
+  L.push('🎯 Plane deinen Trade – trade deinen Plan.');
+
+  const row = [{ text: '📅 Wirtschaftskalender', url: 'https://www.forexfactory.com/calendar' }];
+  if (c.links.signals) row.push({ text: '📈 Signals', url: c.links.signals });
+  const extra = { reply_markup: { inline_keyboard: [row] } };
+  if (c.topics.news) extra.message_thread_id = c.topics.news;
+  const r = await send(c, c.groupId, L.join('\n'), extra);
+  return r.ok;
+}
+
+async function sendWeeklyRecap(c) {
+  const target = c.signalsId;
+  if (!c.kv || !target) return false;
+  const weekAgo = Date.now() - 7 * 864e5;
+  const list = Object.values(await loadSignals(c)).filter((s) => s.created >= weekAgo && s.status !== 'cancel');
+  if (!list.length) return false;
+  const s = summarize(list);
+  const best = list.filter((x) => x.status === 'win').sort((a, b) => b.r - a.r)[0];
+  const kw = isoWeek(new Date());
+  const L = [`📊 <b>Wochenrückblick · KW ${kw}</b>`, LINE, summaryLines(s)];
+  if (best) L.push('', `🏆 <b>Top-Trade:</b> ${esc(best.pair)} ${best.dir} · +${num1(best.r)}R`);
+  L.push(LINE, 'Schönes Wochenende – und denkt dran: Kapital schützen geht vor. 🏖', `<i>⚠️ Keine Finanzberatung · ${esc(c.brand)}</i>`);
+  const r = await send(c, target, L.join('\n'));
+  return r.ok;
+}
+
+async function postTradingViewAlert(c, raw) {
+  let text = raw;
+  try {
+    const j = JSON.parse(raw);
+    text = j.text || j.message || raw;
+  } catch {}
+  const chat = c.groupId;
+  if (!chat) return;
+  const extra = c.topics.alerts ? { message_thread_id: c.topics.alerts } : {};
+  await send(c, chat, `🔔 <b>TradingView-Alert</b>\n\n${esc(String(text).slice(0, 3500))}`, extra);
+}
+
+// ─────────────────────────────────────────────────────────────────────
+//  EINRICHTUNG  (/setup?key=…)
+// ─────────────────────────────────────────────────────────────────────
+
+async function runSetup(c, origin) {
+  const rows = [];
+  const ok = (label, r, detail = '') => rows.push(`<li class="${r ? 'ok' : 'bad'}"><b>${r ? '✅' : '❌'} ${label}</b>${detail ? `<br><small>${detail}</small>` : ''}</li>`);
+
+  const me = await tg(c, 'getMe');
+  ok('Bot-Token', me.ok, me.ok ? `@${me.result.username}` : esc(me.description));
+  if (!me.ok) return page('Einrichtung', `<ul>${rows.join('')}</ul>`);
+  BOT_USERNAME = me.result.username;
+
+  const wh = await tg(c, 'setWebhook', {
+    url: `${origin}/webhook`,
+    secret_token: c.secret,
+    allowed_updates: ['message', 'callback_query', 'chat_join_request'],
+    drop_pending_updates: true,
+  });
+  ok('Webhook verbunden', wh.ok, wh.ok ? `${origin}/webhook` : esc(wh.description));
+
+  const userCmds = [
+    { command: 'start', description: '🏠 Hauptmenü & alle Links' },
+    { command: 'regeln', description: '📜 Community-Regeln' },
+    { command: 'stats', description: '📊 Signal-Performance' },
+    { command: 'faq', description: '❓ Häufige Fragen' },
+    { command: 'disclaimer', description: '⚠️ Risikohinweis' },
+  ];
+  const r1 = await tg(c, 'setMyCommands', { commands: userCmds, scope: { type: 'all_private_chats' } });
+  const r2 = await tg(c, 'setMyCommands', {
+    commands: [
+      { command: 'regeln', description: '📜 Community-Regeln' },
+      { command: 'stats', description: '📊 Signal-Performance' },
+      { command: 'links', description: '🔗 Alle Kanäle' },
+    ],
+    scope: { type: 'all_group_chats' },
+  });
+  ok('Befehlsmenü für Mitglieder', r1.ok && r2.ok);
+
+  const adminCmds = [
+    { command: 'signal', description: '📈 Neues Signal (Vorschau)' },
+    { command: 'offen', description: '⏳ Laufende Signale' },
+    { command: 'update', description: '🔄 Update zu einem Signal' },
+    { command: 'stats', description: '📊 Performance' },
+    { command: 'briefing', description: '☀️ Morgen-Briefing jetzt senden' },
+    { command: 'rueckblick', description: '🗓 Wochenrückblick jetzt senden' },
+    { command: 'id', description: '🪪 IDs anzeigen' },
+    { command: 'admin', description: '🛠 Admin-Hilfe' },
+    { command: 'start', description: '🏠 Hauptmenü' },
+  ];
+  for (const a of c.admins) {
+    const r = await tg(c, 'setMyCommands', { commands: adminCmds, scope: { type: 'chat', chat_id: a } });
+    ok(`Admin-Menü für ${a}`, r.ok, r.ok ? '' : 'Schreib dem Bot zuerst /start und lade diese Seite neu.');
+  }
+  if (!c.admins.length) ok('ADMIN_IDS', false, 'Noch leer. Schreib dem Bot /id, trag die Zahl als ADMIN_IDS ein und lade diese Seite neu.');
+
+  await tg(c, 'setMyDescription', {
+    description: `📈 Der offizielle Bot von ${c.brand}.\n\nHier bekommst du:\n• Zugang zu allen Kanälen & Gruppen\n• Signals mit Entry, Stop & Zielen\n• Regeln, FAQ & Performance\n\nTippe auf „Starten“ 👇`,
+  });
+  await tg(c, 'setMyShortDescription', { short_description: `Dein Zugang zu ${c.brand}: Signals, News & Community – alles an einem Ort. 📈` });
+  ok('Bot-Beschreibung gesetzt', true);
+
+  for (const [label, chat] of [['Community-Gruppe', c.groupId], ['Signals-Kanal', c.signalsId], ['News-Kanal', c.newsId]]) {
+    if (!chat) {
+      ok(label, false, 'ID noch nicht eingetragen.');
+      continue;
+    }
+    const info = await tg(c, 'getChat', { chat_id: chat });
+    const mem = await tg(c, 'getChatMember', { chat_id: chat, user_id: me.result.id });
+    const adminOk = mem.ok && mem.result.status === 'administrator';
+    let detail = info.ok ? esc(info.result.title) : esc(info.description);
+    if (info.ok && !adminOk) detail += ' – ⚠️ Bot ist dort noch kein Admin';
+    if (label === 'Community-Gruppe' && info.ok && !info.result.is_forum) detail += ' – ℹ️ Topics sind nicht aktiviert';
+    ok(label, info.ok && adminOk, detail);
+  }
+
+  ok('Statistik-Speicher (KV)', !!c.kv, c.kv ? '' : 'Optional – ohne KV gibt es keine /stats und keinen Wochenrückblick.');
+  rows.push(`<li><b>🔗 Links:</b> ${Object.entries(c.links).map(([k, v]) => `${k} ${v ? '✅' : '–'}`).join(' · ')}</li>`);
+
+  return page('Einrichtung', `<ul>${rows.join('')}</ul><p>Fertig? Öffne <a href="https://t.me/${me.result.username}">@${me.result.username}</a> und tippe /start.</p>`);
+}
+
+function setupMissingPage(c) {
+  return page(
+    '⚙️ Fast geschafft',
+    `<p>Es fehlen noch Pflicht-Einstellungen in Cloudflare (Settings → Variables and Secrets):</p><ul>${!c.token ? '<li class="bad">BOT_TOKEN</li>' : ''}${!c.secret ? '<li class="bad">WEBHOOK_SECRET</li>' : ''}</ul>`
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────
+//  HELFER
+// ─────────────────────────────────────────────────────────────────────
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function num1(n) {
+  return Number(n).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+
+function pct(n) {
+  const sign = n > 0 ? '+' : n < 0 ? '−' : '±';
+  return `${sign}${num1(Math.abs(n))} %`;
+}
+
+function isoWeek(d) {
+  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const day = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - day);
+  const y = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return Math.ceil(((t - y) / 864e5 + 1) / 7);
+}
+
+async function getJson(url) {
+  try {
+    const r = await fetch(url, { headers: { accept: 'application/json', 'user-agent': 'telegram-community-bot' } });
+    return r.ok ? await r.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+function html(body, status = 200) {
+  return new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8' } });
+}
+
+function page(title, body) {
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+<style>body{font:16px/1.5 -apple-system,system-ui,sans-serif;max-width:640px;margin:0 auto;padding:24px 16px;background:#0e1116;color:#e8edf3}
+h1{font-size:22px}ul{list-style:none;padding:0}li{padding:12px 14px;margin:8px 0;border-radius:10px;background:#171c24}
+li.ok{border-left:4px solid #2fbf71}li.bad{border-left:4px solid #e5534b}small{color:#9aa7b4}code{background:#232a35;padding:2px 6px;border-radius:6px}a{color:#5aa9ff}</style>
+</head><body><h1>${title}</h1>${body}</body></html>`;
+}

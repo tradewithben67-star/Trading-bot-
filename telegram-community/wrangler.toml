@@ -1,0 +1,13 @@
+# Nur nötig, wenn du den Bot per Kommandozeile (wrangler deploy) statt im Browser veröffentlichst.
+name = "trading-hub-bot"
+main = "bot/worker.js"
+compatibility_date = "2026-11-01"
+keep_vars = true   # Variablen aus dem Cloudflare-Dashboard nicht überschreiben
+
+[triggers]
+crons = ["30 6 * * MON-FRI", "0 17 * * FRI"]
+
+# Für die Statistik einen KV-Namespace anlegen und die ID hier eintragen:
+# [[kv_namespaces]]
+# binding = "KV"
+# id = "DEINE_KV_ID"

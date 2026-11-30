@@ -252,7 +252,7 @@ function config(env) {
     deleteJoin: env.DELETE_JOIN_MESSAGES !== 'false',
     briefing: env.BRIEFING !== 'false',
     welcomeImage: env.WELCOME_IMAGE_URL || null,
-    // Gesamtbreite der automatischen Entry-Zone bei Gold in Pips (40 = 4 $, also ±2 $). 0 = aus.
+    // Gesamtbreite der automatischen Entry-Zone bei Gold in Pips (60 = 6 $, also ±3 $). 0 = aus.
     zonePips: env.ENTRY_ZONE_PIPS !== undefined && env.ENTRY_ZONE_PIPS !== '' ? Number(env.ENTRY_ZONE_PIPS) : 60,
     kv: env.KV || null,
   };

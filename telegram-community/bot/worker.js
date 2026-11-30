@@ -115,7 +115,8 @@ Du möchtest <b>{chat}</b> beitreten. Bitte lies kurz unsere Regeln und bestäti
 <b>Signal posten</b>
 <code>/signal XAUUSD buy 4150 4140 4165 4180</code>
 Reihenfolge: Paar · buy/sell · Entry · Stop · TP1 · TP2 · TP3
-• Entry-Zone: <code>4148-4152</code>
+• Ein Entry wie <code>4150</code> wird automatisch zur Zone <code>4148 – 4152</code>
+• Eigene Zone geht auch: <code>4145-4150</code>
 • Hebel: <code>10x</code> irgendwo einfügen
 • Notiz: am Ende <code>| dein Text</code>
 ➜ Du bekommst eine Vorschau mit „Posten“-Button.
@@ -251,6 +252,8 @@ function config(env) {
     deleteJoin: env.DELETE_JOIN_MESSAGES !== 'false',
     briefing: env.BRIEFING !== 'false',
     welcomeImage: env.WELCOME_IMAGE_URL || null,
+    // Gesamtbreite der automatischen Entry-Zone bei Gold in Pips (40 = 4 $, also ±2 $). 0 = aus.
+    zonePips: env.ENTRY_ZONE_PIPS !== undefined && env.ENTRY_ZONE_PIPS !== '' ? Number(env.ENTRY_ZONE_PIPS) : 40,
     kv: env.KV || null,
   };
 }
@@ -641,7 +644,7 @@ Beispiele:
 <code>/signal XAUUSD sell 4172-4175 4182 4160 4150 4140 | Rejection am Widerstand</code>
 <code>/signal XAUUSD buy 4150 4143 4160 4170 4190</code>`;
 
-function parseSignal(raw) {
+function parseSignal(raw, opts = {}) {
   const body = String(raw || '').replace(/^\/signal(@\w+)?/i, '').trim();
   const [main, ...rest] = body.split('|');
   const note = rest.join('|').trim();
@@ -670,15 +673,30 @@ function parseSignal(raw) {
     return Number.isFinite(v) && v > 0 ? { v, str } : null;
   };
 
-  const entryParts = tokens.shift().split(/[-–—\/]/).filter(Boolean).map(num);
+  const m = /^(.+?)(USDT|USDC|BUSD|USD|EUR|BTC|ETH|JPY|GBP|CHF|AUD|CAD|NZD)$/.exec(pair);
+  const display = pair.includes('/') ? pair : m ? `${m[1]}/${m[2]}` : pair;
+  const base = display.split('/')[0].replace(/[^A-Z0-9]/g, '');
+  const gold = isGold({ pair: display });
+  const tag = gold ? 'GOLD #XAUUSD' : base;
+
+  let entryParts = tokens.shift().split(/[-–—\/]/).filter(Boolean).map(num);
   if (!entryParts.length || entryParts.length > 2 || entryParts.some((x) => !x)) return { error: 'Entry ist keine gültige Zahl.' };
   const sl = num(tokens.shift());
   if (!sl) return { error: 'Stop ist keine gültige Zahl.' };
   const tps = tokens.slice(0, 5).map(num);
   if (!tps.length || tps.some((x) => !x)) return { error: 'Mindestens ein gültiges Ziel (TP) fehlt.' };
 
-  const lo = Math.min(...entryParts.map((x) => x.v));
-  const hi = Math.max(...entryParts.map((x) => x.v));
+  // Einzelner Entry bei Gold ➜ automatisch Zone um den Preis (Breite in Pips, 10 Pips = 1 $)
+  if (entryParts.length === 1 && gold && opts.zonePips > 0) {
+    const half = opts.zonePips / 10 / 2;
+    const decimals = Math.max((entryParts[0].str.split('.')[1] || '').length, (String(half).split('.')[1] || '').length);
+    const fmt = (v) => ({ v, str: v.toFixed(decimals) });
+    entryParts = [fmt(entryParts[0].v - half), fmt(entryParts[0].v + half)];
+  }
+  entryParts.sort((a, b) => a.v - b.v);
+
+  const lo = entryParts[0].v;
+  const hi = entryParts[entryParts.length - 1].v;
   const entry = (lo + hi) / 2;
 
   if (dir === 'LONG' && sl.v >= lo) return { error: 'Bei LONG muss der Stop <b>unter</b> dem Entry liegen.' };
@@ -686,11 +704,6 @@ function parseSignal(raw) {
   if (tps.some((tp) => (dir === 'LONG' ? tp.v <= hi : tp.v >= lo))) {
     return { error: `Bei ${dir} müssen alle Ziele ${dir === 'LONG' ? 'über' : 'unter'} dem Entry liegen.` };
   }
-
-  const m = /^(.+?)(USDT|USDC|BUSD|USD|EUR|BTC|ETH|JPY|GBP|CHF|AUD|CAD|NZD)$/.exec(pair);
-  const display = pair.includes('/') ? pair : m ? `${m[1]}/${m[2]}` : pair;
-  const base = display.split('/')[0].replace(/[^A-Z0-9]/g, '');
-  const tag = isGold({ pair: display }) ? 'GOLD #XAUUSD' : base;
 
   return {
     pair: display,
@@ -731,7 +744,7 @@ function renderSignal(c, sig) {
   const L = [];
   L.push(`${sig.dir === 'LONG' ? '🟢' : '🔴'} <b>${dirLabel(sig)}</b> · <b>${esc(sig.pair)}</b>${sig.leverage ? `  ·  ⚡ ${esc(sig.leverage)}x` : ''}`);
   L.push(LINE);
-  L.push(`📍 <b>Entry</b>   <code>${esc(sig.entryStr)}</code>`);
+  L.push(`📍 <b>${sig.entryStr.includes("–") ? "Entry-Zone" : "Entry"}</b>   <code>${esc(sig.entryStr)}</code>`);
   L.push(`🛑 <b>Stop</b>    <code>${esc(sig.slStr)}</code>  <i>(${m.sl} · −1R)</i>`);
   sig.tpStrs.forEach((t, i) => {
     L.push(`🎯 <b>TP${i + 1}</b>     <code>${esc(t)}</code>  <i>(${m.tps[i].dist} · ${num1(m.tps[i].r)}R)</i>`);
@@ -747,7 +760,7 @@ function renderSignal(c, sig) {
 
 async function previewSignal(c, msg) {
   if (!c.signalsId) return send(c, msg.chat.id, '⚠️ SIGNALS_CHANNEL_ID ist noch nicht eingestellt.');
-  const sig = parseSignal(msg.text);
+  const sig = parseSignal(msg.text, { zonePips: c.zonePips });
   if (sig.error) return send(c, msg.chat.id, `❌ ${sig.error}\n\n${SIGNAL_USAGE}`);
   return send(c, msg.chat.id, `👀 <b>Vorschau</b> – so erscheint es im Kanal:\n\n${renderSignal(c, sig)}`, {
     reply_parameters: { message_id: msg.message_id },
@@ -771,7 +784,7 @@ async function postSignal(c, q, answer) {
   const msg = q.message;
   const source = msg && msg.reply_to_message;
   if (!source || !source.text) return answer('Original-Befehl nicht gefunden – bitte /signal neu senden.', true);
-  const sig = parseSignal(source.text);
+  const sig = parseSignal(source.text, { zonePips: c.zonePips });
   if (sig.error) return answer(sig.error.replace(/<[^>]+>/g, ''), true);
 
   const r = await send(c, c.signalsId, renderSignal(c, sig), { reply_markup: signalButtons(c) });
@@ -818,7 +831,7 @@ async function quickUpdate(c, q, data, answer) {
   const [kind, idStr, act, hits = ''] = data.split(':');
   const id = Number(idStr);
   const source = msg && msg.reply_to_message;
-  const sig = source && source.text ? parseSignal(source.text) : null;
+  const sig = source && source.text ? parseSignal(source.text, { zonePips: c.zonePips }) : null;
   const nTps = sig && !sig.error ? sig.tps.length : 3;
 
   if (kind === 'ub') {

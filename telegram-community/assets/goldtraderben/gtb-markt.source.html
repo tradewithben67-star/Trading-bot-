@@ -55,8 +55,8 @@ const rim = new THREE.DirectionalLight(0xffe2b0, 2.0); rim.position.set(4, 2, -4
   const yOf = (p) => y0 + ((p - minP) / (maxP - minP)) * H;
   const step = W / N, bw = step * 0.62;
   const mats = {
-    up: new THREE.MeshStandardMaterial({ color: 0x2f8a2a, emissive: 0x1d6a18, emissiveIntensity: 0.55, roughness: 0.45 }),
-    down: new THREE.MeshStandardMaterial({ color: 0x9a1b1b, emissive: 0x7a1010, emissiveIntensity: 0.55, roughness: 0.45 }),
+    up: new THREE.MeshStandardMaterial({ color: new THREE.Color('#' + (P.get('up') || '2f8a2a')), emissive: new THREE.Color('#' + (P.get('up') || '2f8a2a')), emissiveIntensity: Number(P.get('glow') || 0.45), roughness: 0.35, metalness: Number(P.get('metal') || 0) }),
+    down: new THREE.MeshStandardMaterial({ color: new THREE.Color('#' + (P.get('down') || '9a1b1b')), emissive: new THREE.Color('#' + (P.get('down') || '9a1b1b')), emissiveIntensity: Number(P.get('glow') || 0.45), roughness: 0.35, metalness: Number(P.get('metal') || 0) }),
   };
   candles.forEach((k, i) => {
     const m = k.c >= k.o ? mats.up : mats.down;

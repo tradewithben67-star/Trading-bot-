@@ -60,7 +60,7 @@ const rim = new THREE.DirectionalLight(0xffe2b0, 2.0); rim.position.set(4, 2, -4
 }
 
 // ── GTB aus Glas ──
-const buf = await (await fetch('../font/montserrat900.ttf')).arrayBuffer();
+const buf = await (await fetch('../font/' + (P.get('font') || 'Poppins_wght_800') + '.ttf')).arrayBuffer();
 const font = opentype.parse(buf);
 const path = font.getPath('GTB', 0, 0, 100, { letterSpacing: 0.03 });
 const sp = new THREE.ShapePath();
@@ -71,7 +71,16 @@ for (const c of path.commands) {
   else if (c.type === 'C') sp.bezierCurveTo(c.x1, -c.y1, c.x2, -c.y2, c.x, -c.y);
 }
 function inside(pt, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.y > pt.y) !== (b.y > pt.y) && pt.x < (b.x - a.x) * (pt.y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; }
-const subs = sp.subPaths.map((p) => ({ p, pts: p.getPoints(24) }));
+// Konturen, die sich an einem Punkt berühren (z. B. die zwei Löcher im B), in einzelne Schleifen teilen
+function splitPinched(pts) {
+  const eps = 0.05;
+  for (let i = 0; i < pts.length; i++) for (let j = i + 2; j < pts.length; j++) {
+    if (i === 0 && j === pts.length - 1) continue;
+    if (pts[i].distanceTo(pts[j]) < eps) return [...splitPinched(pts.slice(i, j)), ...splitPinched([...pts.slice(j), ...pts.slice(0, i)])];
+  }
+  return [pts];
+}
+const subs = sp.subPaths.flatMap((p) => splitPinched(p.getPoints(24)).filter((pts) => pts.length > 2 && Math.abs(THREE.ShapeUtils.area(pts)) > 1).map((pts) => ({ p, pts })));
 const area = (pts) => Math.abs(THREE.ShapeUtils.area(pts));
 const shapes = [];
 for (const s of subs) {
@@ -94,9 +103,9 @@ const glass = new THREE.MeshPhysicalMaterial({
   attenuationColor: new THREE.Color('#f2c45f'), attenuationDistance: 0.55,
   clearcoat: 1, clearcoatRoughness: 0.03, specularIntensity: 1, envMapIntensity: 1.6,
 });
-const letters = new THREE.Mesh(geo, glass);
+const letters = new THREE.Mesh(geo, P.get('debug') ? new THREE.MeshStandardMaterial({ color: 0x999999 }) : glass);
 letters.scale.setScalar(sc);
-letters.rotation.set(-0.08, -0.32, 0);
+letters.rotation.set(-0.08, P.get('debug') ? 0 : -0.32, 0);
 scene.add(letters);
 
 // feine goldene Lichtkante an den Konturen

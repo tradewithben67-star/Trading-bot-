@@ -123,7 +123,7 @@ Reihenfolge: Paar · buy/sell · Entry · Stop · TP1 · TP2 · TP3
 
 <b>Signal-Updates</b>
 Am einfachsten über die Buttons unter dem geposteten Signal.
-Oder: <code>/update ID tp1</code> · <code>slbe</code> (SL auf BE ziehen) · <code>be</code> (BE erreicht) · <code>sl</code> · <code>cancel</code> · <code>close 1.5</code>
+Oder: <code>/update ID tp1</code> · <code>slbe</code> (SL auf BE ziehen) · <code>be</code> (BE erreicht) · <code>reentry</code> · <code>sl</code> · <code>cancel</code> · <code>close 1.5</code>
 Freitext: <code>/update ID Teilgewinne sichern!</code>
 
 <b>Beliebige Posts</b>
@@ -814,7 +814,7 @@ async function postSignal(c, q, answer) {
 
   if (c.kv) {
     const all = await loadSignals(c);
-    all[id] = { id, pair: sig.pair, dir: sig.dir, entry: sig.entry, sl: sig.sl, tps: sig.tps, created: Date.now(), status: 'open', r: 0, hits: [], done: false };
+    all[id] = newRecord(id, sig, source.text);
     await saveSignals(c, all);
   }
 
@@ -822,13 +822,36 @@ async function postSignal(c, q, answer) {
   return answer('Signal gepostet ✅');
 }
 
+function newRecord(id, sig, cmd, extra = {}) {
+  return { id, pair: sig.pair, dir: sig.dir, entry: sig.entry, sl: sig.sl, tps: sig.tps, cmd, created: Date.now(), status: 'open', r: 0, hits: [], done: false, ...extra };
+}
+
+// Re-Entry: dasselbe Setup wird erneut gepostet (als Antwort auf das Original) und zählt als eigener Trade.
+async function postReentry(c, origId, sig, cmd) {
+  const text = `🔁 <b>RE-ENTRY</b> – das Setup ist wieder aktiv!\n\n${renderSignal(c, sig)}`;
+  const r = await send(c, c.signalsId, text, {
+    reply_parameters: { message_id: origId, allow_sending_without_reply: true },
+    reply_markup: signalButtons(c),
+  });
+  if (!r.ok) return { ok: false, error: r.description };
+  const id = r.result.message_id;
+  if (c.kv) {
+    const all = await loadSignals(c);
+    all[id] = newRecord(id, sig, cmd, { reentryOf: origId });
+    await saveSignals(c, all);
+  }
+  return { ok: true, id };
+}
+
+const reentryKb = (id) => ({ inline_keyboard: [[{ text: '🔁 Re-Entry', callback_data: `u:${id}:reentry:F` }]] });
+
 function adminCard(c, sig, id, final) {
   return `${renderSignal(c, sig)}\n\n✅ <b>Gepostet</b> · ID <code>${id}</code>\n${final ? `🏁 <b>Abgeschlossen:</b> ${final}` : 'Updates per Button 👇'}`;
 }
 
 const ACTIONS = {
   tp1: '🎯 TP1', tp2: '🎯 TP2', tp3: '🎯 TP3', tp4: '🎯 TP4', tp5: '🎯 TP5',
-  sl: '🛑 Stop-Loss', slbe: '🛡 SL auf BE', be: '⚖️ BE erreicht', cancel: '❌ Storno', close: '✅ Geschlossen',
+  sl: '🛑 Stop-Loss', slbe: '🛡 SL auf BE', be: '⚖️ BE erreicht', cancel: '❌ Storno', close: '✅ Geschlossen', reentry: '🔁 Re-Entry',
 };
 
 function quickKb(id, nTps, hits) {
@@ -850,6 +873,7 @@ function quickKb(id, nTps, hits) {
     { text: '🛑 SL erreicht', callback_data: `u:${id}:sl:${hits}` },
     { text: '❌ Storno', callback_data: `u:${id}:cancel:${hits}` },
   ]);
+  rows.push([{ text: '🔁 Re-Entry', callback_data: `u:${id}:reentry:${hits}` }]);
   return { inline_keyboard: rows };
 }
 
@@ -862,7 +886,8 @@ async function quickUpdate(c, q, data, answer) {
   const nTps = sig && !sig.error ? sig.tps.length : 3;
 
   if (kind === 'ub') {
-    await tg(c, 'editMessageReplyMarkup', { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: quickKb(id, nTps, act || '') });
+    const h = act || '';
+    await tg(c, 'editMessageReplyMarkup', { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: h.includes('F') ? reentryKb(id) : quickKb(id, nTps, h) });
     return answer();
   }
   if (kind === 'u') {
@@ -881,6 +906,18 @@ async function quickUpdate(c, q, data, answer) {
   }
 
   // kind === 'uc' ➜ ausführen
+  if (act === 'reentry') {
+    if (!sig || sig.error) return answer('Original-Signal nicht gefunden – nutze /update ID reentry.', true);
+    const re = await postReentry(c, id, sig, source.text);
+    if (!re.ok) return answer(`Fehler: ${re.error}`, true);
+    // Alte Karte zurücksetzen, neue Karte mit eigenen Update-Buttons für den Re-Entry
+    await tg(c, 'editMessageReplyMarkup', { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: hits.includes('F') ? reentryKb(id) : quickKb(id, nTps, hits) });
+    await send(c, msg.chat.id, `🔁 <b>Re-Entry</b> zu Signal <code>${id}</code>\n\n${adminCard(c, sig, re.id)}`, {
+      reply_parameters: { message_id: source.message_id, allow_sending_without_reply: true },
+      reply_markup: quickKb(re.id, nTps, ''),
+    });
+    return answer('🔁 Re-Entry gepostet ✅');
+  }
   const result = await publishUpdate(c, id, act, '', sig && !sig.error ? sig : null, null, /\d/.test(hits));
   if (!result.ok) return answer(`Fehler: ${result.error}`, true);
 
@@ -888,9 +925,9 @@ async function quickUpdate(c, q, data, answer) {
   const newHits = tpN ? hits + tpN[1] : act === 'slbe' ? hits + 'b' : hits;
   const final = act !== 'slbe' && (!tpN || Number(tpN[1]) >= nTps);
   if (final && sig && !sig.error) {
-    await editText(c, msg, adminCard(c, sig, id, ACTIONS[act]), null);
+    await editText(c, msg, adminCard(c, sig, id, ACTIONS[act]), act === 'cancel' ? null : reentryKb(id));
   } else {
-    await tg(c, 'editMessageReplyMarkup', { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: final ? { inline_keyboard: [] } : quickKb(id, nTps, newHits) });
+    await tg(c, 'editMessageReplyMarkup', { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: final ? reentryKb(id) : quickKb(id, nTps, newHits) });
   }
   return answer(`${ACTIONS[act]} gepostet ✅`);
 }
@@ -900,6 +937,13 @@ async function updateCommand(c, msg, args) {
   if (!m) return send(c, msg.chat.id, 'Format: <code>/update ID tp1</code> · <code>slbe</code> · <code>be</code> · <code>sl</code> · <code>cancel</code> · <code>close 1.5</code> · oder Freitext\n\n/offen zeigt die IDs.');
   const id = Number(m[1]);
   const rest = m[2].trim();
+  if (/^re-?entry\b/i.test(rest)) {
+    const rec = c.kv ? (await loadSignals(c))[id] : null;
+    const sig = rec && rec.cmd ? parseSignal(rec.cmd, { zonePips: c.zonePips }) : null;
+    if (!sig || sig.error) return send(c, msg.chat.id, `❌ Signal <code>${id}</code> nicht gefunden. Nutze den 🔁-Button unter der Signal-Karte oder poste ein neues /signal.`);
+    const re = await postReentry(c, id, sig, rec.cmd);
+    return send(c, msg.chat.id, re.ok ? `✅ Re-Entry gepostet · neue ID <code>${re.id}</code>\nUpdates dazu: <code>/update ${re.id} tp1</code>` : `❌ ${esc(re.error)}`);
+  }
   const a = /^(tp[1-5]|slbe|sl|be|cancel|close)\b\s*([\s\S]*)$/i.exec(rest);
   let act = 'text';
   let extra = rest;

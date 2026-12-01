@@ -1347,9 +1347,21 @@ async function goldCandles15m() {
 
 const berlinTime = (ms) => new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
 
-// Wirtschaftstermine dieser Woche (ForexFactory-Kalender, ohne Schlüssel)
-async function econEventsNear(ms) {
-  const cal = await getJson('https://nfs.faireconomy.media/ff_calendar_thisweek.json');
+// Wirtschaftstermine dieser Woche (ForexFactory-Kalender, ohne Schlüssel).
+// Der Anbieter erlaubt nur wenige Abrufe – deshalb bis zu 3 Std. zwischenspeichern, notfalls ältere Kopie nutzen.
+async function econCalendar(c) {
+  const cached = c.kv ? await c.kv.get('calendar', 'json') : null;
+  if (cached && Date.now() - cached.at < 3 * 3600e3) return cached.data;
+  const fresh = await getJson('https://nfs.faireconomy.media/ff_calendar_thisweek.json');
+  if (Array.isArray(fresh)) {
+    if (c.kv) await c.kv.put('calendar', JSON.stringify({ at: Date.now(), data: fresh }));
+    return fresh;
+  }
+  return cached ? cached.data : null;
+}
+
+async function econEventsNear(c, ms) {
+  const cal = await econCalendar(c);
   if (!Array.isArray(cal)) return [];
   return cal
     .filter((e) => ['USD'].includes(e.country) && ['High', 'Medium'].includes(e.impact))
@@ -1419,7 +1431,7 @@ async function checkVolatility(c, opts = {}) {
 
   if (opts.dry) {
     const verdict = factor >= c.volFactor ? '⚡ Das wäre ein Alarm.' : `✅ Normal – Alarm erst ab ${num1(c.volFactor)}×.`;
-    const [cal, news] = await Promise.all([getJson('https://nfs.faireconomy.media/ff_calendar_thisweek.json'), goldHeadlines()]);
+    const [cal, news] = await Promise.all([econCalendar(c), goldHeadlines()]);
     const src = `Quellen: Kalender ${Array.isArray(cal) ? '✅' : '❌'} · News ${news.length ? '✅' : '–'}`;
     return { ok: true, text: [`⚡ <b>Gold-Volatilität (Test)</b>`, ...stats, '', verdict, `<i>${src}</i>`, fresh ? '' : '<i>Hinweis: Die letzte Kerze ist älter – Markt evtl. geschlossen.</i>'].join('\n') };
   }
@@ -1430,7 +1442,7 @@ async function checkVolatility(c, opts = {}) {
   if (state.lastCandle === last.t) return { ok: true, alerted: false };
   if (state.lastAlert && now - state.lastAlert < c.volCooldownMin * 60e3 && factor < (state.lastFactor || 0) * 1.5) return { ok: true, alerted: false };
 
-  const [events, news] = await Promise.all([econEventsNear(last.t), goldHeadlines()]);
+  const [events, news] = await Promise.all([econEventsNear(c, last.t), goldHeadlines()]);
   const reasons = [];
   for (const e of events) {
     const fc = e.forecast ? ` – Prognose ${esc(e.forecast)}` : '';

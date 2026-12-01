@@ -276,7 +276,7 @@ function config(env) {
     challengeId: id(env.CHALLENGE_CHAT_ID),
     challengeTopic: topic(env.TOPIC_CHALLENGE),
     // Volatilitäts-Alarm: ab wie viel-fach der Durchschnittskerze gewarnt wird, Pause zwischen zwei Alarmen
-    volFactor: Number(env.VOL_FACTOR || 2.5),
+    volFactor: Number(env.VOL_FACTOR || 2),
     volCooldownMin: Number(env.VOL_COOLDOWN_MIN || 45),
     volAlerts: env.VOL_ALERTS !== 'false',
   };

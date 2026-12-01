@@ -50,9 +50,9 @@ So sieht es im Kanal aus:
 
 ```
 [ 🎯 TP1 ] [ 🎯 TP2 ] [ 🎯 TP3 ]
-[ 🛡 SL auf BE ziehen ] [ ⚖️ BE erreicht ]
-[ 🛑 SL erreicht      ] [ ❌ Storno      ]
-[ 🔁 Re-Entry ]
+[ 💰 Partials nehmen ] [ 🛡 SL auf BE ziehen ]
+[ ⚖️ BE erreicht     ] [ 🛑 SL erreicht      ]
+[ ❌ Storno          ] [ 🔁 Re-Entry         ]
 ```
 
 Nach SL oder BE bleibt der Button **🔁 Re-Entry** stehen. Ein Re-Entry bekommt eine neue Signal-Karte mit eigenen Buttons.
@@ -66,6 +66,7 @@ Jeder Button fragt einmal nach („Ja, posten“), damit nichts aus Versehen rau
 | `/update 512 tp1` | 🎯 TP1 erreicht! +150 Pips · +1,5R, plus Hinweis „Stop auf Entry“ |
 | `/update 512 tp2 Rest laufen lassen` | 🎯 TP2 erreicht! mit deinem Kommentar |
 | `/update 512 sl` | 🛑 Stop-Loss erreicht · −100 Pips · −1R |
+| `/update 512 partial 50` | 💰 Partials nehmen! Sichert jetzt 50 % eurer Position (ohne Zahl: „z. B. 50 %“) |
 | `/update 512 slbe` | 🛡 SL auf Break-Even ziehen! (Hinweis an alle, Trade läuft weiter) |
 | `/update 512 be` | ⚖️ Break-Even erreicht (Trade ohne Verlust geschlossen) |
 | `/update 512 reentry` | 🔁 RE-ENTRY: dasselbe Setup wird erneut gepostet (als Antwort aufs Original) und zählt als eigener Trade mit neuer ID |

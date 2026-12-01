@@ -123,7 +123,7 @@ Reihenfolge: Paar · buy/sell · Entry · Stop · TP1 · TP2 · TP3
 
 <b>Signal-Updates</b>
 Am einfachsten über die Buttons unter dem geposteten Signal.
-Oder: <code>/update ID tp1</code> · <code>slbe</code> (SL auf BE ziehen) · <code>be</code> (BE erreicht) · <code>reentry</code> · <code>sl</code> · <code>cancel</code> · <code>close 1.5</code>
+Oder: <code>/update ID tp1</code> · <code>partial 50</code> (Partials nehmen) · <code>slbe</code> (SL auf BE ziehen) · <code>be</code> (BE erreicht) · <code>reentry</code> · <code>sl</code> · <code>cancel</code> · <code>close 1.5</code>
 Freitext: <code>/update ID Teilgewinne sichern!</code>
 
 <b>Beliebige Posts</b>
@@ -851,7 +851,7 @@ function adminCard(c, sig, id, final) {
 
 const ACTIONS = {
   tp1: '🎯 TP1', tp2: '🎯 TP2', tp3: '🎯 TP3', tp4: '🎯 TP4', tp5: '🎯 TP5',
-  sl: '🛑 Stop-Loss', slbe: '🛡 SL auf BE', be: '⚖️ BE erreicht', cancel: '❌ Storno', close: '✅ Geschlossen', reentry: '🔁 Re-Entry',
+  sl: '🛑 Stop-Loss', slbe: '🛡 SL auf BE', be: '⚖️ BE erreicht', cancel: '❌ Storno', close: '✅ Geschlossen', reentry: '🔁 Re-Entry', partial: '💰 Partials',
 };
 
 function quickKb(id, nTps, hits) {
@@ -863,17 +863,22 @@ function quickKb(id, nTps, hits) {
   const rows = [];
   for (let i = 0; i < tpRow.length; i += 3) rows.push(tpRow.slice(i, i + 3));
   // "b" in hits = Hinweis "SL auf BE" wurde schon gepostet
+  // Hinweise an die Community (Trade läuft weiter)
   rows.push([
+    { text: '💰 Partials nehmen', callback_data: `u:${id}:partial:${hits}` },
     hits.includes('b')
       ? { text: '✔️ SL auf BE', callback_data: 'noop' }
       : { text: '🛡 SL auf BE ziehen', callback_data: `u:${id}:slbe:${hits}` },
+  ]);
+  // Trade beendet
+  rows.push([
     { text: '⚖️ BE erreicht', callback_data: `u:${id}:be:${hits}` },
+    { text: '🛑 SL erreicht', callback_data: `u:${id}:sl:${hits}` },
   ]);
   rows.push([
-    { text: '🛑 SL erreicht', callback_data: `u:${id}:sl:${hits}` },
     { text: '❌ Storno', callback_data: `u:${id}:cancel:${hits}` },
+    { text: '🔁 Re-Entry', callback_data: `u:${id}:reentry:${hits}` },
   ]);
-  rows.push([{ text: '🔁 Re-Entry', callback_data: `u:${id}:reentry:${hits}` }]);
   return { inline_keyboard: rows };
 }
 
@@ -923,7 +928,7 @@ async function quickUpdate(c, q, data, answer) {
 
   const tpN = /^tp(\d)$/.exec(act);
   const newHits = tpN ? hits + tpN[1] : act === 'slbe' ? hits + 'b' : hits;
-  const final = act !== 'slbe' && (!tpN || Number(tpN[1]) >= nTps);
+  const final = act !== 'slbe' && act !== 'partial' && (!tpN || Number(tpN[1]) >= nTps);
   if (final && sig && !sig.error) {
     await editText(c, msg, adminCard(c, sig, id, ACTIONS[act]), act === 'cancel' ? null : reentryKb(id));
   } else {
@@ -934,7 +939,7 @@ async function quickUpdate(c, q, data, answer) {
 
 async function updateCommand(c, msg, args) {
   const m = /^(\d+)\s*([\s\S]*)$/.exec(args);
-  if (!m) return send(c, msg.chat.id, 'Format: <code>/update ID tp1</code> · <code>slbe</code> · <code>be</code> · <code>sl</code> · <code>cancel</code> · <code>close 1.5</code> · oder Freitext\n\n/offen zeigt die IDs.');
+  if (!m) return send(c, msg.chat.id, 'Format: <code>/update ID tp1</code> · <code>partial 50</code> · <code>slbe</code> · <code>be</code> · <code>sl</code> · <code>cancel</code> · <code>close 1.5</code> · oder Freitext\n\n/offen zeigt die IDs.');
   const id = Number(m[1]);
   const rest = m[2].trim();
   if (/^re-?entry\b/i.test(rest)) {
@@ -944,12 +949,12 @@ async function updateCommand(c, msg, args) {
     const re = await postReentry(c, id, sig, rec.cmd);
     return send(c, msg.chat.id, re.ok ? `✅ Re-Entry gepostet · neue ID <code>${re.id}</code>\nUpdates dazu: <code>/update ${re.id} tp1</code>` : `❌ ${esc(re.error)}`);
   }
-  const a = /^(tp[1-5]|slbe|sl|be|cancel|close)\b\s*([\s\S]*)$/i.exec(rest);
+  const a = /^(tp[1-5]|slbe|sl|be|cancel|close|partials?)\b\s*([\s\S]*)$/i.exec(rest);
   let act = 'text';
   let extra = rest;
   let rValue = null;
   if (a) {
-    act = a[1].toLowerCase();
+    act = a[1].toLowerCase().replace(/^partials$/, 'partial');
     extra = a[2].trim();
     if (act === 'close') {
       const rm = /^([+-]?\d+(?:[.,]\d+)?)\s*R?\b\s*([\s\S]*)$/i.exec(extra);
@@ -999,6 +1004,10 @@ function updateText(sig, act, extra, rValue, wasWin) {
   if (act === 'sl') {
     if (wasWin) return `🛡 <b>Rest-Position ausgestoppt</b>${head}\nDie Gewinne aus den Zielen bleiben gesichert.` + note;
     return `🛑 <b>Stop-Loss erreicht</b>${head}\n<b>${m ? m.sl + ' · ' : ''}−1R</b> · Gehört dazu – Risk-Management schützt das Konto. Nächstes Setup kommt. 💪` + note;
+  }
+  if (act === 'partial') {
+    const share = /^\d{1,3}$/.test(String(extra || '').replace('%', '').trim()) ? `${String(extra).replace('%', '').trim()} %` : null;
+    return `💰 <b>Partials nehmen!</b>${head}\nSichert jetzt ${share ? `<b>${share}</b> eurer Position` : 'einen Teil eurer Position (z. B. 50 %)'} – der Rest läuft weiter. 🔒` + (share ? '' : note);
   }
   if (act === 'slbe') return `🛡 <b>SL auf Break-Even ziehen!</b>${head}\nSetzt euren Stop-Loss jetzt auf euren Einstiegspreis – ab hier ist der Trade risikofrei. 🔒` + note;
   if (act === 'be') {

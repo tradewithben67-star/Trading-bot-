@@ -117,3 +117,15 @@ Tipp: Formatierung (fett, kursiv, Links) bleibt erhalten.
 - **Freitag:** 🔮 Auflösung mit echtem Gold-Preis (Umfrage wird geschlossen) + 🧠 Gold-Quiz (16 Fragen im Wechsel) + Erinnerung an die Challenge
 - Mitglieder posten ihre Challenge-Ergebnisse in der Community mit `#ChallengeKW` (z. B. `#Challenge49`).
 - Aufgaben und Quizfragen stehen in `bot/worker.js` in `CHALLENGES` und `QUIZ` und können dort erweitert werden.
+
+## Volatilitäts-Alarm (automatisch, alle 15 Minuten)
+
+- Der Bot holt die 15-Minuten-Kerzen von Gold (Gold-Future GC über Yahoo Finance).
+- Er vergleicht die letzte abgeschlossene Kerze mit dem Durchschnitt der letzten 24 Stunden (96 Kerzen).
+- Ab **2,5×** der normalen Kerzengröße postet er eine Warnung ins Thema **Markt-News**: Bewegung in $ und Pips, wie viel größer als normal, und mögliche Gründe:
+  - US-Wirtschaftstermine zur gleichen Zeit (ForexFactory-Kalender)
+  - aktuelle Gold-Schlagzeilen der letzten Stunde (Google News)
+  - Session-Eröffnungen (London, New York, FED-Zeit)
+- Kein doppelter Alarm für dieselbe Kerze, danach 45 Min. Pause (außer die Bewegung wird noch deutlich größer).
+- `/vola` im Bot zeigt dir jederzeit den aktuellen Stand, ohne etwas zu posten.
+- Einstellbar: `VOL_FACTOR` (Standard 2.5), `VOL_COOLDOWN_MIN` (45), `VOL_ALERTS=false` schaltet ihn aus.

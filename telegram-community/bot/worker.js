@@ -135,6 +135,7 @@ Schick mir einfach Text, Foto, Video oder Sprachnachricht ➜ ich frage, wohin d
 /briefing – Gold-Briefing jetzt senden
 /challenge – Wochen-Challenge + Prognose jetzt senden
 /quiz – Prognose-Auflösung + Quiz jetzt senden
+/vola – Gold-Volatilität jetzt prüfen (nur für dich)
 /id – IDs anzeigen (auch in Gruppen & Topics)`,
 };
 
@@ -161,6 +162,11 @@ export default {
       const me = c.token ? await tg(c, 'getMe') : null;
       const seen = c.kv ? (await c.kv.get('seen', 'json')) || {} : {};
       return Response.json({ bot: me && me.ok ? me.result : null, seen });
+    }
+
+    if (url.pathname === '/vola') {
+      if (!keyOk) return new Response('forbidden', { status: 403 });
+      return Response.json(await checkVolatility(c, { dry: true }));
     }
 
     if (url.pathname === '/invite') {
@@ -209,6 +215,7 @@ export default {
       '0 7 * * MON': () => sendMondayChallenge(c),
       '0 16 * * FRI': () => sendFridayChallenge(c),
       '0 17 * * FRI': () => sendWeeklyRecap(c),
+      '12,27,42,57 * * * *': () => checkVolatility(c),
     };
     const job = jobs[event.cron];
     if (job) ctx.waitUntil(job());
@@ -268,6 +275,10 @@ function config(env) {
     kv: env.KV || null,
     challengeId: id(env.CHALLENGE_CHAT_ID),
     challengeTopic: topic(env.TOPIC_CHALLENGE),
+    // Volatilitäts-Alarm: ab wie viel-fach der Durchschnittskerze gewarnt wird, Pause zwischen zwei Alarmen
+    volFactor: Number(env.VOL_FACTOR || 2.5),
+    volCooldownMin: Number(env.VOL_COOLDOWN_MIN || 45),
+    volAlerts: env.VOL_ALERTS !== 'false',
   };
 }
 
@@ -394,6 +405,10 @@ async function onPrivate(c, msg) {
     case 'challenge': {
       const r = await sendMondayChallenge(c);
       return send(c, msg.chat.id, r ? '✅ Wochen-Challenge + Prognose gesendet.' : '⚠️ Kein Challenge-Kanal eingestellt (CHALLENGE_CHAT_ID).');
+    }
+    case 'vola': {
+      const r = await checkVolatility(c, { dry: true });
+      return send(c, msg.chat.id, r.text || `⚠️ ${esc(r.error || 'Keine Daten')}`);
     }
     case 'quiz': {
       const r = await sendFridayChallenge(c);
@@ -1308,6 +1323,143 @@ async function sendFridayChallenge(c) {
   return true;
 }
 
+// ─────────────────────────────────────────────────────────────────────
+//  VOLATILITÄTS-ALARM  (15-Minuten-Kerzen von Gold)
+// ─────────────────────────────────────────────────────────────────────
+
+// 15-Min-Kerzen von Gold (Gold-Future GC=F über Yahoo Finance, ohne Schlüssel)
+async function goldCandles15m() {
+  const r = await fetch('https://query1.finance.yahoo.com/v8/finance/chart/GC=F?interval=15m&range=5d', {
+    headers: { 'user-agent': 'Mozilla/5.0 (compatible; GoldTraderBenBot/1.0)', accept: 'application/json' },
+  });
+  if (!r.ok) throw new Error(`Kursdaten nicht erreichbar (HTTP ${r.status})`);
+  const j = await r.json();
+  const res = j && j.chart && j.chart.result && j.chart.result[0];
+  if (!res || !res.timestamp) throw new Error('Keine Kursdaten erhalten');
+  const q = res.indicators.quote[0];
+  const out = [];
+  res.timestamp.forEach((t, i) => {
+    const o = q.open[i], h = q.high[i], l = q.low[i], cl = q.close[i];
+    if ([o, h, l, cl].every((v) => typeof v === 'number')) out.push({ t: t * 1000, o, h, l, c: cl });
+  });
+  return out;
+}
+
+const berlinTime = (ms) => new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
+
+// Wirtschaftstermine dieser Woche (ForexFactory-Kalender, ohne Schlüssel)
+async function econEventsNear(ms) {
+  const cal = await getJson('https://nfs.faireconomy.media/ff_calendar_thisweek.json');
+  if (!Array.isArray(cal)) return [];
+  return cal
+    .filter((e) => ['USD'].includes(e.country) && ['High', 'Medium'].includes(e.impact))
+    .map((e) => ({ ...e, ms: Date.parse(e.date) }))
+    .filter((e) => Number.isFinite(e.ms) && e.ms >= ms - 35 * 60e3 && e.ms <= ms + 15 * 60e3)
+    .slice(0, 3);
+}
+
+// Aktuelle Gold-Schlagzeilen der letzten Stunde (Google News RSS)
+async function goldHeadlines() {
+  try {
+    const r = await fetch('https://news.google.com/rss/search?q=gold+price+OR+XAUUSD+when:1h&hl=en-US&gl=US&ceid=US:en', { headers: { 'user-agent': 'Mozilla/5.0' } });
+    if (!r.ok) return [];
+    const xml = await r.text();
+    const items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 2);
+    const dec = (x) => x.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
+    return items.map((m) => {
+      const get = (tag) => { const x = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`).exec(m[1]); return x ? dec(x[1]) : ''; };
+      const source = get('source');
+      let title = get('title');
+      if (source && title.endsWith(' - ' + source)) title = title.slice(0, -(source.length + 3));
+      return { title, source, ms: Date.parse(get('pubDate')) };
+    }).filter((h) => h.title);
+  } catch {
+    return [];
+  }
+}
+
+function sessionReason(ms) {
+  const hm = berlinTime(ms);
+  const [h, m] = hm.split(':').map(Number);
+  const min = h * 60 + m;
+  if (min >= 8 * 60 + 45 && min <= 9 * 60 + 30) return '🇬🇧 London-Eröffnung (09:00)';
+  if (min >= 14 * 60 + 15 && min <= 14 * 60 + 45) return '🇺🇸 Typische Zeit für US-Wirtschaftsdaten (14:30)';
+  if (min >= 15 * 60 + 15 && min <= 16 * 60) return '🇺🇸 New-York-Eröffnung (15:30)';
+  if (min >= 19 * 60 + 45 && min <= 20 * 60 + 45) return '🏛 Typische Zeit für FED-Entscheidungen (20:00)';
+  return null;
+}
+
+async function checkVolatility(c, opts = {}) {
+  if (!opts.dry && (!c.volAlerts || !c.groupId)) return { ok: false };
+  let candles;
+  try {
+    candles = await goldCandles15m();
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+  const now = Date.now();
+  const done = candles.filter((k) => k.t + 15 * 60e3 <= now); // nur abgeschlossene Kerzen
+  if (done.length < 30) return { ok: false, error: 'Zu wenig Kerzen (Markt geschlossen?)' };
+  const last = done[done.length - 1];
+  const prev = done.slice(-97, -1); // die 96 Kerzen davor = 24 Stunden
+  const avg = prev.reduce((a, k) => a + (k.h - k.l), 0) / prev.length;
+  const range = last.h - last.l;
+  const factor = range / avg;
+  const move = last.c - last.o;
+  const movePct = (move / last.o) * 100;
+  const pips = (v) => Math.round(Math.abs(v) * 10).toLocaleString('de-DE');
+  const dollars = (v) => Math.abs(v).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fresh = now - (last.t + 15 * 60e3) < 40 * 60e3; // Kerze nicht älter als 40 Min.
+
+  const stats = [
+    `🕒 15-Min-Kerze <b>${berlinTime(last.t)}–${berlinTime(last.t + 15 * 60e3)}</b>`,
+    `${move >= 0 ? '🟢' : '🔴'} ${move >= 0 ? '+' : '−'}$${dollars(move)} (${move >= 0 ? '+' : '−'}${Math.abs(movePct).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %) · Spanne $${dollars(range)} (${pips(range)} Pips)`,
+    `📏 <b>${num1(factor)}× ${factor >= 1 ? 'größer als' : 'so groß wie'}</b> der Durchschnitt (Ø $${dollars(avg)} · ${pips(avg)} Pips, letzte 24 h)`,
+  ];
+
+  if (opts.dry) {
+    const verdict = factor >= c.volFactor ? '⚡ Das wäre ein Alarm.' : `✅ Normal – Alarm erst ab ${num1(c.volFactor)}×.`;
+    const [cal, news] = await Promise.all([getJson('https://nfs.faireconomy.media/ff_calendar_thisweek.json'), goldHeadlines()]);
+    const src = `Quellen: Kalender ${Array.isArray(cal) ? '✅' : '❌'} · News ${news.length ? '✅' : '–'}`;
+    return { ok: true, text: [`⚡ <b>Gold-Volatilität (Test)</b>`, ...stats, '', verdict, `<i>${src}</i>`, fresh ? '' : '<i>Hinweis: Die letzte Kerze ist älter – Markt evtl. geschlossen.</i>'].join('\n') };
+  }
+  if (factor < c.volFactor || !fresh) return { ok: true, alerted: false, factor };
+
+  // nicht doppelt warnen + Pause zwischen Alarmen
+  const state = c.kv ? (await c.kv.get('vol', 'json')) || {} : {};
+  if (state.lastCandle === last.t) return { ok: true, alerted: false };
+  if (state.lastAlert && now - state.lastAlert < c.volCooldownMin * 60e3 && factor < (state.lastFactor || 0) * 1.5) return { ok: true, alerted: false };
+
+  const [events, news] = await Promise.all([econEventsNear(last.t), goldHeadlines()]);
+  const reasons = [];
+  for (const e of events) {
+    const fc = e.forecast ? ` – Prognose ${esc(e.forecast)}` : '';
+    reasons.push(`📅 US-Termin um ${berlinTime(e.ms)}: <b>${esc(e.title)}</b>${fc}`);
+  }
+  for (const h of news) {
+    const ago = Number.isFinite(h.ms) ? ` · vor ${Math.max(1, Math.round((now - h.ms) / 60e3))} Min.` : '';
+    reasons.push(`📰 „${esc(h.title.slice(0, 140))}“${h.source ? ` (${esc(h.source)}${ago})` : ''}`);
+  }
+  const ses = sessionReason(last.t);
+  if (ses) reasons.push(ses);
+  if (!reasons.length) reasons.push('🔍 Kein Termin und keine Schlagzeile gefunden – evtl. große Orders, Stopps oder Liquiditäts-Jagd.');
+
+  const text = [
+    `⚡ <b>Starke Bewegung bei Gold!</b>`,
+    ...stats,
+    '',
+    '<b>Mögliche Gründe</b>',
+    ...reasons,
+    '',
+    '⚠️ Hohe Volatilität – Risiko anpassen, Spreads können steigen.',
+    `<i>Daten: Gold-Future (GC) · ${esc(c.brand)}</i>`,
+  ].join('\n');
+  const extra = c.topics.news ? { message_thread_id: c.topics.news } : {};
+  const r = await send(c, c.groupId, text, extra);
+  if (r.ok && c.kv) await c.kv.put('vol', JSON.stringify({ lastCandle: last.t, lastAlert: now, lastFactor: factor }));
+  return { ok: r.ok, alerted: r.ok, factor };
+}
+
 async function sendWeeklyRecap(c) {
   const target = c.signalsId;
   if (!c.kv || !target) return false;
@@ -1384,6 +1536,7 @@ async function runSetup(c, origin) {
     { command: 'rueckblick', description: '🗓 Wochenrückblick jetzt senden' },
     { command: 'challenge', description: '🏆 Wochen-Challenge jetzt senden' },
     { command: 'quiz', description: '🧠 Prognose-Auflösung + Quiz jetzt senden' },
+    { command: 'vola', description: '⚡ Gold-Volatilität jetzt prüfen' },
     { command: 'id', description: '🪪 IDs anzeigen' },
     { command: 'admin', description: '🛠 Admin-Hilfe' },
     { command: 'start', description: '🏠 Hauptmenü' },

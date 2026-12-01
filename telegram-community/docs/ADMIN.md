@@ -86,6 +86,8 @@ Tipp: Formatierung (fett, kursiv, Links) bleibt erhalten.
 | `/stats` | Bot & Gruppe | Trefferquote und Ergebnis in R |
 | `/briefing` | Bot | Gold-Briefing sofort senden (gut zum Testen) |
 | `/rueckblick` | Bot | Wochenrückblick sofort senden |
+| `/challenge` | Bot | Wochen-Challenge + Prognose-Umfrage sofort senden |
+| `/quiz` | Bot | Prognose-Auflösung + Gold-Quiz sofort senden |
 | `/id` | Bot, Gruppe, Topic | Zeigt User-, Gruppen- und Topic-ID |
 | `/admin` | Bot | Diese Hilfe im Bot |
 
@@ -103,3 +105,10 @@ Tipp: Formatierung (fett, kursiv, Links) bleibt erhalten.
 2. 📈 Signale posten, Updates per Button
 3. ❓ Topic „Q&A“ checken
 4. Sonntag: Wochenausblick im News-Kanal (Vorlage in `TEXTE.md`)
+
+## Challenges (automatisch)
+
+- **Montag:** 🏆 Wochen-Challenge (12 Aufgaben im Wechsel) + 🔮 Umfrage „Wo steht Gold am Freitag?“
+- **Freitag:** 🔮 Auflösung mit echtem Gold-Preis (Umfrage wird geschlossen) + 🧠 Gold-Quiz (16 Fragen im Wechsel) + Erinnerung an die Challenge
+- Mitglieder posten ihre Challenge-Ergebnisse in der Community mit `#ChallengeKW` (z. B. `#Challenge49`).
+- Aufgaben und Quizfragen stehen in `bot/worker.js` in `CHALLENGES` und `QUIZ` und können dort erweitert werden.

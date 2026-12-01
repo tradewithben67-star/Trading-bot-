@@ -206,6 +206,8 @@ Worker ➜ **Settings** ➜ **Trigger Events** ➜ **Add** ➜ **Cron Triggers**
 |---|---|---|
 | `30 6 * * MON-FRI` | ☀️ Morgen-Briefing | 7:30 Uhr im Winter, 8:30 Uhr im Sommer |
 | `0 17 * * FRI` | 📊 Wochenrückblick | 18:00 Uhr im Winter, 19:00 Uhr im Sommer |
+| `0 7 * * MON` | 🏆 Wochen-Challenge + 🔮 Prognose-Umfrage | 8:00 Uhr im Winter, 9:00 Uhr im Sommer |
+| `0 16 * * FRI` | 🔮 Prognose-Auflösung + 🧠 Gold-Quiz | 17:00 Uhr im Winter, 18:00 Uhr im Sommer |
 
 Cloudflare rechnet in UTC, deshalb verschieben sich die deutschen Uhrzeiten mit der Sommerzeit.
 
@@ -237,6 +239,8 @@ Schick `assets/banner.png` als Foto an deinen Bot. Er antwortet mit einer **Bild
 | `DELETE_JOIN_MESSAGES` | | `true` | Blendet „X ist beigetreten“ aus |
 | `BRIEFING` | | `true` | `false` schaltet das Morgen-Briefing aus |
 | `WELCOME_IMAGE_URL` | | – | Banner für das Startmenü |
+| `CHALLENGE_CHAT_ID` | | – | Kanal oder Gruppe für Challenges, Prognose und Quiz |
+| `TOPIC_CHALLENGE` | | – | Optional: Topic-ID, falls die Challenges in ein Thema der Community sollen |
 | `ENTRY_ZONE_PIPS` | | `60` | Breite der automatischen Entry-Zone bei Gold in Pips (60 = ±3 $). `0` schaltet sie aus |
 | Binding `KV` | | – | Speicher für Statistik und Wochenrückblick |
 

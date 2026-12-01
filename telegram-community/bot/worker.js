@@ -132,7 +132,9 @@ Schick mir einfach Text, Foto, Video oder Sprachnachricht ➜ ich frage, wohin d
 <b>Weitere</b>
 /offen – laufende Signale
 /stats – Performance
-/briefing – Morgen-Briefing jetzt senden
+/briefing – Gold-Briefing jetzt senden
+/challenge – Wochen-Challenge + Prognose jetzt senden
+/quiz – Prognose-Auflösung + Quiz jetzt senden
 /id – IDs anzeigen (auch in Gruppen & Topics)`,
 };
 
@@ -201,7 +203,16 @@ export default {
     const c = await loadConfig(env);
     const t = new Date(event.scheduledTime);
     // Freitag-Nachmittag (UTC) = Wochenrückblick, alles andere = Morgen-Briefing
-    if (t.getUTCDay() === 5 && t.getUTCHours() >= 12) ctx.waitUntil(sendWeeklyRecap(c));
+    // Jeder Cron hat seine Aufgabe (Uhrzeiten in UTC)
+    const jobs = {
+      '30 6 * * MON-FRI': () => sendBriefing(c),
+      '0 7 * * MON': () => sendMondayChallenge(c),
+      '0 16 * * FRI': () => sendFridayChallenge(c),
+      '0 17 * * FRI': () => sendWeeklyRecap(c),
+    };
+    const job = jobs[event.cron];
+    if (job) ctx.waitUntil(job());
+    else if (t.getUTCDay() === 5 && t.getUTCHours() >= 12) ctx.waitUntil(sendWeeklyRecap(c));
     else ctx.waitUntil(sendBriefing(c));
   },
 };
@@ -255,6 +266,8 @@ function config(env) {
     // Gesamtbreite der automatischen Entry-Zone bei Gold in Pips (60 = 6 $, also ±3 $). 0 = aus.
     zonePips: env.ENTRY_ZONE_PIPS !== undefined && env.ENTRY_ZONE_PIPS !== '' ? Number(env.ENTRY_ZONE_PIPS) : 60,
     kv: env.KV || null,
+    challengeId: id(env.CHALLENGE_CHAT_ID),
+    challengeTopic: topic(env.TOPIC_CHALLENGE),
   };
 }
 
@@ -377,6 +390,14 @@ async function onPrivate(c, msg) {
     case 'rueckblick': {
       const r = await sendWeeklyRecap(c);
       return send(c, msg.chat.id, r ? '✅ Wochenrückblick gesendet.' : 'ℹ️ Keine abgeschlossenen Signale in den letzten 7 Tagen (oder KV fehlt).');
+    }
+    case 'challenge': {
+      const r = await sendMondayChallenge(c);
+      return send(c, msg.chat.id, r ? '✅ Wochen-Challenge + Prognose gesendet.' : '⚠️ Kein Challenge-Kanal eingestellt (CHALLENGE_CHAT_ID).');
+    }
+    case 'quiz': {
+      const r = await sendFridayChallenge(c);
+      return send(c, msg.chat.id, r ? '✅ Auflösung + Quiz gesendet.' : '⚠️ Kein Challenge-Kanal eingestellt (CHALLENGE_CHAT_ID).');
     }
   }
   return send(c, msg.chat.id, 'Unbekannter Befehl. /admin zeigt alle Befehle.');
@@ -1054,9 +1075,8 @@ async function openSignalsText(c) {
 //  AUTOMATISCHE POSTS
 // ─────────────────────────────────────────────────────────────────────
 
-async function sendBriefing(c, force = false) {
-  if ((!c.briefing && !force) || !c.groupId) return false;
-  // Gold-Spotpreis (gold-api.com, ohne Schlüssel) + 24h-Veränderung über PAX Gold (CoinGecko, folgt dem Goldpreis)
+// Gold-Spotpreis (gold-api.com, ohne Schlüssel) + 24h-Veränderung über PAX Gold (CoinGecko, folgt dem Goldpreis)
+async function goldPrice() {
   const [spot, paxg] = await Promise.all([
     getJson('https://api.gold-api.com/price/XAU'),
     getJson('https://api.coingecko.com/api/v3/simple/price?ids=pax-gold&vs_currencies=usd&include_24hr_change=true'),
@@ -1064,6 +1084,14 @@ async function sendBriefing(c, force = false) {
   const px = paxg && paxg['pax-gold'];
   const price = (spot && Number(spot.price)) || (px && px.usd) || null;
   const change = px && typeof px.usd_24h_change === 'number' ? px.usd_24h_change : null;
+  return { price, change };
+}
+
+const usd = (n) => '$' + Number(n).toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+
+async function sendBriefing(c, force = false) {
+  if ((!c.briefing && !force) || !c.groupId) return false;
+  const { price, change } = await goldPrice();
 
   const day = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Berlin' });
   const L = [`☀️ <b>Guten Morgen, Gold-Trader!</b>`, `<i>${day}</i>`, ''];
@@ -1089,6 +1117,142 @@ async function sendBriefing(c, force = false) {
   if (c.topics.news) extra.message_thread_id = c.topics.news;
   const r = await send(c, c.groupId, L.join('\n'), extra);
   return r.ok;
+}
+
+// ─────────────────────────────────────────────────────────────────────
+//  CHALLENGES  (Montag: Aufgabe + Prognose · Freitag: Auflösung + Quiz)
+// ─────────────────────────────────────────────────────────────────────
+
+// Jede Woche kommt die nächste Aufgabe dran (nach Kalenderwoche).
+const CHALLENGES = [
+  { title: '🎯 Level-Jäger', task: 'Markiere auf dem 4H-Chart von Gold die 3 wichtigsten Support- und Widerstands-Level für diese Woche.', where: '📊 Chart-Analysen' },
+  { title: '📓 Journal-Woche', task: 'Dokumentiere diese Woche jeden Trade (auch Demo): Entry, SL, TP, Grund und wie du dich gefühlt hast.', where: '🏆 Wins & Losses' },
+  { title: '🛑 Stop-Loss-Disziplin', task: '5 Tage lang: kein Trade ohne Stop-Loss – und der Stop wird nie vergrößert. Schaffst du es?', where: '🏆 Wins & Losses' },
+  { title: '🇬🇧 Session-Beobachter', task: 'Beobachte jeden Tag die London-Eröffnung (09:00). Notiere: In welche Richtung lief Gold in der ersten Stunde?', where: '📊 Chart-Analysen' },
+  { title: '📅 News-Detektiv', task: 'Finde die 3 wichtigsten US-Termine dieser Woche und erkläre in einem Satz, wie sie Gold bewegen könnten.', where: '📰 Markt & News' },
+  { title: '🔁 Backtest-Woche', task: 'Such im Gold-Chart der letzten 2 Monate 10 Beispiele für dein Lieblings-Setup. Wie viele davon wären Gewinner gewesen?', where: '📊 Chart-Analysen' },
+  { title: '🧮 Lotgrößen-Profi', task: 'Berechne für 3 Trades deine Lotgröße bei 1 % Risiko. Poste deine Rechnung – wir prüfen gemeinsam.', where: '❓ Q&A' },
+  { title: '🧘 Geduld-Challenge', task: 'Maximal 3 Trades in der ganzen Woche – nur deine besten A+-Setups. Qualität statt Quantität.', where: '🏆 Wins & Losses' },
+  { title: '📐 Trend-Check', task: 'Zeichne den Trend auf dem Tages- und dem 1H-Chart. Zeigen beide in dieselbe Richtung?', where: '📊 Chart-Analysen' },
+  { title: '🔍 Fehler-Analyse', task: 'Nimm deinen schlechtesten Trade des Monats und schreib 3 Dinge auf, die du daraus gelernt hast.', where: '🏆 Wins & Losses' },
+  { title: '📝 Mein Trading-Plan', task: 'Schreib deinen Trading-Plan in 5 Sätzen: Wann tradest du, welches Setup, wie viel Risiko, welche Regeln?', where: '💬 Talk' },
+  { title: '💶 Demo-Sprint', task: 'Starte ein Demo-Konto mit 600 € und versuche, die Woche mit max. 1 % Risiko pro Trade im Plus zu beenden.', where: '🏆 Wins & Losses' },
+];
+
+// Quiz-Fragen: die erste Antwort ist immer die richtige (wird beim Senden gemischt).
+const QUIZ = [
+  { q: 'Wie viele Pips sind 1 $ Bewegung bei Gold (XAU/USD)?', a: ['10 Pips', '1 Pip', '100 Pips', '0,1 Pips'], e: 'In den meisten Gold-Signalgruppen gilt: 1 Pip = 0,10 $, also 1 $ = 10 Pips. Manche Broker zählen anders – check deinen.' },
+  { q: 'Welcher US-Termin bewegt Gold oft am stärksten?', a: ['NFP (Arbeitsmarktbericht)', 'Ifo-Index Deutschland', 'Einzelhandel Japan', 'Öl-Lagerbestände'], e: 'NFP kommt meist am 1. Freitag im Monat um 14:30 Uhr deutscher Zeit – Gold kann dann in Sekunden stark springen.' },
+  { q: 'Was passiert mit Gold oft, wenn der US-Dollar stark steigt?', a: ['Gold fällt eher', 'Gold steigt eher', 'Gold wird nicht gehandelt', 'Gold verdoppelt sich'], e: 'Gold wird in Dollar gehandelt. Ein starker Dollar drückt den Goldpreis oft – aber nicht immer.' },
+  { q: 'Konto 600 €, Risiko 1 % pro Trade. Wie viel darfst du riskieren?', a: ['6 €', '60 €', '1 €', '12 €'], e: '1 % von 600 € = 6 €. So überlebst du auch eine Serie von Verlusten.' },
+  { q: 'Was bedeutet „2R“ bei einem Trade?', a: ['Gewinn = 2× dein Risiko', '2 % Gewinn', 'Zwei Trades gleichzeitig', 'Hebel 2'], e: 'R = dein Risiko (Abstand Entry ➜ Stop). 2R heißt: doppelt so viel Gewinn wie Risiko.' },
+  { q: 'Wann öffnet London (deutsche Zeit)?', a: ['09:00 Uhr', '15:30 Uhr', '01:00 Uhr', '12:00 Uhr'], e: 'London öffnet um 09:00 deutscher Zeit – oft startet dann die erste große Bewegung des Tages.' },
+  { q: 'Wofür steht CPI?', a: ['Verbraucherpreise (Inflation)', 'Zinsentscheid der FED', 'Arbeitsmarktbericht', 'Goldreserven der USA'], e: 'CPI misst die Inflation. Überraschende Zahlen bewegen Zinserwartungen – und damit Gold.' },
+  { q: 'Bei einem BUY liegt der Stop-Loss …', a: ['unter dem Entry', 'über dem Entry', 'auf dem Gewinnziel', 'gar nicht – braucht man nicht'], e: 'Bei BUY rechnest du mit steigenden Kursen. Der Stop schützt dich darunter, falls es fällt.' },
+  { q: 'Was bedeutet „SL auf Break-Even ziehen“?', a: ['Stop auf den Einstiegspreis setzen', 'Trade im Verlust schließen', 'Position verdoppeln', 'Hebel erhöhen'], e: 'Liegt der Stop auf dem Entry, kannst du mit dem Trade nichts mehr verlieren.' },
+  { q: 'Wer entscheidet über die US-Leitzinsen?', a: ['Die FED (FOMC)', 'Die EZB', 'Der IWF', 'Die Bundesbank'], e: 'Die FED-Sitzungen (FOMC) gehören zu den wichtigsten Terminen für Gold.' },
+  { q: '10 Trades, 40 % Treffer, Gewinner +3R, Verlierer −1R. Ergebnis?', a: ['+6R', '−2R', '+12R', '0R'], e: '4 × 3R = +12R, 6 × −1R = −6R → +6R. Auch mit weniger als 50 % Treffern kann man gewinnen!' },
+  { q: 'Was ist FOMO beim Trading?', a: ['Angst, etwas zu verpassen', 'Ein Ordertyp', 'Ein Indikator', 'Eine Börsenzeit'], e: 'FOMO verleitet zu Trades ohne Plan. Kein Setup = kein Trade.' },
+  { q: 'Was ist eine Entry-Zone?', a: ['Preisbereich für den Einstieg', 'Das Gewinnziel', 'Der Stop-Bereich', 'Die Handelszeit'], e: 'Statt eines exakten Preises gibt eine Zone etwas Spielraum für den Einstieg.' },
+  { q: 'Ein Trade läuft gegen dich. Was solltest du NICHT tun?', a: ['Den Stop-Loss vergrößern', 'Den Plan befolgen', 'Ruhig bleiben', 'Den Stop lassen, wo er ist'], e: 'Den Stop zu vergrößern macht aus kleinen Verlusten große. Der Stop ist dein Schutz.' },
+  { q: 'Wann bewegt sich Gold oft am stärksten?', a: ['Überschneidung London/New York (14–17 Uhr)', 'Sonntagnacht', 'Mittags in Asien', 'Samstags'], e: 'Wenn London und New York gleichzeitig handeln und US-Daten kommen, ist am meisten los.' },
+  { q: 'Welche Order kauft automatisch, wenn der Preis auf ein TIEFERES Level fällt?', a: ['Buy Limit', 'Buy Stop', 'Sell Limit', 'Market Sell'], e: 'Buy Limit = kaufen unter dem aktuellen Preis. Buy Stop = kaufen über dem aktuellen Preis.' },
+];
+
+function challengeTarget(c) {
+  if (!c.challengeId) return null;
+  return c.challengeTopic ? { chat_id: c.challengeId, message_thread_id: c.challengeTopic } : { chat_id: c.challengeId };
+}
+
+async function sendMondayChallenge(c) {
+  const target = challengeTarget(c);
+  if (!target) return false;
+  const kw = isoWeek(new Date());
+  const ch = CHALLENGES[kw % CHALLENGES.length];
+
+  const L = [
+    `🏆 <b>WOCHEN-CHALLENGE · KW ${kw}</b>`,
+    LINE,
+    `<b>${esc(ch.title)}</b>`,
+    esc(ch.task),
+    '',
+    '📤 <b>So machst du mit:</b>',
+    `Poste dein Ergebnis bis Freitag in der Community im Thema <b>${esc(ch.where)}</b> mit <code>#Challenge${kw}</code>`,
+    '',
+    '🏅 Die besten Beiträge stellen wir am Freitag vor.',
+    LINE,
+  ];
+  const { price } = await goldPrice();
+  if (price) L.push('👇 Und jetzt deine <b>Wochen-Prognose</b>:');
+  const row = c.links.community ? { reply_markup: { inline_keyboard: [[{ text: '💬 Zur Community', url: c.links.community }]] } } : {};
+  const r = await send(c, target.chat_id, L.join('\n'), { ...target, ...row });
+  if (!r.ok) return false;
+
+  if (price) {
+    const up = price * 1.01;
+    const down = price * 0.99;
+    const poll = await tg(c, 'sendPoll', {
+      ...target,
+      question: `🔮 Gold steht bei ${usd(price)}. Wo steht Gold am Freitag?`,
+      options: [
+        { text: `🚀 Über ${usd(up)} (mehr als +1 %)` },
+        { text: `📈 ${usd(price)} bis ${usd(up)}` },
+        { text: `📉 ${usd(down)} bis ${usd(price)}` },
+        { text: `💥 Unter ${usd(down)} (mehr als −1 %)` },
+      ],
+      is_anonymous: true,
+    });
+    if (poll.ok && c.kv) {
+      await c.kv.put('prediction', JSON.stringify({ week: kw, price, chat: target.chat_id, msg: poll.result.message_id }));
+    }
+  }
+  return true;
+}
+
+async function sendFridayChallenge(c) {
+  const target = challengeTarget(c);
+  if (!target) return false;
+  const kw = isoWeek(new Date());
+
+  // 1) Auflösung der Wochen-Prognose
+  const pred = c.kv ? await c.kv.get('prediction', 'json') : null;
+  if (pred && pred.week === kw) {
+    const { price } = await goldPrice();
+    if (price) {
+      const ch = ((price - pred.price) / pred.price) * 100;
+      const answer = ch > 1 ? '🚀 Über +1 %' : ch >= 0 ? '📈 Leicht gestiegen (0 bis +1 %)' : ch >= -1 ? '📉 Leicht gefallen (0 bis −1 %)' : '💥 Unter −1 %';
+      await tg(c, 'stopPoll', { chat_id: pred.chat, message_id: pred.msg });
+      await send(c, pred.chat, [
+        '🔮 <b>Auflösung der Wochen-Prognose</b>',
+        `Montag: <code>${usd(pred.price)}</code> ➜ jetzt: <code>${usd(price)}</code> (${pct(ch)})`,
+        '',
+        `✅ Richtig war: <b>${answer}</b>`,
+        'Wer lag richtig? 😎',
+      ].join('\n'), { ...target, reply_parameters: { message_id: pred.msg, allow_sending_without_reply: true } });
+      await c.kv.delete('prediction');
+    }
+  }
+
+  // 2) Quiz der Woche (Antworten gemischt, damit die richtige nicht immer oben steht)
+  const quiz = QUIZ[kw % QUIZ.length];
+  const shift = kw % quiz.a.length;
+  const options = quiz.a.map((_, i) => quiz.a[(i + shift) % quiz.a.length]);
+  const correct = (quiz.a.length - shift) % quiz.a.length;
+  await send(c, target.chat_id, `🧠 <b>GOLD-QUIZ · KW ${kw}</b>\nWer weiß es? Die Auflösung siehst du nach deiner Antwort. 👇`, target);
+  await tg(c, 'sendPoll', {
+    ...target,
+    question: quiz.q,
+    options: options.map((text) => ({ text })),
+    type: 'quiz',
+    correct_option_id: correct,
+    explanation: quiz.e.slice(0, 200),
+    is_anonymous: true,
+  });
+
+  // 3) Erinnerung an die Challenge
+  const chg = CHALLENGES[kw % CHALLENGES.length];
+  await send(c, target.chat_id, `🏆 Letzte Chance für die Challenge <b>${esc(chg.title)}</b>!\nPoste dein Ergebnis heute noch mit <code>#Challenge${kw}</code>. Schönes Wochenende! 🏖`, target);
+  return true;
 }
 
 async function sendWeeklyRecap(c) {
@@ -1165,6 +1329,8 @@ async function runSetup(c, origin) {
     { command: 'stats', description: '📊 Performance' },
     { command: 'briefing', description: '☀️ Gold-Briefing jetzt senden' },
     { command: 'rueckblick', description: '🗓 Wochenrückblick jetzt senden' },
+    { command: 'challenge', description: '🏆 Wochen-Challenge jetzt senden' },
+    { command: 'quiz', description: '🧠 Prognose-Auflösung + Quiz jetzt senden' },
     { command: 'id', description: '🪪 IDs anzeigen' },
     { command: 'admin', description: '🛠 Admin-Hilfe' },
     { command: 'start', description: '🏠 Hauptmenü' },

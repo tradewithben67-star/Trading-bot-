@@ -1,34 +1,50 @@
 {
- "duration": 12.5,
+ "duration": 20,
  "slides": [
   {
    "type": "text",
-   "t": 0.3,
-   "end": 2.6,
-   "y": 760,
+   "t": 0.15,
+   "end": 2.9,
+   "y": 700,
    "lines": [
     {
-     "text": "Gold bewegt sich.",
-     "size": 116
+     "text": "Gold springt 18 $",
+     "size": 124,
+     "gold": false,
+     "sub": false
     },
     {
-     "text": "Du weißt es zuerst.",
-     "size": 116,
-     "gold": true
+     "text": "in 15 Minuten.",
+     "size": 130,
+     "gold": true,
+     "sub": false
+    },
+    {
+     "text": "Wusstest du es vorher?",
+     "size": 56,
+     "gold": false,
+     "sub": true
     }
    ]
   },
   {
+   "type": "candles",
+   "t": 3.3,
+   "end": 8.6,
+   "title": "Der Bot misst jede Kerze.",
+   "sub": "Alle 15 Minuten · Vergleich mit den letzten 24 h"
+  },
+  {
    "type": "phone",
-   "t": 3.0,
-   "end": 7.8,
+   "t": 9.0,
+   "end": 14.0,
    "screen": "alert",
-   "title": "Live-Alarme.",
-   "sub": "Bei ungewöhnlich starken Bewegungen – mit Gründen."
+   "title": "Sofort-Alarm.",
+   "sub": "Mit möglichen Gründen: Termine, News, Sessions."
   },
   {
    "type": "end",
-   "t": 8.8,
+   "t": 14.5,
    "end": 99,
    "cta": "Kostenlos beitreten",
    "small": "Telegram · Link in der Bio"

@@ -1,34 +1,69 @@
 {
- "duration": 12.5,
+ "duration": 18,
  "slides": [
   {
    "type": "text",
-   "t": 0.3,
-   "end": 2.6,
-   "y": 760,
+   "t": 0.15,
+   "end": 2.7,
+   "y": 700,
    "lines": [
     {
-     "text": "Jede Woche.",
-     "size": 130
+     "text": "Wo steht Gold",
+     "size": 130,
+     "gold": false,
+     "sub": false
     },
     {
-     "text": "Eine Challenge.",
-     "size": 130,
-     "gold": true
+     "text": "am Freitag?",
+     "size": 150,
+     "gold": true,
+     "sub": false
+    },
+    {
+     "text": "Deine Meinung zählt.",
+     "size": 54,
+     "gold": false,
+     "sub": true
     }
    ]
   },
   {
    "type": "phone",
-   "t": 3.0,
-   "end": 7.8,
+   "t": 3.1,
+   "end": 8.6,
    "screen": "challenge",
-   "title": "Besser werden.",
-   "sub": "Challenges, Gold-Prognose und Quiz."
+   "title": "Jede Woche.",
+   "sub": "Challenge, Prognose und Quiz."
+  },
+  {
+   "type": "text",
+   "t": 9.0,
+   "end": 11.9,
+   "y": 720,
+   "lines": [
+    {
+     "text": "Montag: Aufgabe.",
+     "size": 110,
+     "gold": false,
+     "sub": false
+    },
+    {
+     "text": "Freitag: Auflösung.",
+     "size": 110,
+     "gold": true,
+     "sub": false
+    },
+    {
+     "text": "Jede Woche ein bisschen besser.",
+     "size": 54,
+     "gold": false,
+     "sub": true
+    }
+   ]
   },
   {
    "type": "end",
-   "t": 8.8,
+   "t": 12.4,
    "end": 99,
    "cta": "Kostenlos beitreten",
    "small": "Telegram · Link in der Bio"

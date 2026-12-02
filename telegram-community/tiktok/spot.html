@@ -7,7 +7,18 @@
     font-family: "Inter Display", "Inter", sans-serif; -webkit-font-smoothing: antialiased; }
   .abs { position: absolute; left: 0; right: 0; text-align: center; will-change: transform, opacity, filter; }
   .h { font-weight: 800; letter-spacing: -0.045em; line-height: 1; }
-  .gold { background: linear-gradient(180deg, #fff1c2 0%, #f2c14e 45%, #b8811c 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .gold { background: linear-gradient(100deg, #b8811c 0%, #f2c14e 30%, #fff6d6 45%, #f2c14e 60%, #b8811c 100%); background-size: 260% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .wm { display: inline-block; overflow: hidden; vertical-align: bottom; padding: 0 0.03em 0.14em; margin-bottom: -0.14em; }
+  .wi { display: inline-block; will-change: transform; }
+  canvas.fx { position: absolute; inset: 0; }
+  .glare { position: absolute; inset: 0; border-radius: 120px; pointer-events: none; z-index: 6;
+    background: linear-gradient(115deg, transparent 35%, #ffffff1c 47%, #ffffff08 53%, transparent 62%); background-size: 300% 100%; }
+  .row { border-radius: 14px; padding: 2px 10px; margin: 0 -10px; transition: none; }
+  .tip { display: inline-block; max-width: 860px; padding: 26px 40px; border-radius: 32px; background: #15130d; border: 2px solid #3a2f14; color: #f1e3c0; font: 600 44px/1.35 Inter; }
+  .tip b { color: #e8b84a; }
+  .stat { font-weight: 900; font-size: 300px; line-height: 0.9; letter-spacing: -0.06em; }
+  .src { font: 500 30px Inter; color: #6e6e73; }
   .sub { font-family: Inter, sans-serif; font-weight: 500; color: #a1a1a6; letter-spacing: -0.01em; }
   #glow { position: absolute; left: 50%; top: 50%; width: 1400px; height: 1400px; margin: -700px 0 0 -700px; border-radius: 50%;
     background: radial-gradient(circle, #f2c14e33 0%, #f2c14e10 35%, transparent 65%); }
@@ -45,7 +56,7 @@
   .reply { border-left: 6px solid #e8b84a; padding-left: 18px; color: #9aa3b2; font-size: 26px; margin-bottom: 10px; }
   .count { font-weight: 900; font-size: 560px; line-height: 0.9; letter-spacing: -0.06em; font-variant-numeric: tabular-nums; }
 </style></head>
-<body><div id="stage"><div id="glow"></div><div id="slides"></div></div>
+<body><div id="stage"><canvas class="fx" id="fx" width="1080" height="1920"></canvas><div id="glow"></div><div id="slides"></div><canvas class="fx" id="grain" width="540" height="960" style="width:1080px;height:1920px;opacity:.07;mix-blend-mode:screen"></canvas></div>
 <script>
 const LOGO = '../assets/goldtraderben/GoldTraderBen-Profilbild.jpg';
 const C = window.TIMELINE;
@@ -59,9 +70,36 @@ function reveal(el, t, tin, tout, dy = 60) {
   el.style.filter = `blur(${(1 - vis) * 24}px)`;
   el.style.transform = `translateY(${t < tout ? (1 - a) * dy : -b * dy * 0.6}px) scale(${t < tout ? 0.96 + 0.04 * a : 1 - 0.02 * b})`;
 }
+const fx = document.getElementById('fx').getContext('2d'), grain = document.getElementById('grain').getContext('2d');
+const rnd = (() => { let q = 9; return () => (q = (q * 16807) % 2147483647) / 2147483647; })();
+const DUST = Array.from({ length: 90 }, () => ({ x: rnd() * 1080, y: rnd() * 1920, z: 0.3 + rnd() * 0.7, ph: rnd() * 6.28 }));
+const NOISE = Array.from({ length: 6 }, () => { const id = grain.createImageData(540, 960); for (let i = 0; i < id.data.length; i += 4) { const v = rnd() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; } return id; });
+function drawFx(t) {
+  fx.clearRect(0, 0, 1080, 1920);
+  // Raster-Boden, der langsam auf uns zukommt
+  const hy = 1180;
+  fx.strokeStyle = 'rgba(242,193,78,0.07)'; fx.lineWidth = 2;
+  for (let i = -10; i <= 10; i++) { fx.beginPath(); fx.moveTo(540 + i * 30, hy); fx.lineTo(540 + i * 260, 1920); fx.stroke(); }
+  for (let k = 0; k < 14; k++) { const z = ((k + (t * 0.35) % 1) / 14); const y = hy + (1920 - hy) * z * z; fx.globalAlpha = z; fx.beginPath(); fx.moveTo(0, y); fx.lineTo(1080, y); fx.stroke(); }
+  fx.globalAlpha = 1;
+  const fade = fx.createLinearGradient(0, hy - 40, 0, hy + 360); fade.addColorStop(0, 'rgba(0,0,0,1)'); fade.addColorStop(1, 'rgba(0,0,0,0)');
+  fx.fillStyle = fade; fx.fillRect(0, hy - 40, 1080, 400);
+  // Goldstaub steigt langsam auf und funkelt
+  for (const d of DUST) {
+    const y = (d.y - t * 40 * d.z + 1920 * 4) % 1920, x = d.x + Math.sin(t * 0.6 + d.ph) * 20 * d.z;
+    const a = (0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * 2.2 + d.ph))) * 0.55 * d.z, r = 1.2 + 2.6 * d.z;
+    const g = fx.createRadialGradient(x, y, 0, x, y, r * 4); g.addColorStop(0, `rgba(255,220,140,${a})`); g.addColorStop(1, 'rgba(255,220,140,0)');
+    fx.fillStyle = g; fx.beginPath(); fx.arc(x, y, r * 4, 0, 6.29); fx.fill();
+  }
+  // Vignette
+  const v = fx.createRadialGradient(540, 900, 500, 540, 960, 1250); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.75)');
+  fx.fillStyle = v; fx.fillRect(0, 0, 1080, 1920);
+  grain.putImageData(NOISE[Math.floor(t * 24) % NOISE.length], 0, 0);
+}
+
 const bar = (name, sub) => `<div class="bar"><img src="${LOGO}"><div><b>${name}</b><small>${sub}</small></div></div>`;
 const SCREENS = {
-  signal: () => `${bar('GoldTraderBen | Signals', 'Kanal')}<div class="msg"><div class="t">🟢 BUY · XAU/USD</div><i>━━━━━━━━━━━━━━</i><br>📍 Entry-Zone <code>4147 – 4153</code><br>🛑 Stop <code>4140</code> <i>(−100 Pips · −1R)</i><br>🎯 TP1 <code>4165</code> <i class="grn">(+150 Pips · 1,5R)</i><br>🎯 TP2 <code>4180</code> <i class="grn">(+300 Pips · 3,0R)</i><br><i>━━━━━━━━━━━━━━</i><br><span class="g">#GOLD #XAUUSD #BUY</span></div>
+  signal: () => `${bar('GoldTraderBen | Signals', 'Kanal')}<div class="msg"><div class="t row f-dir">🟢 BUY · XAU/USD</div><i>━━━━━━━━━━━━━━</i><div class="row f-entry">📍 Entry-Zone <code>4147 – 4153</code></div><div class="row f-sl">🛑 Stop <code>4140</code> <i>(−100 Pips · −1R)</i></div><div class="row f-tp">🎯 TP1 <code>4165</code> <i class="grn">(+150 Pips · 1,5R)</i><br>🎯 TP2 <code>4180</code> <i class="grn">(+300 Pips · 3,0R)</i></div><i>━━━━━━━━━━━━━━</i><br><span class="g">#GOLD #XAUUSD #BUY</span></div>
     <div class="msg late" style="margin-top:22px"><span class="t">🎯 TP1 erreicht!</span><br><b class="grn">+150 Pips · +1,5R</b> 🔥<br>🛡 Stop auf Entry ziehen.</div>`,
   alert: () => `${bar('Markt-News', 'GoldTraderBen | Community')}<div class="msg"><div class="t">⚡ Starke Bewegung bei Gold!</div>🕒 15-Min-Kerze 14:30–14:45<br>🟢 <b>+$18,40</b> · 184 Pips<br>📏 <b class="g fx" style="font-size:54px">2,4×</b> größer als normal<br><br><b>Mögliche Gründe</b><br>📅 US-Termin 14:30: <b>CPI</b><br>📰 „Gold jumps after US data“</div>`,
   calc: () => `<div class="calc">${bar('Lot-Rechner', 'Mini-App')}<div class="f"><small>Kontogröße</small><div class="in"><b>600</b><span>€</span></div></div><div class="f"><small>Risiko pro Trade</small><div class="in"><b>1</b><span>%</span></div></div><div class="f"><small>Stop-Loss</small><div class="in"><b>5</b><span>$ · 50 Pips</span></div></div><div class="res late"><small>Deine Lotgröße</small><b>0,01 Lot</b></div></div>`,
@@ -81,15 +119,34 @@ C.slides.forEach((s, i) => {
   const d = document.createElement('div'); d.className = 'slide'; d.id = 'sl' + i;
   if (s.type === 'text') {
     let y = s.y || 760;
-    d.innerHTML = s.lines.map((l, k) => { const html = `<div class="abs ${l.sub ? 'sub' : 'h'}" data-k="${k}" style="top:${y}px;font-size:${l.size || 120}px">${l.gold ? `<span class="gold">${l.text}</span>` : l.text}</div>`; y += (l.size || 120) * (l.sub ? 1.5 : 1.12); return html; }).join('');
+    d.innerHTML = s.lines.map((l, k) => {
+      const inner = l.sub ? l.text : l.text.split(' ').map((w) => `<span class="wm"><span class="wi${l.gold ? ' gold' : ''}">${w}</span></span>`).join(' ');
+      const html = `<div class="abs ${l.sub ? 'sub' : 'h'}" data-k="${k}" style="top:${y}px;font-size:${l.size || 120}px">${inner}</div>`; y += (l.size || 120) * (l.sub ? 1.5 : 1.12); return html; }).join('');
   } else if (s.type === 'chapter') {
     d.innerHTML = `<div class="abs chap-n gold k0" style="top:560px">${s.n}</div><div class="abs h k1" style="top:930px;font-size:120px">${s.title}</div><div class="abs sub k2" style="top:1085px;font-size:48px">${s.sub || ''}</div>`;
   } else if (s.type === 'bullets') {
     d.innerHTML = `<div class="abs h k0" style="top:250px;font-size:${s.size || 100}px">${s.title}</div>${s.sub ? `<div class="abs sub k1" style="top:${265 + (s.size || 100) * 1.1}px;font-size:44px">${s.sub}</div>` : ''}<div class="items" style="top:${s.top || 560}px">${s.items.map(([ic, b, sp]) => `<div class="item"><div class="ic">${ic}</div><div><b>${b}</b>${sp ? `<span>${sp}</span>` : ''}</div></div>`).join('')}</div>`;
   } else if (s.type === 'count') {
-    d.innerHTML = `<div class="abs sub k0" style="top:420px;font-size:56px">${s.pre || 'Noch'}</div><div class="abs count gold k1" style="top:540px">${s.value}</div><div class="abs h k2" style="top:1080px;font-size:110px">${s.label}</div><div class="abs sub k3" style="top:1230px;font-size:48px">${s.sub || ''}</div>`;
+    d.innerHTML = `<div class="abs sub k0" style="top:${s.tip ? 300 : 420}px;font-size:56px">${s.pre || 'Noch'}</div><div class="abs count gold k1" style="top:${s.tip ? 420 : 540}px">${s.value}</div><div class="abs h k2" style="top:${s.tip ? 960 : 1080}px;font-size:110px">${s.label}</div><div class="abs sub k3" style="top:${s.tip ? 1100 : 1230}px;font-size:48px">${s.sub || ''}</div>${s.tip ? `<div class="abs k4" style="top:1260px"><div class="tip">💡 <b>Tipp:</b> ${s.tip}</div></div>` : ''}`;
+  } else if (s.type === 'stat') {
+    d.innerHTML = `<div class="abs sub k0" style="top:470px;font-size:52px">${s.pre || ''}</div><div class="abs stat gold k1" style="top:580px">${s.value}</div><div class="abs h k2" style="top:900px;font-size:${s.size || 88}px;padding:0 70px">${s.label}</div><div class="abs src k3" style="top:${s.srcY || 1180}px;padding:0 90px">${s.src || ''}</div>`;
+  } else if (s.type === 'candles') {
+    let seed = 5; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const N = 22, W = 860, H = 560, ks = []; let p = 300;
+    for (let k = 0; k < N - 1; k++) { const o = p, c = o + (r() - 0.5) * 34; ks.push([o, c, Math.max(o, c) + r() * 14, Math.min(o, c) - r() * 14]); p = c; }
+    const avg = ks.reduce((a, k) => a + (k[2] - k[3]), 0) / ks.length;
+    ks.push([p, p + avg * 2.0, p + avg * 2.25, p - avg * 0.15]); // ≈ 2,4× die durchschnittliche Kerze
+    const lo = Math.min(...ks.map((k) => k[3])), hi = Math.max(...ks.map((k) => k[2]));
+    const Y = (v) => 40 + (hi - v) / (hi - lo) * (H - 80), step = W / N;
+    const body = ks.map((k, i) => { const x = step * (i + 0.5), up = k[1] > k[0], col = up ? '#3ddc84' : '#ff5a5a', last = i === N - 1;
+      return `<g class="${last ? 'big' : 'ck'}" data-i="${i}"><line x1="${x}" x2="${x}" y1="${Y(k[2])}" y2="${Y(k[3])}" stroke="${col}" stroke-width="4"/><rect x="${x - step * 0.32}" y="${Y(Math.max(k[0], k[1]))}" width="${step * 0.64}" height="${Math.max(4, Math.abs(Y(k[0]) - Y(k[1])))}" rx="4" fill="${col}"/></g>`; }).join('');
+    const mid = Y(p);
+    d.innerHTML = `<div class="abs h k0" style="top:230px;font-size:${s.size || 96}px;padding:0 60px">${s.title}</div><div class="abs sub k1" style="top:${250 + (s.size || 96) * 2.3}px;font-size:44px">${s.sub || ''}</div>
+      <svg class="abs k2" style="top:640px;left:110px;width:${W}px;height:${H}px" viewBox="0 0 ${W} ${H}"><rect class="band" x="0" width="${W}" y="${mid - (avg / (hi - lo)) * (H - 80) / 2}" height="${(avg / (hi - lo)) * (H - 80)}" fill="#e8b84a14" stroke="#e8b84a55" stroke-dasharray="10 8"/>${body}</svg>
+      <div class="abs k3" style="top:1270px"><span class="h gold fxn" style="font-size:150px">2,4×</span><div class="sub" style="font-size:46px;margin-top:10px">${s.note || 'größer als eine normale Kerze'}</div></div>`;
   } else if (s.type === 'phone') {
-    d.innerHTML = `<div class="abs k0" style="top:170px"><div class="h" style="font-size:104px">${s.title}</div><div class="sub" style="font-size:44px;margin-top:22px">${s.sub || ''}</div></div><div class="phone"><div class="island"></div><div class="screen"><div class="scr">${SCREENS[s.screen]()}</div></div></div>`;
+    const heads = [{ title: s.title, sub: s.sub }, ...(s.focus || [])].map((f, k) => `<div class="abs head" data-h="${k}" style="top:170px"><div class="h" style="font-size:${f.size || 100}px">${f.title}</div><div class="sub" style="font-size:44px;margin-top:22px">${f.sub || ''}</div></div>`).join('');
+    d.innerHTML = `${heads}<div class="phone"><div class="island"></div><div class="screen"><div class="scr">${SCREENS[s.screen]()}</div></div><div class="glare"></div></div>`;
   } else if (s.type === 'chart') {
     d.innerHTML = `<div class="abs h k0" style="top:560px;font-size:136px">${s.title}</div><svg class="abs k1" style="top:790px;left:90px;width:900px;height:420px" viewBox="0 0 900 420"><defs><linearGradient id="lg${i}" x1="0" x2="1"><stop offset="0" stop-color="#b8811c"/><stop offset="1" stop-color="#ffe08a"/></linearGradient></defs><path class="cp" d="M20 330 L90 300 L150 335 L220 260 L290 285 L350 210 L420 240 L490 170 L560 200 L630 130 L700 150 L780 70 L880 40" fill="none" stroke="url(#lg${i})" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle class="cd" cx="880" cy="40" r="18" fill="#ffe08a"/></svg><div class="abs sub k2" style="top:1270px;font-size:52px;color:#d1d1d6">${s.sub || ''}</div>`;
   } else if (s.type === 'end') {
@@ -104,7 +161,13 @@ window.renderAt = function (t) {
     const active = t >= s.t - 0.1 && t <= s.end + 0.8;
     d.style.display = active ? 'block' : 'none';
     if (!active) return;
-    if (s.type === 'text') q('[data-k]').forEach((el) => reveal(el, t, s.t + 0.35 * el.dataset.k, s.end, el.classList.contains('sub') ? 30 : 60));
+    if (s.type === 'text') q('[data-k]').forEach((el) => {
+      const t0 = s.t + 0.35 * el.dataset.k;
+      if (el.classList.contains('sub')) return reveal(el, t, t0, s.end, 30);
+      const out = eio((t - s.end) / 0.6);
+      el.style.opacity = t < s.end ? 1 : 1 - out; el.style.filter = `blur(${out * 24}px)`; el.style.transform = `translateY(${-out * 36}px)`;
+      el.querySelectorAll('.wi').forEach((w, j) => { const a = eo((t - t0 - j * 0.08) / 0.75); w.style.transform = `translateY(${(1 - a) * 110}%) rotate(${(1 - a) * 4}deg)`; });
+    });
     if (s.type === 'chapter') {
       const n = q('.k0')[0], a = eo((t - s.t) / 1.0);
       n.style.opacity = t < s.end ? a : 1 - eio((t - s.end) / 0.6); n.style.transform = `scale(${1.15 - 0.15 * a})`; n.style.filter = `blur(${(1 - a) * 30}px)`;
@@ -114,13 +177,38 @@ window.renderAt = function (t) {
       reveal(q('.k0')[0], t, s.t, s.end); if (q('.k1')[0]) reveal(q('.k1')[0], t, s.t + 0.3, s.end, 30);
       q('.item').forEach((el, k) => reveal(el, t, s.t + 0.8 + k * (s.step || 0.55), s.end, 40));
     }
+    if (s.type === 'stat') {
+      reveal(q('.k0')[0], t, s.t, s.end, 30); reveal(q('.k1')[0], t, s.t + 0.2, s.end, 120); reveal(q('.k2')[0], t, s.t + 0.9, s.end); reveal(q('.k3')[0], t, s.t + 1.5, s.end, 20);
+    }
+    if (s.type === 'candles') {
+      reveal(q('.k0')[0], t, s.t, s.end); reveal(q('.k1')[0], t, s.t + 0.3, s.end, 30);
+      const svg = q('.k2')[0]; svg.style.opacity = t < s.end ? clamp((t - s.t - 0.3) / 0.4) : 1 - eio((t - s.end) / 0.6);
+      q('.ck').forEach((g) => { const a = eo((t - s.t - 0.5 - g.dataset.i * 0.06) / 0.4); g.style.opacity = a; g.style.transform = `translateY(${(1 - a) * 30}px)`; });
+      const bigA = eio((t - s.t - 2.2) / 0.9), big = q('.big')[0];
+      big.style.opacity = bigA > 0 ? 1 : 0; big.style.transformOrigin = 'center bottom'; big.style.transformBox = 'fill-box'; big.style.transform = `scaleY(${Math.max(0.02, bigA)})`;
+      q('.band')[0].style.opacity = clamp((t - s.t - 1.7) / 0.5);
+      reveal(q('.k3')[0], t, s.t + 2.9, s.end, 40);
+      q('.fxn')[0].textContent = (1 + 1.4 * eo((t - s.t - 2.9) / 1.2)).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '×';
+    }
     if (s.type === 'count') {
       reveal(q('.k0')[0], t, s.t, s.end, 30); reveal(q('.k2')[0], t, s.t + 0.9, s.end); reveal(q('.k3')[0], t, s.t + 1.2, s.end, 30);
+      if (q('.k4')[0]) reveal(q('.k4')[0], t, s.t + 1.8, s.end, 30);
       const n = q('.k1')[0]; reveal(n, t, s.t + 0.1, s.end, 120);
       if (typeof s.value === 'number') { const roll = eo((t - s.t) / 1.0); n.textContent = Math.round(s.value + (1 - roll) * 9); }
     }
     if (s.type === 'phone') {
-      reveal(q('.k0')[0], t, s.t + 0.2, s.end, 40);
+      const fs = s.focus || [];
+      const starts = [s.t + 0.2, ...fs.map((f) => s.t + f.at)];
+      q('.head').forEach((el, k) => reveal(el, t, starts[k], k + 1 < starts.length ? starts[k + 1] - 0.35 : s.end, 40));
+      let cur = -1; fs.forEach((f, k) => { if (t >= s.t + f.at) cur = k; });
+      q('.row').forEach((row) => {
+        const on = cur >= 0 && row.classList.contains(fs[cur].row);
+        const a = cur >= 0 ? eo((t - s.t - fs[cur].at) / 0.4) : 0;
+        row.style.background = on ? `rgba(232,184,74,${0.18 * a})` : 'transparent';
+        row.style.boxShadow = on ? `0 0 0 ${3 * a}px #e8b84a` : 'none';
+        row.style.opacity = cur >= 0 && !on ? 1 - 0.6 * a : 1;
+      });
+      const gl = q('.glare')[0]; gl.style.backgroundPosition = `${100 - eio((t - s.t - 0.3) / 1.6) * 100}% 0`;
       const ph = q('.phone')[0], pin = eo((t - s.t) / 1.2), pout = eio((t - s.end) / 0.8);
       ph.style.opacity = t < s.end ? pin : 1 - pout;
       ph.style.transform = `translateY(${(1 - pin) * 700 + pout * 400}px) perspective(2400px) rotateX(${(1 - pin) * 22}deg) scale(${0.92 + 0.08 * pin})`;
@@ -142,6 +230,8 @@ window.renderAt = function (t) {
       reveal(q('.k1')[0], t, s.t + 0.6, 99); reveal(q('.k2')[0], t, s.t + 1.1, 99, 30); reveal(q('.k3')[0], t, s.t + 1.7, 99, 40); reveal(q('.k4')[0], t, s.t + 2.2, 99, 20);
     }
   });
+  drawFx(t);
+  document.querySelectorAll('.gold').forEach((el, k) => { el.style.backgroundPosition = `${((t * 28 + k * 17) % 160) - 30}% 0`; });
   const glow = document.getElementById('glow');
   glow.style.opacity = 0.6 + 0.4 * Math.sin(t * 0.8);
   glow.style.transform = `translateY(${Math.sin(t * 0.3) * 120}px) scale(${1 + 0.05 * Math.sin(t * 0.5)})`;

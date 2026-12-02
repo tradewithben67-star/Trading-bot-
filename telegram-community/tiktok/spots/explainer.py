@@ -26,7 +26,8 @@ def phone(screen, title, sub, dur=6.5):
 
 
 # ── Intro ──
-add({'type': 'text', 'y': 700, 'lines': [{'text': 'GoldTraderBen', 'size': 140}, {'text': 'Alles erklärt.', 'size': 140, 'gold': True},
+add({'type': 'stat', 'pre': 'Bis zu', 'value': '89 %', 'label': 'der Privatanleger verlieren mit CFDs Geld.', 'src': 'Laut Pflicht-Risikohinweisen von CFD-Brokern in der EU (je nach Broker unterschiedlich)'}, 3.6)
+add({'type': 'text', 'y': 700, 'lines': [{'text': 'So machst du es', 'size': 120}, {'text': 'besser.', 'size': 160, 'gold': True},
                                           {'text': 'Was dich erwartet – Schritt für Schritt.', 'size': 50, 'sub': True}]}, 4.2)
 
 chapter('01', 'Der Aufbau', 'Ein Ordner. Alles drin.')
@@ -48,7 +49,11 @@ bullets('So kommst du rein', [
 phone('join', 'Ein Tipp. Fertig.', 'Spam-Bots bleiben draußen.', 5.8)
 
 chapter('03', 'Signale lesen', 'Jede Zeile hat eine Bedeutung.')
-phone('signal', 'So sieht ein Signal aus.', 'Gold · XAU/USD', 5.6)
+add({'type': 'phone', 'screen': 'signal', 'title': 'So sieht ein Signal aus.', 'sub': 'Gold · XAU/USD',
+     'focus': [{'at': 2.4, 'row': 'f-dir', 'title': 'Die Richtung.', 'sub': 'BUY = steigt · SELL = fällt'},
+               {'at': 4.4, 'row': 'f-entry', 'title': 'Die Entry-Zone.', 'sub': 'In diesem Bereich steigst du ein.'},
+               {'at': 6.4, 'row': 'f-sl', 'title': 'Der Stop-Loss.', 'sub': 'Hier ist Schluss – dein Risiko ist begrenzt.'},
+               {'at': 8.4, 'row': 'f-tp', 'title': 'Die Ziele.', 'sub': 'Mit Pips und Chance-Risiko (R).'}]}, 11.2, 0.9)
 bullets('Das bedeutet es', [
     ('🟢', 'BUY / 🔴 SELL', 'Auf steigende oder fallende Kurse'),
     ('📍', 'Entry-Zone', 'Bereich für deinen Einstieg (±3 $)'),
@@ -98,6 +103,7 @@ bullets('Im Briefing', [
 ], hold=3.8)
 
 chapter('08', 'Live-Alarm', 'Wenn Gold verrückt spielt.')
+add({'type': 'candles', 'title': 'Der Bot misst jede Kerze.', 'sub': 'Alle 15 Minuten · Vergleich mit den letzten 24 h'}, 5.4)
 phone('alert', 'Du weißt es zuerst.', 'Mit möglichen Gründen.', 6.0)
 bullets('So funktioniert er', [
     ('⏱', 'Alle 15 Minuten', 'Der Bot prüft jede neue Gold-Kerze'),

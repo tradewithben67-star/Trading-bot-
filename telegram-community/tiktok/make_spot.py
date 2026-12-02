@@ -82,6 +82,20 @@ def build_audio(cfg, out_path):
     vol = np.clip(tt / 1.5, 0, 1) * np.clip((dur - tt) / 1.5, 0, 1) * (0.10 + 0.06 * np.clip((tt - end_t) / 0.5, 0, 1))
     place(bed * vol, 0)
 
+    # Dezenter Beat (100 BPM): startet nach dem Hook, baut sich auf, endet auf dem Logo-Impact
+    if cfg.get('beat', True) and len(cfg['slides']) > 1:
+        bt = 0.6; b0 = cfg['slides'][0]['end'] - 0.3; n_beats = int(max(0, end_t - b0) / bt)
+        kick_t = np.arange(int(SR * 0.35)) / SR
+        kick = np.sin(2 * np.pi * np.cumsum(45 + 110 * np.exp(-kick_t * 28)) / SR) * np.exp(-kick_t * 9)
+        hat = rng.standard_normal(int(SR * 0.05)); hat = np.diff(hat, prepend=0) * np.exp(-np.arange(len(hat)) / SR * 90)
+        clap = bandpass_sweep(rng.standard_normal(int(SR * 0.18)), 1400, 1100, 1.2) * np.exp(-np.arange(int(SR * 0.18)) / SR * 22)
+        clap /= np.abs(clap).max() + 1e-9
+        for j in range(n_beats):
+            tb = b0 + j * bt; ramp = min(1.0, 0.35 + j / 16)
+            place(kick, tb, 0.30 * ramp)
+            place(hat, tb + bt / 2, 0.05 * ramp, 0.3)
+            if j % 2 == 1 and j >= 8: place(clap, tb, 0.06 * ramp, -0.1)
+
     for k, s in enumerate(cfg['slides']):
         t, e = s['t'], s['end']
         if s['type'] == 'text':
@@ -100,6 +114,19 @@ def build_audio(cfg, out_path):
             for j in range(len(s['items'])):
                 place(pop(1050 + 60 * (j % 4), 0.08), t + 0.85 + j * s.get('step', 0.55), 0.15, (-1) ** j * 0.25)
             place(whoosh(0.6, 3000, 400, 0.3), e - 0.05, 0.16)
+        elif s['type'] == 'stat':
+            place(whoosh(0.7, 250, 3000), t - 0.2, 0.24)
+            place(impact(2.0) * 0.8, t + 0.25, 0.42)
+            place(whoosh(0.6, 3000, 400, 0.3), e - 0.05, 0.16)
+        elif s['type'] == 'candles':
+            place(whoosh(0.7, 300, 3000), t - 0.2, 0.22)
+            for j in range(21):
+                place(click(0.02), t + 0.5 + j * 0.06, 0.05, (j / 10 - 1) * 0.6)
+            place(riser(1.0), t + 1.3, 0.16)
+            place(impact(1.6), t + 2.3, 0.45)
+            for j in range(12):
+                place(click(), t + 2.9 + 1.2 * (1 - (1 - j / 11) ** 2), 0.1, (-1) ** j * 0.2)
+            place(whoosh(0.6, 3000, 400, 0.3), e - 0.05, 0.16)
         elif s['type'] == 'count':
             place(whoosh(0.6, 300, 3000), t - 0.2, 0.22)
             for j in range(10):
@@ -109,6 +136,8 @@ def build_audio(cfg, out_path):
             place(whoosh(0.6, 3000, 400, 0.3), e - 0.05, 0.16)
         elif s['type'] == 'phone':
             place(whoosh(1.2, 120, 2200, 0.7), t - 0.2, 0.4)
+            for f in s.get('focus', []):
+                place(pop(1500, 0.08), t + f['at'], 0.2); place(whoosh(0.4, 800, 4000, 0.4), t + f['at'] - 0.25, 0.12)
             place(impact(1.0) * 0.5, t + 0.85, 0.3)
             place(whoosh(0.6, 300, 3000), t + 0.1, 0.18)
             sc = s['screen']

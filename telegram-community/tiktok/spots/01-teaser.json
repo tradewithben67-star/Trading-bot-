@@ -1,61 +1,90 @@
 {
- "duration": 14,
+ "duration": 18,
  "slides": [
   {
+   "type": "stat",
+   "t": 0.15,
+   "end": 3.6,
+   "pre": "Bis zu",
+   "value": "89 %",
+   "label": "der Privatanleger verlieren mit CFDs Geld.",
+   "src": "Laut Pflicht-Risikohinweisen von CFD-Brokern in der EU (je nach Broker unterschiedlich)"
+  },
+  {
    "type": "text",
-   "t": 0.3,
-   "end": 3.4,
+   "t": 4.0,
+   "end": 6.9,
    "y": 720,
    "lines": [
     {
-     "text": "Etwas Neues",
-     "size": 150
+     "text": "Kein Plan.",
+     "size": 140,
+     "gold": false,
+     "sub": false
     },
     {
-     "text": "kommt.",
-     "size": 150,
-     "gold": true
+     "text": "Kein Risiko-Management.",
+     "size": 96,
+     "gold": false,
+     "sub": false
+    },
+    {
+     "text": "Kein Stop-Loss.",
+     "size": 140,
+     "gold": true,
+     "sub": false
     }
    ]
   },
   {
    "type": "text",
-   "t": 3.8,
-   "end": 6.6,
-   "y": 760,
+   "t": 7.3,
+   "end": 10.4,
+   "y": 740,
    "lines": [
     {
-     "text": "Für Gold-Trader.",
-     "size": 116
+     "text": "Ich mache es",
+     "size": 130,
+     "gold": false,
+     "sub": false
     },
     {
-     "text": "Signale · Alarme · Community",
-     "size": 46,
+     "text": "anders.",
+     "size": 170,
+     "gold": true,
+     "sub": false
+    },
+    {
+     "text": "Und du kannst dabei sein.",
+     "size": 54,
+     "gold": false,
      "sub": true
     }
    ]
   },
   {
    "type": "text",
-   "t": 7.0,
-   "end": 9.8,
+   "t": 10.8,
+   "end": 13.6,
    "y": 700,
    "lines": [
     {
      "text": "8. April.",
      "size": 230,
-     "gold": true
+     "gold": true,
+     "sub": false
     },
     {
      "text": "Merk dir das Datum.",
      "size": 56,
+     "gold": false,
      "sub": true
     }
    ]
   },
   {
    "type": "end",
-   "t": 10.3,
+   "t": 14.1,
    "end": 99,
    "cta": "Jetzt schon beitreten",
    "small": "Kostenlos · Telegram · Link in der Bio"

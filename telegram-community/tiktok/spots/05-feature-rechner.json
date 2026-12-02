@@ -1,34 +1,95 @@
 {
- "duration": 12.5,
+ "duration": 21,
  "slides": [
   {
    "type": "text",
-   "t": 0.3,
-   "end": 2.6,
-   "y": 800,
+   "t": 0.15,
+   "end": 2.7,
+   "y": 720,
    "lines": [
     {
-     "text": "Wie viel Lot?",
-     "size": 150
+     "text": "600 € Konto.",
+     "size": 130,
+     "gold": false,
+     "sub": false
     },
     {
-     "text": "Nie wieder raten.",
-     "size": 56,
-     "sub": true
+     "text": "Wie viel Lot?",
+     "size": 150,
+     "gold": true,
+     "sub": false
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "t": 3.1,
+   "end": 6.4,
+   "y": 640,
+   "lines": [
+    {
+     "text": "1 % Risiko = 6 € ≈ 6,50 $",
+     "size": 92,
+     "gold": false,
+     "sub": false
+    },
+    {
+     "text": "Stop: 5 $ = 50 Pips",
+     "size": 104,
+     "gold": false,
+     "sub": false
+    },
+    {
+     "text": "6,50 $ ÷ (5 $ × 100 Unzen)",
+     "size": 80,
+     "gold": true,
+     "sub": false
+    },
+    {
+     "text": "≈ 0,01 Lot",
+     "size": 150,
+     "gold": true,
+     "sub": false
     }
    ]
   },
   {
    "type": "phone",
-   "t": 3.0,
-   "end": 7.8,
+   "t": 6.8,
+   "end": 11.8,
    "screen": "calc",
-   "title": "In Sekunden.",
-   "sub": "Dein Lot-Rechner. Nur für dich."
+   "title": "Oder in 3 Sekunden.",
+   "sub": "Direkt in Telegram – nur für dich."
+  },
+  {
+   "type": "text",
+   "t": 12.2,
+   "end": 15.0,
+   "y": 740,
+   "lines": [
+    {
+     "text": "Zu große Positionen",
+     "size": 104,
+     "gold": false,
+     "sub": false
+    },
+    {
+     "text": "killen Konten.",
+     "size": 140,
+     "gold": true,
+     "sub": false
+    },
+    {
+     "text": "Nicht schlechte Trades.",
+     "size": 54,
+     "gold": false,
+     "sub": true
+    }
+   ]
   },
   {
    "type": "end",
-   "t": 8.8,
+   "t": 15.5,
    "end": 99,
    "cta": "Kostenlos beitreten",
    "small": "Telegram · Link in der Bio"

@@ -1,33 +1,66 @@
 {
- "duration": 12.5,
+ "duration": 21,
  "slides": [
   {
    "type": "text",
-   "t": 0.3,
-   "end": 2.6,
-   "y": 800,
+   "t": 0.15,
+   "end": 2.7,
+   "y": 720,
    "lines": [
     {
-     "text": "Signale.",
-     "size": 230,
-     "gold": true
+     "text": "Woher weißt du,",
+     "size": 120,
+     "gold": false,
+     "sub": false
+    },
+    {
+     "text": "wo du einsteigst?",
+     "size": 120,
+     "gold": true,
+     "sub": false
     }
    ]
   },
   {
    "type": "phone",
-   "t": 3.0,
-   "end": 7.8,
+   "t": 3.1,
+   "end": 15.4,
    "screen": "signal",
-   "title": "Klar. Präzise.",
-   "sub": "Entry-Zone, Stop und Ziele – mit Pips und R."
+   "title": "So sieht ein Signal aus.",
+   "sub": "Gold · XAU/USD",
+   "focus": [
+    {
+     "at": 2.4,
+     "row": "f-dir",
+     "title": "Die Richtung.",
+     "sub": "BUY = steigt · SELL = fällt"
+    },
+    {
+     "at": 4.6,
+     "row": "f-entry",
+     "title": "Die Entry-Zone.",
+     "sub": "In diesem Bereich steigst du ein."
+    },
+    {
+     "at": 6.8,
+     "row": "f-sl",
+     "title": "Der Stop-Loss.",
+     "sub": "Hier ist Schluss. Dein Risiko ist begrenzt."
+    },
+    {
+     "at": 9.0,
+     "row": "f-tp",
+     "title": "Die Ziele.",
+     "sub": "Mit Pips und Chance-Risiko (R)."
+    }
+   ]
   },
   {
    "type": "end",
-   "t": 8.8,
+   "t": 15.9,
    "end": 99,
    "cta": "Kostenlos beitreten",
-   "small": "Telegram · Link in der Bio"
+   "small": "Signale ab 8. April · Link in der Bio"
   }
  ]
 }

@@ -1,67 +1,108 @@
 {
- "duration": 17,
+ "duration": 21,
  "slides": [
   {
    "type": "text",
-   "t": 0.3,
-   "end": 3.2,
-   "y": 740,
+   "t": 0.15,
+   "end": 3.1,
+   "y": 720,
    "lines": [
     {
-     "text": "8. April 2027.",
-     "size": 130,
-     "gold": true
+     "text": "600 €.",
+     "size": 260,
+     "gold": true,
+     "sub": false
     },
     {
-     "text": "Mein Geburtstag.",
-     "size": 116
+     "text": "Mehr habe ich nicht.",
+     "size": 96,
+     "gold": false,
+     "sub": false
     }
    ]
   },
   {
    "type": "text",
-   "t": 3.6,
+   "t": 3.5,
    "end": 6.4,
    "y": 740,
    "lines": [
     {
-     "text": "Ich starte live.",
-     "size": 120
+     "text": "Am 8. April",
+     "size": 130,
+     "gold": false,
+     "sub": false
     },
     {
-     "text": "Mit 600 €.",
-     "size": 150,
-     "gold": true
+     "text": "ist mein Geburtstag.",
+     "size": 110,
+     "gold": false,
+     "sub": false
+    },
+    {
+     "text": "Und mein erster Live-Trade.",
+     "size": 54,
+     "gold": false,
+     "sub": true
     }
    ]
   },
   {
    "type": "text",
    "t": 6.8,
-   "end": 9.6,
-   "y": 740,
+   "end": 9.7,
+   "y": 760,
    "lines": [
     {
      "text": "Jeder Trade.",
-     "size": 130
+     "size": 130,
+     "gold": false,
+     "sub": false
     },
     {
      "text": "Öffentlich.",
-     "size": 130,
-     "gold": true
+     "size": 150,
+     "gold": true,
+     "sub": false
+    },
+    {
+     "text": "Gewinne. Und Verluste.",
+     "size": 54,
+     "gold": false,
+     "sub": true
     }
    ]
   },
   {
    "type": "chart",
-   "t": 10.0,
-   "end": 12.8,
+   "t": 10.1,
+   "end": 13.2,
    "title": "Road to …",
-   "sub": "Gewinne. Und Verluste.<br>Alles transparent."
+   "sub": "Schaffe ich es?<br>Finde es heraus."
+  },
+  {
+   "type": "text",
+   "t": 13.6,
+   "end": 16.4,
+   "y": 760,
+   "lines": [
+    {
+     "text": "Folge der Reise.",
+     "size": 120,
+     "gold": false,
+     "sub": false
+    },
+    {
+     "text": "Lern mit.",
+     "size": 150,
+     "gold": true,
+     "sub": false
+    }
+   ]
   },
   {
    "type": "end",
-   "t": 13.3,
+   "t": 16.9,
    "end": 99,
    "cta": "Sei dabei",
    "small": "Ab 8. April · Telegram · Link in der Bio"

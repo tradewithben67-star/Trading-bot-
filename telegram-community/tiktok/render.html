@@ -158,7 +158,7 @@ window.renderAt = function (t) {
   drawBg(t);
   let i = T.beats.findIndex((b) => t < b.end + (b.gapAfter || 0)); if (i < 0) i = T.beats.length - 1;
   const b = T.beats[i], lt = t - b.start;
-  const speaking = lt >= 0 && lt <= b.dur;
+  const speaking = b.words.some((w) => lt >= w.start - 0.03 && lt <= w.end + 0.03); // Mund bewegt sich nur, wenn gesprochen wird
   const open = speaking && Math.floor(lt * 9) % 2 === 0;
   const blink = (t % 3.4) < 0.12;
   const bob = speaking ? Math.sin(lt * 14) * 6 : 0;

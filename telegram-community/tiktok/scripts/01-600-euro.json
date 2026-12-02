@@ -2,7 +2,7 @@
   "title": "600 € und vom Trading leben?",
   "hook": { "value": "600 €", "sub": "und ich will vom Trading leben" },
   "beats": [
-    { "who": "max", "emo": "cry", "text": "Ich hab nur noch 600 Euro. Und ich will vom Trading leben.", "hl": ["600", "Euro", "Trading"] },
+    { "who": "max", "emo": "cry", "text": "Ich habe nur noch 600 Euro. Und ich will vom Trading leben.", "hl": ["600", "Euro", "Trading"] },
     { "who": "goldi", "emo": "calm", "text": "Kannst du dir drei Regeln merken?", "hl": ["drei", "Regeln"] },
     { "who": "max", "emo": "worried", "text": "Bitte sag mir, das ist kein Kurs für 2000 Euro.", "hl": ["kein", "Kurs"] },
     { "who": "goldi", "emo": "serious", "text": "Nein. Es ist besser. Es ist kostenlos.", "hl": ["besser", "kostenlos"] },

@@ -18,3 +18,12 @@ PIPER=/pfad/zu/piper VOICES=/pfad/zu/stimmen python3 make.py scripts/01-600-euro
 Stimmen (piper, deutsch): `de_DE-thorsten_emotional-medium` (Max) und `de_DE-karlsson-low` (Goldi), natürlich erzeugt, dann per atempo beschleunigt (Tonhöhe bleibt) und klanglich gesäubert.
 
 **Skript-Format:** `beats` = Liste von Sätzen mit `who` (max/goldi), `emo` (cry, worried, skeptic, excited, calm, smile, serious), `text`, `hl` (hervorgehobene Wörter) und optional `card` (`big`, `step`, `calc`, `cta`).
+
+## Mit ElevenLabs-Stimmen (empfohlen)
+
+1. In ElevenLabs den Dialog mit zwei Sprechern erzeugen (Max und Goldi, Text aus dem Skript) und als MP3 laden.
+2. Video bauen – die Spracherkennung ordnet jedes Wort automatisch zu:
+```
+ASR_PY=/pfad/zu/python-mit-faster-whisper python3 make.py scripts/01-600-euro.json out/01.mp4 --audio elevenlabs.mp3
+```
+Der Mund der Figuren bewegt sich nur, während ein Wort gesprochen wird.

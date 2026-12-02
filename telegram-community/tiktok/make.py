@@ -15,25 +15,26 @@ VOICES = os.environ.get('VOICES', os.path.join(HERE, 'voices'))
 FPS = 30
 RATE = 44100
 
-# Stimmen: Max = emotionale Stimme (Sprecher je nach Gefühl), Goldi = ruhige Stimme
-EMO_SPEAKER = {'cry': 5, 'worried': 4, 'skeptic': 4, 'excited': 0, 'calm': 4}
+# Stimmen: beide auf Basis der natürlichsten deutschen Stimme (Thorsten High),
+# Max etwas höher und schneller (jung, nervös), Goldi tiefer und ruhiger (Mentor).
+# Tonhöhe/Tempo per Rubberband mit erhaltenen Formanten – klingt natürlich statt "Micky Maus".
 VOICE = {
-    'max': lambda emo: (f'{VOICES}/de_DE-thorsten_emotional-medium.onnx', EMO_SPEAKER.get(emo, 4), 0.86),
-    'goldi': lambda emo: (f'{VOICES}/de_DE-karlsson-low.onnx', None, 0.9),
+    'max':   {'model': 'de_DE-thorsten-high.onnx', 'pitch': 1.14, 'tempo': 1.10},
+    'goldi': {'model': 'de_DE-thorsten-high.onnx', 'pitch': 0.90, 'tempo': 1.02},
 }
 
 
 def tts(text, who, emo, out):
-    model, speaker, speed = VOICE[who](emo)
+    v = VOICE[who]
     raw = out + '.raw.wav'
-    cmd = [PIPER, '-m', model, '-f', raw, '--length-scale', str(speed), '--sentence-silence', '0.12']
-    if speaker is not None:
-        cmd += ['-s', str(speaker)]
+    cmd = [PIPER, '-m', f"{VOICES}/{v['model']}", '-f', raw, '--length-scale', '1.0',
+           '--noise-scale', '0.6', '--noise-w-scale', '0.7', '--sentence-silence', '0.22']
     subprocess.run(cmd, input=text.encode(), check=True, stderr=subprocess.DEVNULL)
-    # einheitliches Format, Stille am Anfang/Ende kürzen, Lautstärke angleichen
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af',
-                    'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,loudnorm=I=-16:TP=-1.5',
-                    '-ar', str(RATE), '-ac', '1', '-sample_fmt', 's16', out], check=True)
+    af = (f"rubberband=pitch={v['pitch']}:tempo={v['tempo']}:formant=preserved:transients=smooth,"
+          'silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.04,areverse,'
+          'silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.08,areverse,'
+          'afade=t=in:d=0.02,loudnorm=I=-15:TP=-1.5:LRA=7')
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-af', af, '-ar', str(RATE), '-ac', '1', '-sample_fmt', 's16', out], check=True)
     os.remove(raw)
     with wave.open(out) as w:
         return w.getnframes() / w.getframerate()

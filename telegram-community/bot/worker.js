@@ -369,6 +369,11 @@ async function onPrivate(c, msg) {
       if (cmd.args === 'rules') return send(c, msg.chat.id, fill(c, TEXT.rules), { reply_markup: backKb() });
       if (cmd.args === 'disclaimer') return send(c, msg.chat.id, fill(c, TEXT.disclaimer), { reply_markup: backKb() });
       if (cmd.args === 'faq') return send(c, msg.chat.id, fill(c, TEXT.faq), { reply_markup: backKb() });
+      if (cmd.args === 'rechner') {
+        return send(c, msg.chat.id, '🧮 <b>Lot-Rechner für Gold</b>\n\nTippe auf den Button – der Rechner öffnet sich direkt hier in Telegram.', {
+          reply_markup: { inline_keyboard: [[{ text: '🧮 Rechner öffnen', web_app: { url: c.website + '/rechner' } }]] },
+        });
+      }
       return sendHome(c, msg.chat.id);
     case 'regeln':
     case 'rules':

@@ -136,6 +136,7 @@ Schick mir einfach Text, Foto, Video oder Sprachnachricht ➜ ich frage, wohin d
 /challenge – Wochen-Challenge + Prognose jetzt senden
 /quiz – Prognose-Auflösung + Quiz jetzt senden
 /vola – Gold-Volatilität jetzt prüfen (nur für dich)
+/recap – Tages-Recap jetzt im Signals-Kanal posten
 /id – IDs anzeigen (auch in Gruppen & Topics)`,
 };
 
@@ -215,7 +216,7 @@ export default {
       '0 7 * * MON': () => sendMondayChallenge(c),
       '0 16 * * FRI': () => sendFridayChallenge(c),
       '0 17 * * FRI': () => sendWeeklyRecap(c),
-      '12,27,42,57 * * * *': () => checkVolatility(c),
+      '12,27,42,57 * * * *': () => Promise.all([checkVolatility(c), maybeDailyRecap(c)]),
     };
     const job = jobs[event.cron];
     if (job) ctx.waitUntil(job());
@@ -280,6 +281,9 @@ function config(env) {
     volFactor: Number(env.VOL_FACTOR || 2),
     volCooldownMin: Number(env.VOL_COOLDOWN_MIN || 45),
     volAlerts: env.VOL_ALERTS !== 'false',
+    // Tages-Recap im Signals-Kanal: Stunde in deutscher Zeit (gesendet kurz vor voller Stunde + 1, also ~21:57)
+    dailyRecap: env.DAILY_RECAP !== 'false',
+    dailyRecapHour: Number(env.DAILY_RECAP_HOUR || 21),
   };
 }
 
@@ -411,6 +415,10 @@ async function onPrivate(c, msg) {
     case 'challenge': {
       const r = await sendMondayChallenge(c);
       return send(c, msg.chat.id, r ? '✅ Wochen-Challenge + Prognose gesendet.' : '⚠️ Kein Challenge-Kanal eingestellt (CHALLENGE_CHAT_ID).');
+    }
+    case 'recap': {
+      const r = await sendDailyRecap(c);
+      return send(c, msg.chat.id, r ? '✅ Tages-Recap im Signals-Kanal gepostet.' : '⚠️ Kein Signals-Kanal oder kein KV-Speicher eingestellt.');
     }
     case 'vola': {
       const r = await checkVolatility(c, { dry: true });
@@ -1479,6 +1487,80 @@ async function checkVolatility(c, opts = {}) {
   return { ok: r.ok, alerted: r.ok, factor };
 }
 
+// ─────────────────────────────────────────────────────────────────────
+//  TAGES-RECAP  (jeden Handelstag abends im Signals-Kanal)
+// ─────────────────────────────────────────────────────────────────────
+
+const berlinParts = (ms) => {
+  const f = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit' });
+  const o = Object.fromEntries(f.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  return { day: `${o.year}-${o.month}-${o.day}`, weekday: o.weekday, hour: Number(o.hour) % 24, minute: Number(o.minute) };
+};
+
+async function maybeDailyRecap(c) {
+  if (!c.dailyRecap || !c.kv || !c.signalsId) return false;
+  const now = berlinParts(Date.now());
+  if (now.weekday === 'Sat' || now.weekday === 'Sun') return false;
+  if (now.hour !== c.dailyRecapHour || now.minute < 50) return false;
+  if ((await c.kv.get('dailyRecap')) === now.day) return false; // heute schon gesendet
+  const ok = await sendDailyRecap(c);
+  if (ok) await c.kv.put('dailyRecap', now.day);
+  return ok;
+}
+
+function recapLine(s) {
+  const dir = `${s.dir === 'LONG' ? '🟢' : '🔴'} ${esc(s.pair)} ${dirLabel(s)}`;
+  const tp = s.hits && s.hits.length ? `TP${Math.max(...s.hits)}` : '';
+  const r = (v) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${num1(Math.abs(v))}R`;
+  if (s.status === 'cancel') return `${dir} · ❌ storniert`;
+  if (!s.done) return `${dir} · ⏳ läuft${tp ? ` (${tp} ✔️ · ${r(s.r)})` : ''}`;
+  if (s.status === 'win') return `${dir} · ✅ ${tp || 'Gewinn'} · <b>${r(s.r)}</b>`;
+  if (s.status === 'loss') return `${dir} · 🛑 SL · <b>${r(s.r)}</b>`;
+  return `${dir} · ⚖️ Break-Even · <b>±0,0R</b>`;
+}
+
+async function sendDailyRecap(c) {
+  if (!c.kv || !c.signalsId) return false;
+  const all = Object.values(await loadSignals(c)).sort((a, b) => a.created - b.created);
+  const today = berlinParts(Date.now()).day;
+  const isToday = (ms) => ms && berlinParts(ms).day === today;
+
+  // heute gepostet ODER heute abgeschlossen
+  const todays = all.filter((s) => isToday(s.created) || (s.done && isToday(s.updated)));
+  // noch offen von früheren Tagen
+  const running = all.filter((s) => !s.done && s.status !== 'cancel' && !isToday(s.created));
+  const counted = todays.filter((s) => s.status !== 'cancel');
+  const closed = counted.filter((s) => s.done);
+  const dayR = closed.reduce((a, s) => a + (s.r || 0), 0);
+  const openR = counted.filter((s) => !s.done).reduce((a, s) => a + (s.r || 0), 0);
+  const kw = isoWeek(new Date());
+  const weekR = all.filter((s) => s.status !== 'cancel' && Date.now() - s.created < 7 * 864e5 && isoWeek(new Date(s.created)) === kw).reduce((a, s) => a + (s.r || 0), 0);
+  const fmtR = (v) => `${v >= 0 ? '+' : '−'}${num1(Math.abs(v))}R`;
+  const date = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Berlin' });
+
+  const L = [`📋 <b>TAGES-RECAP</b> · ${date}`, LINE];
+  if (!todays.length && !running.length) {
+    L.push('Heute kein Signal. 🧘', 'Kein sauberes Setup = kein Trade. Geduld ist auch eine Position.');
+  } else {
+    if (todays.length) L.push(...todays.map(recapLine));
+    else L.push('Heute kein neues Signal.');
+    if (running.length) L.push('', '<b>Laufen weiter</b>', ...running.map(recapLine));
+    const win = closed.filter((s) => s.status === 'win').length;
+    const loss = closed.filter((s) => s.status === 'loss').length;
+    const be = counted.filter((s) => s.done && s.status === 'be').length;
+    const open = counted.filter((s) => !s.done).length;
+    L.push(LINE);
+    if (counted.length) {
+      L.push(`Heute: <b>${counted.length}</b> ${counted.length === 1 ? 'Signal' : 'Signale'} · ✅ ${win} · 🛑 ${loss} · ⚖️ ${be}${open ? ` · ⏳ ${open}` : ''}`);
+      L.push(`Ergebnis heute: <b>${fmtR(dayR)}</b>${openR > 0 ? ` (+ ${num1(openR)}R in laufenden Trades gesichert)` : ''}`);
+    }
+    L.push(`Woche (KW ${kw}): <b>${fmtR(weekR)}</b>`);
+  }
+  L.push('', `<i>⚠️ Keine Finanzberatung · ${esc(c.brand)}</i>`);
+  const r = await send(c, c.signalsId, L.join('\n'));
+  return r.ok;
+}
+
 async function sendWeeklyRecap(c) {
   const target = c.signalsId;
   if (!c.kv || !target) return false;
@@ -1557,6 +1639,7 @@ async function runSetup(c, origin) {
     { command: 'challenge', description: '🏆 Wochen-Challenge jetzt senden' },
     { command: 'quiz', description: '🧠 Prognose-Auflösung + Quiz jetzt senden' },
     { command: 'vola', description: '⚡ Gold-Volatilität jetzt prüfen' },
+    { command: 'recap', description: '📋 Tages-Recap jetzt posten' },
     { command: 'rechner', description: '🧮 Lot-Rechner' },
     { command: 'id', description: '🪪 IDs anzeigen' },
     { command: 'admin', description: '🛠 Admin-Hilfe' },

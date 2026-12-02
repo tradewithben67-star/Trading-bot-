@@ -129,3 +129,11 @@ Tipp: Formatierung (fett, kursiv, Links) bleibt erhalten.
 - Kein doppelter Alarm für dieselbe Kerze, danach 45 Min. Pause (außer die Bewegung wird noch deutlich größer).
 - `/vola` im Bot zeigt dir jederzeit den aktuellen Stand, ohne etwas zu posten.
 - Einstellbar: `VOL_FACTOR` (Standard 2), `VOL_COOLDOWN_MIN` (45), `VOL_ALERTS=false` schaltet ihn aus.
+
+## Tages-Recap (automatisch, Mo–Fr um ca. 21:57 Uhr)
+
+- Postet in den **Signals-Kanal** alle Signale des Tages mit Ergebnis (✅ TP, 🛑 SL, ⚖️ BE, ⏳ läuft) und die noch offenen Signale von früheren Tagen.
+- Unten: Anzahl, Ergebnis des Tages in R (nur abgeschlossene Trades) und das Ergebnis der Woche.
+- Ohne Signal kommt ein kurzer Hinweis: „Heute kein Signal – Geduld ist auch eine Position.“
+- `/recap` postet den Tages-Recap sofort.
+- Einstellbar: `DAILY_RECAP_HOUR` (Standard 21, deutsche Zeit), `DAILY_RECAP=false` schaltet ihn aus.

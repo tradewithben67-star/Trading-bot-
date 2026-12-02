@@ -36,3 +36,9 @@ echo '{"duration": 30}' > tl.json
 node frames.js promo.html tl.json frames 30
 ffmpeg -framerate 30 -i frames/%05d.jpg -c:v libx264 -crf 17 -pix_fmt yuv420p promo.mp4
 ```
+
+**Soundeffekte:** `sfx.py` erzeugt alle Geräusche synthetisch (Whooshes, Pops, Glocken, Ticks, Riser, Impact, Klangteppich) passend zu den Zeitpunkten in promo.html:
+```
+python3 sfx.py sfx.wav   # braucht numpy
+ffmpeg -i promo.mp4 -i sfx.wav -map 0:v -map 1:a -c:v copy -af loudnorm=I=-14:TP=-1 -c:a aac promo-sound.mp4
+```

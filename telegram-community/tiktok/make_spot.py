@@ -90,6 +90,16 @@ def build_audio(cfg, out_path):
                 if line.get('gold') and line.get('size', 120) >= 200:
                     place(bell([(1318.5, 0.5), (1975.5, 0.3), (2637, 0.15)], 2.4, 1.6), t + 0.35 * j + 0.1, 0.16)
             place(whoosh(0.6, 3000, 400, 0.3), e - 0.05, 0.16)
+        elif s['type'] == 'chapter':
+            place(whoosh(0.8, 200, 2800), t - 0.25, 0.26)
+            place(impact(1.6) * 0.6, t + 0.05, 0.34)
+            place(bell([(880, 0.5), (1318.5, 0.35), (1760, 0.15)], 1.8, 2.0), t + 0.1, 0.12)
+            place(whoosh(0.6, 3000, 400, 0.3), e - 0.05, 0.16)
+        elif s['type'] == 'bullets':
+            place(whoosh(0.7, 300, 3000), t - 0.2, 0.22)
+            for j in range(len(s['items'])):
+                place(pop(1050 + 60 * (j % 4), 0.08), t + 0.85 + j * s.get('step', 0.55), 0.15, (-1) ** j * 0.25)
+            place(whoosh(0.6, 3000, 400, 0.3), e - 0.05, 0.16)
         elif s['type'] == 'count':
             place(whoosh(0.6, 300, 3000), t - 0.2, 0.22)
             for j in range(10):
@@ -113,6 +123,12 @@ def build_audio(cfg, out_path):
                 for x in [0.9, 1.05, 1.25, 1.4, 1.6]:
                     place(click(0.025), t + x, 0.16, 0.1)
                 place(pop(1100), t + 1.8, 0.24); place(bell([(1567.98, 0.45), (2093, 0.35), (3136, 0.18)], 1.6, 3.0), t + 1.85, 0.16)
+            elif sc in ('topics', 'join', 'updates', 'recap'):
+                delays = {'topics': [0.5 + k * 0.18 for k in range(9)], 'join': [0.6, 1.0, 2.6], 'updates': [0.7, 1.4, 2.1, 2.8], 'recap': [0.6]}[sc]
+                for j, d in enumerate(delays):
+                    place(pop(1200 + (j % 3) * 120, 0.08), t + d + 0.6, 0.13 if sc == 'topics' else 0.2, (-1) ** j * 0.2)
+                if sc in ('updates', 'join'):
+                    place(bell([(1046.5, 0.5), (1568, 0.4), (2093, 0.25)], 1.6, 2.5), t + delays[-1] + 0.65, 0.16)
             elif sc == 'challenge':
                 place(pop(1400), t + 0.6, 0.18)
                 for j, x in enumerate([1.7, 1.9, 2.1, 2.3]):

@@ -1,0 +1,643 @@
+{
+ "duration": 204.6,
+ "slides": [
+  {
+   "type": "text",
+   "y": 700,
+   "lines": [
+    {
+     "text": "GoldTraderBen",
+     "size": 140
+    },
+    {
+     "text": "Alles erklärt.",
+     "size": 140,
+     "gold": true
+    },
+    {
+     "text": "Was dich erwartet – Schritt für Schritt.",
+     "size": 50,
+     "sub": true
+    }
+   ],
+   "t": 0.3,
+   "end": 4.5
+  },
+  {
+   "type": "chapter",
+   "n": "01",
+   "title": "Der Aufbau",
+   "sub": "Ein Ordner. Alles drin.",
+   "t": 4.95,
+   "end": 7.55
+  },
+  {
+   "type": "bullets",
+   "title": "Deine Kanäle",
+   "sub": "",
+   "size": 100,
+   "items": [
+    [
+     "📣",
+     "News",
+     "Ankündigungen & Wochenausblick"
+    ],
+    [
+     "📈",
+     "Signals",
+     "Nur Signale – und ihre Updates"
+    ],
+    [
+     "💬",
+     "Community",
+     "Austausch, sortiert in Themen"
+    ],
+    [
+     "🏆",
+     "Challenges",
+     "Aufgaben, Prognose & Quiz"
+    ],
+    [
+     "🤖",
+     "Bot",
+     "Dein Menü: Regeln, FAQ, Rechner"
+    ]
+   ],
+   "step": 0.6,
+   "top": 520,
+   "t": 8.0,
+   "end": 16.0
+  },
+  {
+   "type": "phone",
+   "screen": "topics",
+   "title": "Sauber sortiert.",
+   "sub": "Jedes Thema hat seinen Platz.",
+   "t": 16.45,
+   "end": 22.45
+  },
+  {
+   "type": "chapter",
+   "n": "02",
+   "title": "Beitreten",
+   "sub": "In unter einer Minute.",
+   "t": 23.35,
+   "end": 25.95
+  },
+  {
+   "type": "bullets",
+   "title": "So kommst du rein",
+   "sub": "",
+   "size": 100,
+   "items": [
+    [
+     "🔗",
+     "Link öffnen",
+     "Ein Ordner-Link – alle Kanäle auf einmal"
+    ],
+    [
+     "📜",
+     "Regeln bestätigen",
+     "Der Bot schickt sie dir kurz zu"
+    ],
+    [
+     "✅",
+     "Automatisch freigeschaltet",
+     "Kein Warten auf einen Admin"
+    ]
+   ],
+   "step": 0.6,
+   "top": 520,
+   "t": 26.4,
+   "end": 32.6
+  },
+  {
+   "type": "phone",
+   "screen": "join",
+   "title": "Ein Tipp. Fertig.",
+   "sub": "Spam-Bots bleiben draußen.",
+   "t": 33.05,
+   "end": 38.85
+  },
+  {
+   "type": "chapter",
+   "n": "03",
+   "title": "Signale lesen",
+   "sub": "Jede Zeile hat eine Bedeutung.",
+   "t": 39.75,
+   "end": 42.35
+  },
+  {
+   "type": "phone",
+   "screen": "signal",
+   "title": "So sieht ein Signal aus.",
+   "sub": "Gold · XAU/USD",
+   "t": 42.8,
+   "end": 48.4
+  },
+  {
+   "type": "bullets",
+   "title": "Das bedeutet es",
+   "sub": "",
+   "size": 100,
+   "items": [
+    [
+     "🟢",
+     "BUY / 🔴 SELL",
+     "Auf steigende oder fallende Kurse"
+    ],
+    [
+     "📍",
+     "Entry-Zone",
+     "Bereich für deinen Einstieg (±3 $)"
+    ],
+    [
+     "🛑",
+     "Stop-Loss",
+     "Hier ist der Trade vorbei – immer gesetzt"
+    ],
+    [
+     "🎯",
+     "TP1 · TP2 · TP3",
+     "Die Gewinnziele"
+    ],
+    [
+     "📏",
+     "Pips",
+     "Bei Gold: 1 $ Bewegung = 10 Pips"
+    ],
+    [
+     "⚖️",
+     "R",
+     "2R = doppelt so viel Gewinn wie Risiko"
+    ]
+   ],
+   "step": 0.6,
+   "top": 520,
+   "t": 49.3,
+   "end": 58.3
+  },
+  {
+   "type": "chapter",
+   "n": "04",
+   "title": "Updates",
+   "sub": "Direkt unter dem Signal.",
+   "t": 58.75,
+   "end": 61.35
+  },
+  {
+   "type": "phone",
+   "screen": "updates",
+   "title": "Du verpasst nichts.",
+   "sub": "Jedes Update als Antwort aufs Signal.",
+   "t": 61.8,
+   "end": 68.2
+  },
+  {
+   "type": "bullets",
+   "title": "Alle Updates",
+   "sub": "",
+   "size": 96,
+   "items": [
+    [
+     "🎯",
+     "TP erreicht",
+     "Ziel getroffen – mit Pips und R"
+    ],
+    [
+     "💰",
+     "Partials nehmen",
+     "Einen Teil des Gewinns sichern"
+    ],
+    [
+     "🛡",
+     "SL auf Break-Even",
+     "Stop auf Einstieg – risikofrei"
+    ],
+    [
+     "⚖️",
+     "BE erreicht",
+     "Ohne Verlust geschlossen"
+    ],
+    [
+     "🛑",
+     "SL erreicht",
+     "Gehört dazu – Risiko war begrenzt"
+    ],
+    [
+     "🔁",
+     "Re-Entry",
+     "Setup wieder aktiv – nochmal einsteigen"
+    ],
+    [
+     "❌",
+     "Storno",
+     "Entry nicht erreicht – nicht mehr handeln"
+    ]
+   ],
+   "step": 0.55,
+   "top": 520,
+   "t": 69.1,
+   "end": 78.35
+  },
+  {
+   "type": "chapter",
+   "n": "05",
+   "title": "Risiko-Regeln",
+   "sub": "Das Wichtigste überhaupt.",
+   "t": 78.8,
+   "end": 81.4
+  },
+  {
+   "type": "bullets",
+   "title": "Die goldenen Regeln",
+   "sub": "",
+   "size": 100,
+   "items": [
+    [
+     "1️⃣",
+     "Max. 1–2 % pro Trade",
+     "Bei 600 € sind das 6–12 €"
+    ],
+    [
+     "2️⃣",
+     "Immer mit Stop-Loss",
+     "Ohne Ausnahme"
+    ],
+    [
+     "3️⃣",
+     "Nur ab 2R",
+     "Gewinn mindestens doppelt so groß wie Risiko"
+    ],
+    [
+     "4️⃣",
+     "Bei TP1 absichern",
+     "Teilgewinn nehmen, Stop auf Entry"
+    ]
+   ],
+   "step": 0.6,
+   "top": 520,
+   "t": 81.85,
+   "end": 89.25
+  },
+  {
+   "type": "text",
+   "y": 620,
+   "lines": [
+    {
+     "text": "40 % Treffer",
+     "size": 150,
+     "gold": true
+    },
+    {
+     "text": "reichen.",
+     "size": 150
+    },
+    {
+     "text": "4 Gewinner × 2R = +8R · 6 Verlierer × 1R = −6R",
+     "size": 44,
+     "sub": true
+    },
+    {
+     "text": "Ergebnis: +2R. Risiko-Management schlägt Glück.",
+     "size": 44,
+     "sub": true
+    }
+   ],
+   "t": 89.7,
+   "end": 95.1
+  },
+  {
+   "type": "chapter",
+   "n": "06",
+   "title": "Lot-Rechner",
+   "sub": "Wie groß darf deine Position sein?",
+   "t": 95.55,
+   "end": 98.15
+  },
+  {
+   "type": "phone",
+   "screen": "calc",
+   "title": "In Sekunden.",
+   "sub": "Öffnet sich direkt in Telegram – nur für dich.",
+   "t": 98.6,
+   "end": 104.4
+  },
+  {
+   "type": "bullets",
+   "title": "So funktioniert er",
+   "sub": "",
+   "size": 100,
+   "items": [
+    [
+     "💶",
+     "Kontogröße eingeben",
+     "z. B. 600 €"
+    ],
+    [
+     "🎚",
+     "Risiko wählen",
+     "0,5 · 1 · 2 %"
+    ],
+    [
+     "📏",
+     "Stop-Abstand in $",
+     "z. B. 5 $ = 50 Pips"
+    ],
+    [
+     "✅",
+     "Lotgröße ablesen",
+     "600 € · 1 % · 5 $ → 0,01 Lot"
+    ]
+   ],
+   "step": 0.6,
+   "top": 520,
+   "t": 105.3,
+   "end": 112.5
+  },
+  {
+   "type": "chapter",
+   "n": "07",
+   "title": "Gold-Briefing",
+   "sub": "Jeden Werktag am Morgen.",
+   "t": 112.95,
+   "end": 115.55
+  },
+  {
+   "type": "bullets",
+   "title": "Im Briefing",
+   "sub": "",
+   "size": 100,
+   "items": [
+    [
+     "🥇",
+     "Gold-Preis",
+     "Mit Veränderung der letzten 24 Stunden"
+    ],
+    [
+     "🕘",
+     "Wichtige Zeiten",
+     "London 09:00 · US-Daten 14:30 · NY 15:30"
+    ],
+    [
+     "📅",
+     "Wirtschaftskalender",
+     "CPI, NFP, FED – bevor du tradest"
+    ]
+   ],
+   "step": 0.6,
+   "top": 520,
+   "t": 116.0,
+   "end": 122.4
+  },
+  {
+   "type": "chapter",
+   "n": "08",
+   "title": "Live-Alarm",
+   "sub": "Wenn Gold verrückt spielt.",
+   "t": 122.85,
+   "end": 125.45
+  },
+  {
+   "type": "phone",
+   "screen": "alert",
+   "title": "Du weißt es zuerst.",
+   "sub": "Mit möglichen Gründen.",
+   "t": 125.9,
+   "end": 131.9
+  },
+  {
+   "type": "bullets",
+   "title": "So funktioniert er",
+   "sub": "",
+   "size": 100,
+   "items": [
+    [
+     "⏱",
+     "Alle 15 Minuten",
+     "Der Bot prüft jede neue Gold-Kerze"
+    ],
+    [
+     "📊",
+     "Vergleich mit Ø",
+     "Durchschnitt der letzten 24 Stunden"
+    ],
+    [
+     "⚡",
+     "Ab 2× größer",
+     "Sofort Alarm im Thema Markt-News"
+    ],
+    [
+     "🔎",
+     "Gründe",
+     "Termine, Schlagzeilen, Sessions"
+    ]
+   ],
+   "step": 0.6,
+   "top": 520,
+   "t": 132.8,
+   "end": 140.0
+  },
+  {
+   "type": "chapter",
+   "n": "09",
+   "title": "Recaps & Statistik",
+   "sub": "Ehrlich. Auch die Verluste.",
+   "t": 140.45,
+   "end": 143.05
+  },
+  {
+   "type": "phone",
+   "screen": "recap",
+   "title": "Jeden Abend.",
+   "sub": "Tages-Recap im Signals-Kanal.",
+   "t": 143.5,
+   "end": 149.1
+  },
+  {
+   "type": "bullets",
+   "title": "Volle Transparenz",
+   "sub": "",
+   "size": 100,
+   "items": [
+    [
+     "📋",
+     "Tages-Recap",
+     "Mo–Fr gegen 22 Uhr"
+    ],
+    [
+     "📊",
+     "Wochenrückblick",
+     "Jeden Freitag mit Top-Trade"
+    ],
+    [
+     "🌐",
+     "Live-Statistik",
+     "Auf der Website – automatisch"
+    ],
+    [
+     "🔍",
+     "Nichts wird versteckt",
+     "Jedes Signal zählt"
+    ]
+   ],
+   "step": 0.6,
+   "top": 520,
+   "t": 150.0,
+   "end": 157.2
+  },
+  {
+   "type": "chapter",
+   "n": "10",
+   "title": "Challenges",
+   "sub": "Jede Woche besser.",
+   "t": 157.65,
+   "end": 160.25
+  },
+  {
+   "type": "phone",
+   "screen": "challenge",
+   "title": "Mitmachen lohnt sich.",
+   "sub": "Prognose, Quiz und Aufgaben.",
+   "t": 160.7,
+   "end": 166.7
+  },
+  {
+   "type": "bullets",
+   "title": "Die Woche",
+   "sub": "",
+   "size": 100,
+   "items": [
+    [
+     "🟢",
+     "Montag",
+     "Neue Challenge + Gold-Prognose"
+    ],
+    [
+     "🔴",
+     "Freitag",
+     "Auflösung + Gold-Quiz"
+    ],
+    [
+     "📤",
+     "Mitmachen",
+     "Ergebnis posten mit #Challenge"
+    ]
+   ],
+   "step": 0.6,
+   "top": 520,
+   "t": 167.6,
+   "end": 173.8
+  },
+  {
+   "type": "chapter",
+   "n": "11",
+   "title": "Die Community",
+   "sub": "Respekt. Wissen. Austausch.",
+   "t": 174.25,
+   "end": 176.85
+  },
+  {
+   "type": "bullets",
+   "title": "Die Regeln",
+   "sub": "",
+   "size": 100,
+   "items": [
+    [
+     "🤝",
+     "Respekt",
+     "Keine Beleidigungen, kein Flamen"
+    ],
+    [
+     "🚫",
+     "Kein Spam",
+     "Keine fremden Links oder Werbung"
+    ],
+    [
+     "🗂",
+     "Richtiges Thema",
+     "Charts zu Charts, Fragen zu Q&A"
+    ],
+    [
+     "⚠️",
+     "Admins schreiben nie zuerst",
+     "Wer dir DMs schickt, ist ein Betrüger"
+    ]
+   ],
+   "step": 0.6,
+   "top": 520,
+   "t": 177.3,
+   "end": 184.7
+  },
+  {
+   "type": "chapter",
+   "n": "12",
+   "title": "Road to …",
+   "sub": "Der Start.",
+   "t": 185.15,
+   "end": 187.75
+  },
+  {
+   "type": "text",
+   "y": 650,
+   "lines": [
+    {
+     "text": "8. April 2027.",
+     "size": 140,
+     "gold": true
+    },
+    {
+     "text": "Live mit 600 €.",
+     "size": 130
+    },
+    {
+     "text": "Jeder Trade öffentlich – Gewinne und Verluste.",
+     "size": 46,
+     "sub": true
+    }
+   ],
+   "t": 188.2,
+   "end": 192.8
+  },
+  {
+   "type": "text",
+   "y": 640,
+   "lines": [
+    {
+     "text": "Wichtig.",
+     "size": 130,
+     "gold": true
+    },
+    {
+     "text": "Alle Inhalte dienen der Bildung.",
+     "size": 50,
+     "sub": true
+    },
+    {
+     "text": "Keine Finanzberatung.",
+     "size": 50,
+     "sub": true
+    },
+    {
+     "text": "Trading birgt hohe Risiken bis zum Totalverlust.",
+     "size": 50,
+     "sub": true
+    },
+    {
+     "text": "Riskiere nur, was du verlieren kannst.",
+     "size": 50,
+     "sub": true
+    }
+   ],
+   "t": 193.25,
+   "end": 198.45
+  },
+  {
+   "type": "end",
+   "t": 199.1,
+   "end": 99,
+   "cta": "Kostenlos beitreten",
+   "small": "Telegram · Link in der Bio"
+  }
+ ]
+}

@@ -58,3 +58,12 @@ python3 make_spot.py spots/01-teaser.json out/01-teaser.mp4
 | 03–06 feature-* | Signale, Live-Alarm, Lot-Rechner, Challenges | März |
 | 07–11 countdown-* | Noch 30 / 14 / 7 / 3 / 1 Tag(e) | 9.3. · 25.3. · 1.4. · 5.4. · 7.4. |
 | 13-launch-heute | „Heute. Es geht los.“ | 8. April |
+
+## Erklärvideo „Alles erklärt“ (ca. 3½ Min.)
+
+`spots/explainer.py` erzeugt `spots/20-erklaervideo.json`: 12 Kapitel (Aufbau, Beitreten, Signale lesen, Updates, Risiko-Regeln,
+Lot-Rechner, Gold-Briefing, Live-Alarm, Recaps & Statistik, Challenges, Community-Regeln, Road to …) plus Risikohinweis und Abschluss.
+Neue Folientypen in spot.html: `chapter`, `bullets`; neue Handy-Bildschirme: `topics`, `join`, `updates`, `recap`.
+```
+python3 spots/explainer.py && python3 make_spot.py spots/20-erklaervideo.json out/erklaervideo.mp4
+```

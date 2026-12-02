@@ -1,20 +1,21 @@
 {
- "duration": 21,
+ "duration": 24,
+ "aura": true,
  "slides": [
   {
    "type": "text",
    "t": 0.15,
-   "end": 2.7,
-   "y": 720,
+   "end": 2.9,
+   "y": 740,
    "lines": [
     {
-     "text": "600 € Konto.",
-     "size": 130,
+     "text": "Mein größter Fehler",
+     "size": 110,
      "gold": false,
      "sub": false
     },
     {
-     "text": "Wie viel Lot?",
+     "text": "damals?",
      "size": 150,
      "gold": true,
      "sub": false
@@ -23,8 +24,28 @@
   },
   {
    "type": "text",
-   "t": 3.1,
-   "end": 6.4,
+   "t": 3.3,
+   "end": 5.8,
+   "y": 760,
+   "lines": [
+    {
+     "text": "Zu große",
+     "size": 150,
+     "gold": false,
+     "sub": false
+    },
+    {
+     "text": "Positionen.",
+     "size": 150,
+     "gold": true,
+     "sub": false
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "t": 6.2,
+   "end": 9.4,
    "y": 640,
    "lines": [
     {
@@ -55,44 +76,33 @@
   },
   {
    "type": "phone",
-   "t": 6.8,
-   "end": 11.8,
+   "t": 9.8,
+   "end": 14.8,
    "screen": "calc",
-   "title": "Oder in 3 Sekunden.",
+   "title": "Heute: in 3 Sekunden.",
    "sub": "Direkt in Telegram – nur für dich."
   },
   {
    "type": "text",
-   "t": 12.2,
-   "end": 15.0,
-   "y": 740,
+   "t": 15.2,
+   "end": 18.0,
+   "y": 780,
    "lines": [
     {
-     "text": "Zu große Positionen",
-     "size": 104,
-     "gold": false,
-     "sub": false
-    },
-    {
-     "text": "killen Konten.",
-     "size": 140,
+     "text": "Nie wieder.",
+     "size": 180,
      "gold": true,
      "sub": false
-    },
-    {
-     "text": "Nicht schlechte Trades.",
-     "size": 54,
-     "gold": false,
-     "sub": true
     }
    ]
   },
   {
    "type": "end",
-   "t": 15.5,
+   "t": 18.4,
    "end": 99,
-   "cta": "Kostenlos beitreten",
-   "small": "Telegram · Link in der Bio"
+   "cta": "Sei dabei",
+   "small": "Kostenlos · Telegram · Link in der Bio",
+   "tagline": "Das Comeback. Ehrlich &amp; transparent."
   }
  ]
 }

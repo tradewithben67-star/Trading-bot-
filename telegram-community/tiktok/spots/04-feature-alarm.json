@@ -1,5 +1,6 @@
 {
- "duration": 20,
+ "duration": 22,
+ "aura": true,
  "slides": [
   {
    "type": "text",
@@ -20,7 +21,7 @@
      "sub": false
     },
     {
-     "text": "Wusstest du es vorher?",
+     "text": "Diesmal verpasst du es nicht.",
      "size": 56,
      "gold": false,
      "sub": true
@@ -30,24 +31,25 @@
   {
    "type": "candles",
    "t": 3.3,
-   "end": 8.6,
+   "end": 8.8,
    "title": "Der Bot misst jede Kerze.",
    "sub": "Alle 15 Minuten · Vergleich mit den letzten 24 h"
   },
   {
    "type": "phone",
-   "t": 9.0,
-   "end": 14.0,
+   "t": 9.2,
+   "end": 14.4,
    "screen": "alert",
    "title": "Sofort-Alarm.",
    "sub": "Mit möglichen Gründen: Termine, News, Sessions."
   },
   {
    "type": "end",
-   "t": 14.5,
+   "t": 14.9,
    "end": 99,
-   "cta": "Kostenlos beitreten",
-   "small": "Telegram · Link in der Bio"
+   "cta": "Sei dabei",
+   "small": "Kostenlos · Telegram · Link in der Bio",
+   "tagline": "Das Comeback. Ehrlich &amp; transparent."
   }
  ]
 }

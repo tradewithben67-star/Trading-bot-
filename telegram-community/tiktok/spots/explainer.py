@@ -27,7 +27,7 @@ def phone(screen, title, sub, dur=6.5):
 
 # ── Intro ──
 add({'type': 'stat', 'pre': 'Bis zu', 'value': '89 %', 'label': 'der Privatanleger verlieren mit CFDs Geld.', 'src': 'Laut Pflicht-Risikohinweisen von CFD-Brokern in der EU (je nach Broker unterschiedlich)'}, 3.6)
-add({'type': 'text', 'y': 700, 'lines': [{'text': 'So machst du es', 'size': 120}, {'text': 'besser.', 'size': 160, 'gold': True},
+add({'type': 'text', 'y': 700, 'lines': [{'text': 'Das Comeback.', 'size': 130}, {'text': 'Diesmal richtig.', 'size': 130, 'gold': True},
                                           {'text': 'Was dich erwartet – Schritt für Schritt.', 'size': 50, 'sub': True}]}, 4.2)
 
 chapter('01', 'Der Aufbau', 'Ein Ordner. Alles drin.')
@@ -145,7 +145,7 @@ add({'type': 'text', 'y': 640, 'lines': [{'text': 'Wichtig.', 'size': 130, 'gold
                                           {'text': 'Keine Finanzberatung.', 'size': 50, 'sub': True},
                                           {'text': 'Trading birgt hohe Risiken bis zum Totalverlust.', 'size': 50, 'sub': True},
                                           {'text': 'Riskiere nur, was du verlieren kannst.', 'size': 50, 'sub': True}]}, 5.2)
-slides.append({'type': 'end', 't': round(t + 0.2, 2), 'end': 99, 'cta': 'Kostenlos beitreten', 'small': 'Telegram · Link in der Bio'})
-cfg = {'duration': round(t + 0.2 + 5.5, 1), 'slides': slides}
+slides.append({'type': 'end', 't': round(t + 0.2, 2), 'end': 99, 'cta': 'Sei dabei', 'small': 'Kostenlos · Telegram · Link in der Bio', 'tagline': 'Das Comeback. Ehrlich &amp; transparent.'})
+cfg = {'duration': round(t + 0.2 + 5.5, 1), 'aura': True, 'slides': slides}
 json.dump(cfg, open(os.path.join(HERE, '20-erklaervideo.json'), 'w'), ensure_ascii=False, indent=1)
 print('Länge', cfg['duration'], 's ·', len(slides), 'Folien')

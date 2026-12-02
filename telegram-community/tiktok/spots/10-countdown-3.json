@@ -1,22 +1,24 @@
 {
  "duration": 12,
+ "aura": true,
  "slides": [
   {
    "type": "count",
    "t": 0.15,
    "end": 6.6,
-   "pre": "Noch",
+   "pre": "Comeback in",
    "value": 3,
-   "label": "Tage.",
-   "sub": "bis zum Start · 8. April",
+   "label": "Tagen.",
+   "sub": "8. April · GoldTraderBen",
    "tip": "Vor <b>CPI und NFP</b> keine neuen Trades – Gold springt."
   },
   {
    "type": "end",
    "t": 7.1,
    "end": 99,
-   "cta": "Jetzt beitreten",
-   "small": "Kostenlos · Telegram · Link in der Bio"
+   "cta": "Sei dabei",
+   "small": "Kostenlos · Telegram · Link in der Bio",
+   "tagline": "Das Comeback. Ehrlich &amp; transparent."
   }
  ]
 }

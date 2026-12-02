@@ -1,15 +1,56 @@
 {
- "duration": 18,
+ "duration": 21,
+ "aura": true,
  "slides": [
   {
    "type": "text",
    "t": 0.15,
-   "end": 2.7,
-   "y": 700,
+   "end": 3.0,
+   "y": 720,
+   "lines": [
+    {
+     "text": "Damals:",
+     "size": 70,
+     "gold": false,
+     "sub": true
+    },
+    {
+     "text": "Ich hab geredet.",
+     "size": 110,
+     "gold": false,
+     "sub": false
+    },
+    {
+     "text": "Heute:",
+     "size": 70,
+     "gold": false,
+     "sub": true
+    },
+    {
+     "text": "Wir lernen zusammen.",
+     "size": 104,
+     "gold": true,
+     "sub": false
+    }
+   ]
+  },
+  {
+   "type": "phone",
+   "t": 3.4,
+   "end": 9.0,
+   "screen": "challenge",
+   "title": "Jede Woche.",
+   "sub": "Challenge, Gold-Prognose und Quiz."
+  },
+  {
+   "type": "text",
+   "t": 9.4,
+   "end": 12.3,
+   "y": 720,
    "lines": [
     {
      "text": "Wo steht Gold",
-     "size": 130,
+     "size": 120,
      "gold": false,
      "sub": false
     },
@@ -20,42 +61,8 @@
      "sub": false
     },
     {
-     "text": "Deine Meinung zählt.",
-     "size": 54,
-     "gold": false,
-     "sub": true
-    }
-   ]
-  },
-  {
-   "type": "phone",
-   "t": 3.1,
-   "end": 8.6,
-   "screen": "challenge",
-   "title": "Jede Woche.",
-   "sub": "Challenge, Prognose und Quiz."
-  },
-  {
-   "type": "text",
-   "t": 9.0,
-   "end": 11.9,
-   "y": 720,
-   "lines": [
-    {
-     "text": "Montag: Aufgabe.",
-     "size": 110,
-     "gold": false,
-     "sub": false
-    },
-    {
-     "text": "Freitag: Auflösung.",
-     "size": 110,
-     "gold": true,
-     "sub": false
-    },
-    {
-     "text": "Jede Woche ein bisschen besser.",
-     "size": 54,
+     "text": "Stimm ab. Jeden Montag.",
+     "size": 56,
      "gold": false,
      "sub": true
     }
@@ -63,10 +70,11 @@
   },
   {
    "type": "end",
-   "t": 12.4,
+   "t": 12.8,
    "end": 99,
-   "cta": "Kostenlos beitreten",
-   "small": "Telegram · Link in der Bio"
+   "cta": "Sei dabei",
+   "small": "Kostenlos · Telegram · Link in der Bio",
+   "tagline": "Das Comeback. Ehrlich &amp; transparent."
   }
  ]
 }

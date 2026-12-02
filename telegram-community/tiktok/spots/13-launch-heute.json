@@ -1,22 +1,23 @@
 {
- "duration": 15,
+ "duration": 17,
+ "aura": true,
  "slides": [
   {
    "type": "text",
    "t": 0.15,
    "end": 3.4,
-   "y": 700,
+   "y": 720,
    "lines": [
     {
-     "text": "Heute.",
-     "size": 260,
-     "gold": true,
+     "text": "Ich bin",
+     "size": 150,
+     "gold": false,
      "sub": false
     },
     {
-     "text": "Es geht los.",
-     "size": 120,
-     "gold": false,
+     "text": "zurück.",
+     "size": 220,
+     "gold": true,
      "sub": false
     }
    ]
@@ -25,6 +26,26 @@
    "type": "text",
    "t": 3.8,
    "end": 6.6,
+   "y": 760,
+   "lines": [
+    {
+     "text": "Und diesmal",
+     "size": 130,
+     "gold": false,
+     "sub": false
+    },
+    {
+     "text": "bleibe ich.",
+     "size": 150,
+     "gold": true,
+     "sub": false
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "t": 7.0,
+   "end": 9.8,
    "y": 760,
    "lines": [
     {
@@ -42,31 +63,12 @@
    ]
   },
   {
-   "type": "text",
-   "t": 7.0,
-   "end": 9.8,
-   "y": 780,
-   "lines": [
-    {
-     "text": "GoldTraderBen",
-     "size": 120,
-     "gold": false,
-     "sub": false
-    },
-    {
-     "text": "ist live.",
-     "size": 150,
-     "gold": true,
-     "sub": false
-    }
-   ]
-  },
-  {
    "type": "end",
-   "t": 10.3,
+   "t": 10.2,
    "end": 99,
    "cta": "Jetzt beitreten",
-   "small": "8. April 2027 · Telegram · Link in der Bio"
+   "small": "8. April 2027 · Telegram · Link in der Bio",
+   "tagline": "Das Comeback. Ehrlich &amp; transparent."
   }
  ]
 }

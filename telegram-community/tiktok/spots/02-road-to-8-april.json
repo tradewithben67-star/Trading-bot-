@@ -1,111 +1,163 @@
 {
- "duration": 21,
+ "duration": 24,
+ "aura": true,
  "slides": [
   {
    "type": "text",
    "t": 0.15,
-   "end": 3.1,
-   "y": 720,
-   "lines": [
-    {
-     "text": "600 €.",
-     "size": 260,
-     "gold": true,
-     "sub": false
-    },
-    {
-     "text": "Mehr habe ich nicht.",
-     "size": 96,
-     "gold": false,
-     "sub": false
-    }
-   ]
-  },
-  {
-   "type": "text",
-   "t": 3.5,
-   "end": 6.4,
-   "y": 740,
-   "lines": [
-    {
-     "text": "Am 8. April",
-     "size": 130,
-     "gold": false,
-     "sub": false
-    },
-    {
-     "text": "ist mein Geburtstag.",
-     "size": 110,
-     "gold": false,
-     "sub": false
-    },
-    {
-     "text": "Und mein erster Live-Trade.",
-     "size": 54,
-     "gold": false,
-     "sub": true
-    }
-   ]
-  },
-  {
-   "type": "text",
-   "t": 6.8,
-   "end": 9.7,
+   "end": 2.9,
    "y": 760,
    "lines": [
     {
-     "text": "Jeder Trade.",
+     "text": "Das Comeback",
      "size": 130,
      "gold": false,
      "sub": false
     },
     {
-     "text": "Öffentlich.",
-     "size": 150,
+     "text": "hat Regeln.",
+     "size": 130,
      "gold": true,
+     "sub": false
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "t": 3.3,
+   "end": 6.2,
+   "y": 720,
+   "lines": [
+    {
+     "text": "Letztes Mal:",
+     "size": 70,
+     "gold": false,
+     "sub": true
+    },
+    {
+     "text": "Versprechen.",
+     "size": 130,
+     "gold": false,
      "sub": false
     },
     {
-     "text": "Gewinne. Und Verluste.",
-     "size": 54,
+     "text": "Diesmal:",
+     "size": 70,
      "gold": false,
      "sub": true
+    },
+    {
+     "text": "Beweise.",
+     "size": 160,
+     "gold": true,
+     "sub": false
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "t": 6.6,
+   "end": 9.5,
+   "y": 720,
+   "lines": [
+    {
+     "text": "Letztes Mal:",
+     "size": 70,
+     "gold": false,
+     "sub": true
+    },
+    {
+     "text": "Signale ohne Statistik.",
+     "size": 96,
+     "gold": false,
+     "sub": false
+    },
+    {
+     "text": "Diesmal:",
+     "size": 70,
+     "gold": false,
+     "sub": true
+    },
+    {
+     "text": "Jedes Signal gezählt.",
+     "size": 110,
+     "gold": true,
+     "sub": false
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "t": 9.9,
+   "end": 12.8,
+   "y": 720,
+   "lines": [
+    {
+     "text": "Letztes Mal:",
+     "size": 70,
+     "gold": false,
+     "sub": true
+    },
+    {
+     "text": "allein.",
+     "size": 130,
+     "gold": false,
+     "sub": false
+    },
+    {
+     "text": "Diesmal:",
+     "size": 70,
+     "gold": false,
+     "sub": true
+    },
+    {
+     "text": "mit euch.",
+     "size": 160,
+     "gold": true,
+     "sub": false
     }
    ]
   },
   {
    "type": "chart",
-   "t": 10.1,
-   "end": 13.2,
+   "t": 13.2,
+   "end": 16.2,
    "title": "Road to …",
-   "sub": "Schaffe ich es?<br>Finde es heraus."
+   "sub": "600 €. Live. Öffentlich.<br>Gewinne und Verluste."
   },
   {
    "type": "text",
-   "t": 13.6,
-   "end": 16.4,
-   "y": 760,
+   "t": 16.6,
+   "end": 19.6,
+   "y": 740,
    "lines": [
     {
-     "text": "Folge der Reise.",
-     "size": 120,
+     "text": "8. April.",
+     "size": 200,
+     "gold": true,
+     "sub": false
+    },
+    {
+     "text": "Mein Geburtstag.",
+     "size": 104,
      "gold": false,
      "sub": false
     },
     {
-     "text": "Lern mit.",
-     "size": 150,
-     "gold": true,
+     "text": "Mein Comeback.",
+     "size": 104,
+     "gold": false,
      "sub": false
     }
    ]
   },
   {
    "type": "end",
-   "t": 16.9,
+   "t": 20.0,
    "end": 99,
    "cta": "Sei dabei",
-   "small": "Ab 8. April · Telegram · Link in der Bio"
+   "small": "Kostenlos · Telegram · Link in der Bio",
+   "tagline": "Das Comeback. Ehrlich &amp; transparent."
   }
  ]
 }

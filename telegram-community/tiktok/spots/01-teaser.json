@@ -1,36 +1,42 @@
 {
- "duration": 18,
+ "duration": 21,
+ "aura": true,
  "slides": [
   {
-   "type": "stat",
+   "type": "text",
    "t": 0.15,
-   "end": 3.6,
-   "pre": "Bis zu",
-   "value": "89 %",
-   "label": "der Privatanleger verlieren mit CFDs Geld.",
-   "src": "Laut Pflicht-Risikohinweisen von CFD-Brokern in der EU (je nach Broker unterschiedlich)"
+   "end": 3.0,
+   "y": 760,
+   "lines": [
+    {
+     "text": "Ich hab’s schon",
+     "size": 120,
+     "gold": false,
+     "sub": false
+    },
+    {
+     "text": "mal versucht.",
+     "size": 120,
+     "gold": false,
+     "sub": false
+    }
+   ]
   },
   {
    "type": "text",
-   "t": 4.0,
-   "end": 6.9,
-   "y": 720,
+   "t": 3.4,
+   "end": 5.9,
+   "y": 800,
    "lines": [
     {
-     "text": "Kein Plan.",
-     "size": 140,
+     "text": "Und bin",
+     "size": 130,
      "gold": false,
      "sub": false
     },
     {
-     "text": "Kein Risiko-Management.",
-     "size": 96,
-     "gold": false,
-     "sub": false
-    },
-    {
-     "text": "Kein Stop-Loss.",
-     "size": 140,
+     "text": "gescheitert.",
+     "size": 170,
      "gold": true,
      "sub": false
     }
@@ -38,25 +44,51 @@
   },
   {
    "type": "text",
-   "t": 7.3,
-   "end": 10.4,
-   "y": 740,
+   "t": 6.3,
+   "end": 9.1,
+   "y": 720,
    "lines": [
     {
-     "text": "Ich mache es",
-     "size": 130,
+     "text": "Zu schnell.",
+     "size": 120,
      "gold": false,
      "sub": false
     },
     {
-     "text": "anders.",
-     "size": 170,
-     "gold": true,
+     "text": "Zu laut.",
+     "size": 120,
+     "gold": false,
      "sub": false
     },
     {
-     "text": "Und du kannst dabei sein.",
-     "size": 54,
+     "text": "Zu wenig Plan.",
+     "size": 120,
+     "gold": true,
+     "sub": false
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "t": 9.5,
+   "end": 12.3,
+   "y": 760,
+   "lines": [
+    {
+     "text": "Viele waren nicht",
+     "size": 110,
+     "gold": false,
+     "sub": false
+    },
+    {
+     "text": "überzeugt.",
+     "size": 110,
+     "gold": false,
+     "sub": false
+    },
+    {
+     "text": "Sie hatten recht.",
+     "size": 58,
      "gold": false,
      "sub": true
     }
@@ -64,19 +96,39 @@
   },
   {
    "type": "text",
-   "t": 10.8,
-   "end": 13.6,
-   "y": 700,
+   "t": 12.7,
+   "end": 15.6,
+   "y": 740,
    "lines": [
     {
-     "text": "8. April.",
-     "size": 230,
+     "text": "Diesmal",
+     "size": 200,
      "gold": true,
      "sub": false
     },
     {
-     "text": "Merk dir das Datum.",
-     "size": 56,
+     "text": "ist alles anders.",
+     "size": 110,
+     "gold": false,
+     "sub": false
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "t": 16.0,
+   "end": 17.6,
+   "y": 760,
+   "lines": [
+    {
+     "text": "8. April.",
+     "size": 220,
+     "gold": true,
+     "sub": false
+    },
+    {
+     "text": "Das Comeback.",
+     "size": 64,
      "gold": false,
      "sub": true
     }
@@ -84,10 +136,11 @@
   },
   {
    "type": "end",
-   "t": 14.1,
+   "t": 17.9,
    "end": 99,
-   "cta": "Jetzt schon beitreten",
-   "small": "Kostenlos · Telegram · Link in der Bio"
+   "cta": "Sei dabei",
+   "small": "Kostenlos · Telegram · Link in der Bio",
+   "tagline": "Das Comeback. Ehrlich &amp; transparent."
   }
  ]
 }

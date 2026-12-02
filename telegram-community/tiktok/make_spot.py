@@ -60,6 +60,17 @@ def impact(dur=2.6):
     return sub * 0.9 + hit * 0.45
 
 
+def braam(dur=3.0, root=55.0):
+    """Tiefer, kinoartiger Blechbläser-Hit („BRAAAM“) – Obertöne + weicher Tiefpass."""
+    n = int(SR * dur); t = np.arange(n) / SR; s = np.zeros(n)
+    for f in (root, root * 1.5, root * 2, root * 3):
+        for h in range(1, 9):
+            s += np.sin(2 * np.pi * f * h * t * (1 + 0.002 * np.sin(2 * np.pi * 5 * t))) / h ** 1.1
+    k = 24; s = np.convolve(s, np.ones(k) / k, mode='same')
+    e = np.clip(t / 0.06, 0, 1) * np.exp(-t * 1.1)
+    return s * e / (np.abs(s * e).max() + 1e-9)
+
+
 def pad(dur):
     n = int(SR * dur); t = np.arange(n) / SR; s = np.zeros(n)
     for k, f in enumerate([73.42, 110.0, 146.83, 185.0, 277.18, 329.63]):
@@ -83,7 +94,22 @@ def build_audio(cfg, out_path):
     place(bed * vol, 0)
 
     # Dezenter Beat (100 BPM): startet nach dem Hook, baut sich auf, endet auf dem Logo-Impact
-    if cfg.get('beat', True) and len(cfg['slides']) > 1:
+    if cfg.get('aura'):
+        # dunkler Unterton + Herzschlag (lub-dub) statt Club-Beat
+        dr_t = np.arange(int(SR * dur)) / SR
+        drone = (np.sin(2 * np.pi * 41.2 * dr_t) + 0.5 * np.sin(2 * np.pi * 61.7 * dr_t)) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.11 * dr_t))
+        place(drone * np.clip(dr_t / 2.0, 0, 1) * np.clip((end_t - dr_t) / 1.0, 0, 1) * 0.07, 0)
+        kick_t = np.arange(int(SR * 0.4)) / SR
+        kick = np.sin(2 * np.pi * np.cumsum(40 + 80 * np.exp(-kick_t * 22)) / SR) * np.exp(-kick_t * 7)
+        bt = 0.85; b0 = cfg['slides'][0]['t'] + 0.4
+        for j in range(int(max(0, end_t - b0) / bt)):
+            tb = b0 + j * bt; ramp = min(1.0, 0.4 + j / 14)
+            place(kick, tb, 0.34 * ramp); place(kick, tb + 0.2, 0.2 * ramp)
+        for k2, s2 in enumerate(cfg['slides']):
+            big = s2['type'] in ('stat', 'count') or (s2['type'] == 'text' and any(l.get('gold') and l.get('size', 120) >= 150 for l in s2['lines']))
+            if big:
+                place(braam(3.0), s2['t'] + 0.05, 0.34)
+    elif cfg.get('beat', True) and len(cfg['slides']) > 1:
         bt = 0.6; b0 = cfg['slides'][0]['end'] - 0.3; n_beats = int(max(0, end_t - b0) / bt)
         kick_t = np.arange(int(SR * 0.35)) / SR
         kick = np.sin(2 * np.pi * np.cumsum(45 + 110 * np.exp(-kick_t * 28)) / SR) * np.exp(-kick_t * 9)
@@ -172,6 +198,7 @@ def build_audio(cfg, out_path):
         elif s['type'] == 'end':
             if t > 2.2: place(riser(2.0), t - 2.0, 0.26)
             place(impact(2.6), t, 0.6)
+            if cfg.get('aura'): place(braam(3.6, 49.0), t + 0.02, 0.4)
             place(bell([(587.33, 0.5), (880, 0.4), (1174.7, 0.3), (1760, 0.15)], 3.0, 1.2), t + 0.02, 0.2)
             place(whoosh(0.6, 300, 3200), t + 0.5, 0.2, -0.2); place(whoosh(0.6, 300, 3200), t + 1.0, 0.16, 0.2)
             place(pop(1000, 0.12), t + 1.75, 0.26); place(click(), t + 2.25, 0.1)

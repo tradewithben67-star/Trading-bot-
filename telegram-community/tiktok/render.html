@@ -25,6 +25,7 @@
   #card .line { font: 700 42px 'JetBrains Mono', monospace; color: #cfe7d6; }
   #card .result { font: 900 96px Poppins; color: #3ddc84; text-shadow: 0 0 50px #3ddc8455; margin-top: 10px; }
   #card .pill { font: 900 150px/1 Poppins; color: #1a1300; background: linear-gradient(180deg, #ffd765, #e8a91f); border-radius: 999px; padding: 30px 80px; box-shadow: 0 20px 60px #e8b84a66; }
+  [hidden] { display: none !important; }
   #handle { position: absolute; left: 60px; top: 70px; font: 800 34px Poppins; color: #ffffffb0; letter-spacing: .5px; }
 </style></head>
 <body><div id="stage">
@@ -57,7 +58,7 @@ function drawBg(t) {
 
 // ── Figur 1: Max (Einsteiger) ──
 function maxSVG(emo, open, blink, t) {
-  const brow = { cry: [16, -16], worried: [14, -14], skeptic: [-6, 12], excited: [-10, 10], calm: [0, 0] }[emo] || [0, 0];
+  const brow = { cry: [-18, 18], worried: [-12, 12], skeptic: [8, -14], excited: [-8, 8], calm: [0, 0] }[emo] || [0, 0];
   const eyeH = blink ? 4 : emo === 'excited' ? 50 : 44;
   let mouth;
   if (open) {

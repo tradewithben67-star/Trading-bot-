@@ -273,6 +273,7 @@ function config(env) {
     // Gesamtbreite der automatischen Entry-Zone bei Gold in Pips (60 = 6 $, also ±3 $). 0 = aus.
     zonePips: env.ENTRY_ZONE_PIPS !== undefined && env.ENTRY_ZONE_PIPS !== '' ? Number(env.ENTRY_ZONE_PIPS) : 60,
     kv: env.KV || null,
+    website: (env.WEBSITE_URL || 'https://www.goldtraderben.workers.dev').replace(/\/$/, ''),
     challengeId: id(env.CHALLENGE_CHAT_ID),
     challengeTopic: topic(env.TOPIC_CHALLENGE),
     // Volatilitäts-Alarm: ab wie viel-fach der Durchschnittskerze gewarnt wird, Pause zwischen zwei Alarmen
@@ -376,6 +377,11 @@ async function onPrivate(c, msg) {
       return sendHome(c, msg.chat.id);
     case 'stats':
       return send(c, msg.chat.id, await statsText(c), { reply_markup: backKb() });
+    case 'rechner':
+    case 'lot':
+      return send(c, msg.chat.id, '🧮 <b>Lot-Rechner für Gold</b>\n\nKontogröße, Risiko und Stop-Abstand eingeben – der Rechner zeigt dir sofort deine Lotgröße.', {
+        reply_markup: { inline_keyboard: [[{ text: '🧮 Rechner öffnen', web_app: { url: c.website + '/rechner' } }]] },
+      });
     case 'id':
       return send(c, msg.chat.id, `🪪 Deine User-ID: <code>${msg.from.id}</code>\n\nTipp: Leite mir einen Beitrag aus einem Kanal weiter, dann zeige ich dir die Kanal-ID.`);
     case 'hilfe':
@@ -434,6 +440,7 @@ async function homeKb(c) {
   const last = [{ text: '❓ FAQ', callback_data: 'm:faq' }];
   if (c.kv) last.unshift({ text: '📊 Performance', callback_data: 'm:stats' });
   rows.push(last);
+  if (c.website) rows.push([{ text: '🧮 Lot-Rechner', web_app: { url: c.website + '/rechner' } }, { text: '🌐 Website', url: c.website }]);
   return { inline_keyboard: rows };
 }
 
@@ -1525,6 +1532,7 @@ async function runSetup(c, origin) {
     { command: 'start', description: '🏠 Hauptmenü & alle Links' },
     { command: 'regeln', description: '📜 Community-Regeln' },
     { command: 'stats', description: '📊 Signal-Performance' },
+    { command: 'rechner', description: '🧮 Lot-Rechner für Gold' },
     { command: 'faq', description: '❓ Häufige Fragen' },
     { command: 'disclaimer', description: '⚠️ Risikohinweis' },
   ];
@@ -1549,6 +1557,7 @@ async function runSetup(c, origin) {
     { command: 'challenge', description: '🏆 Wochen-Challenge jetzt senden' },
     { command: 'quiz', description: '🧠 Prognose-Auflösung + Quiz jetzt senden' },
     { command: 'vola', description: '⚡ Gold-Volatilität jetzt prüfen' },
+    { command: 'rechner', description: '🧮 Lot-Rechner' },
     { command: 'id', description: '🪪 IDs anzeigen' },
     { command: 'admin', description: '🛠 Admin-Hilfe' },
     { command: 'start', description: '🏠 Hauptmenü' },

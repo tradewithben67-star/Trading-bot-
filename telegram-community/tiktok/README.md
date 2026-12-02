@@ -27,3 +27,12 @@ Stimmen (piper, deutsch): `de_DE-thorsten_emotional-medium` (Max) und `de_DE-kar
 ASR_PY=/pfad/zu/python-mit-faster-whisper python3 make.py scripts/01-600-euro.json out/01.mp4 --audio elevenlabs.mp3
 ```
 Der Mund der Figuren bewegt sich nur, während ein Wort gesprochen wird.
+
+## Werbevideo (Keynote-Stil)
+
+`promo.html` – 30 Sekunden, ohne Ton: „Gold. Neu gedacht.“ → Handy zeigt Signale, Briefing, Alarm, Rechner → „Transparent.“ → Logo + „Kostenlos beitreten“.
+```
+echo '{"duration": 30}' > tl.json
+node frames.js promo.html tl.json frames 30
+ffmpeg -framerate 30 -i frames/%05d.jpg -c:v libx264 -crf 17 -pix_fmt yuv420p promo.mp4
+```

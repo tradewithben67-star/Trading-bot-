@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<style>
+  /* Werbevideo im ruhigen, hochwertigen Keynote-Stil: Schwarz, große Typo, weiche Bewegungen, Gold als Akzent */
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #000; color: #f5f5f7;
+    font-family: "Inter Display", "Inter", sans-serif; -webkit-font-smoothing: antialiased; }
+  .abs { position: absolute; left: 0; right: 0; text-align: center; will-change: transform, opacity, filter; }
+  .h { font-weight: 800; letter-spacing: -0.045em; line-height: 0.98; }
+  .gold { background: linear-gradient(180deg, #fff1c2 0%, #f2c14e 45%, #b8811c 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { font-family: Inter, sans-serif; font-weight: 500; color: #a1a1a6; letter-spacing: -0.01em; }
+  #glow { position: absolute; left: 50%; top: 50%; width: 1400px; height: 1400px; margin: -700px 0 0 -700px; border-radius: 50%;
+    background: radial-gradient(circle, #f2c14e33 0%, #f2c14e10 35%, transparent 65%); }
+  /* Handy */
+  #phone { position: absolute; left: 160px; top: 620px; width: 760px; height: 1540px; border-radius: 120px; background: #1c1c1e;
+    box-shadow: 0 0 0 3px #3a3a3c, 0 0 0 14px #0b0b0c, 0 60px 160px #000, 0 0 120px #f2c14e22; transform-origin: 50% 0; }
+  #screen { position: absolute; inset: 22px; border-radius: 100px; background: #0e1014; overflow: hidden; }
+  #island { position: absolute; left: 50%; top: 22px; width: 200px; height: 56px; margin-left: -100px; border-radius: 30px; background: #000; z-index: 5; }
+  .scr { position: absolute; inset: 0; padding: 120px 40px 0; box-sizing: border-box; font-family: Inter, sans-serif; }
+  .bar { display: flex; align-items: center; gap: 22px; padding-bottom: 26px; border-bottom: 1px solid #23262d; margin-bottom: 30px; }
+  .bar img { width: 84px; height: 84px; border-radius: 50%; }
+  .bar b { font-size: 34px; display: block; } .bar small { font-size: 26px; color: #8e8e93; }
+  .msg { background: #1b1f27; border-radius: 34px 34px 34px 10px; padding: 32px 34px; font-size: 33px; line-height: 1.5; color: #e9eaee; }
+  .msg .t { font-weight: 800; font-size: 38px; }
+  .msg code { font-family: "JetBrains Mono", ui-monospace, monospace; color: #fff; }
+  .msg i { color: #9aa3b2; font-style: normal; }
+  .g { color: #e8b84a; } .grn { color: #3ddc84; } .red { color: #ff6b5e; }
+  .kbd { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .kbd span { background: #232833; border-radius: 16px; text-align: center; padding: 16px 0; font-size: 27px; font-weight: 600; color: #cfd5df; }
+  /* Rechner */
+  .calc .f { margin-bottom: 26px; } .calc .f small { display: block; color: #8e8e93; font-size: 26px; font-weight: 600; margin-bottom: 10px; }
+  .calc .in { background: #1b1f27; border: 2px solid #2a2f3a; border-radius: 22px; padding: 22px 28px; font: 700 42px "JetBrains Mono", monospace; display: flex; justify-content: space-between; }
+  .calc .in span { color: #8e8e93; font-weight: 500; font-size: 30px; align-self: center; }
+  .calc .res { margin-top: 34px; border-radius: 30px; padding: 40px; text-align: center; background: linear-gradient(180deg, #1a150a, #0f0c06); border: 2px solid #3a2f14; }
+  .calc .res small { color: #a1a1a6; font-size: 28px; } .calc .res b { display: block; font: 900 104px Inter; color: #e8b84a; letter-spacing: -0.03em; margin-top: 8px; }
+</style></head>
+<body><div id="stage">
+  <div id="glow"></div>
+
+  <div class="abs h" id="a1" style="top:700px;font-size:300px"><span class="gold">Gold.</span></div>
+  <div class="abs h" id="a2" style="top:1040px;font-size:120px">Neu gedacht.</div>
+
+  <div class="abs h" id="b1" style="top:690px;font-size:118px">Eine Community.</div>
+  <div class="abs h" id="b2" style="top:840px;font-size:118px"><span class="gold">Alles</span> an einem Ort.</div>
+  <div class="abs sub" id="b3" style="top:1040px;font-size:46px">Signale · Briefing · Alarme · Rechner</div>
+
+  <div class="abs" id="cap" style="top:170px">
+    <div class="h" id="capT" style="font-size:104px"></div>
+    <div class="sub" id="capS" style="font-size:44px;margin-top:22px"></div>
+  </div>
+
+  <div id="phone"><div id="island"></div><div id="screen">
+    <div class="scr" id="s1">
+      <div class="bar"><img src="../assets/goldtraderben/GoldTraderBen-Profilbild.jpg"><div><b>GoldTraderBen | Signals</b><small>Kanal</small></div></div>
+      <div class="msg">
+        <div class="t">🟢 BUY · XAU/USD</div>
+        <i>━━━━━━━━━━━━━━</i><br>
+        📍 Entry-Zone <code>4147 – 4153</code><br>
+        🛑 Stop <code>4140</code> <i>(−100 Pips · −1R)</i><br>
+        🎯 TP1 <code>4165</code> <i class="grn">(+150 Pips · 1,5R)</i><br>
+        🎯 TP2 <code>4180</code> <i class="grn">(+300 Pips · 3,0R)</i><br>
+        <i>━━━━━━━━━━━━━━</i><br>
+        <span class="g">#GOLD #XAUUSD #BUY</span>
+      </div>
+      <div class="msg" id="tp" style="margin-top:22px"><span class="t">🎯 TP1 erreicht!</span><br><b class="grn">+150 Pips · +1,5R</b> 🔥<br>🛡 Stop auf Entry ziehen.</div>
+    </div>
+    <div class="scr" id="s2">
+      <div class="bar"><img src="../assets/goldtraderben/GoldTraderBen-Profilbild.jpg"><div><b>Markt-News</b><small>GoldTraderBen | Community</small></div></div>
+      <div class="msg">
+        <div class="t">☀️ Guten Morgen, Gold-Trader!</div>
+        <i>Dienstag, 8. April</i><br><br>
+        <b>Gold-Check</b><br>
+        🟢 XAU/USD <code>$4.152,40</code> <span class="grn">+0,62 %</span><br><br>
+        <b>Wichtige Zeiten</b><br>
+        🇬🇧 London-Open 09:00<br>
+        🇺🇸 US-Daten 14:30 · NY 15:30<br><br>
+        📅 CPI heute? Kalender checken.
+      </div>
+      <div class="kbd"><span>📅 Kalender</span><span>📈 Signals</span></div>
+    </div>
+    <div class="scr" id="s3">
+      <div class="bar"><img src="../assets/goldtraderben/GoldTraderBen-Profilbild.jpg"><div><b>Markt-News</b><small>GoldTraderBen | Community</small></div></div>
+      <div class="msg">
+        <div class="t">⚡ Starke Bewegung bei Gold!</div>
+        🕒 15-Min-Kerze 14:30–14:45<br>
+        🟢 <b>+$18,40</b> · 184 Pips<br>
+        📏 <b class="g" id="fx" style="font-size:54px">2,4×</b> größer als normal<br><br>
+        <b>Mögliche Gründe</b><br>
+        📅 US-Termin 14:30: <b>CPI</b><br>
+        📰 „Gold jumps after US data“
+      </div>
+    </div>
+    <div class="scr calc" id="s4">
+      <div class="bar"><img src="../assets/goldtraderben/GoldTraderBen-Profilbild.jpg"><div><b>Lot-Rechner</b><small>Mini-App</small></div></div>
+      <div class="f"><small>Kontogröße</small><div class="in"><b id="k1">600</b><span>€</span></div></div>
+      <div class="f"><small>Risiko pro Trade</small><div class="in"><b>1</b><span>%</span></div></div>
+      <div class="f"><small>Stop-Loss</small><div class="in"><b>5</b><span>$ · 50 Pips</span></div></div>
+      <div class="res"><small>Deine Lotgröße</small><b id="lot">0,01 Lot</b></div>
+    </div>
+  </div></div>
+
+  <div class="abs h" id="d1" style="top:560px;font-size:136px">Transparent.</div>
+  <svg id="chart" class="abs" style="top:780px;left:90px;width:900px;height:420px" viewBox="0 0 900 420">
+    <defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#b8811c"/><stop offset="1" stop-color="#ffe08a"/></linearGradient></defs>
+    <path id="cp" d="M20 330 L90 300 L150 335 L220 260 L290 285 L350 210 L420 240 L490 170 L560 200 L630 130 L700 150 L780 70 L880 40" fill="none" stroke="url(#lg)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle id="cd" cx="880" cy="40" r="18" fill="#ffe08a"/>
+  </svg>
+  <div class="abs sub" id="d2" style="top:1260px;font-size:52px;color:#d1d1d6">Jedes Signal zählt.<br>Auch die Verluste.</div>
+
+  <div class="abs" id="e0" style="top:430px"><img id="logo" src="../assets/goldtraderben/GoldTraderBen-Profilbild.jpg" style="width:440px;height:440px;border-radius:50%;box-shadow:0 0 0 2px #2c2c2e,0 0 140px #f2c14e40"></div>
+  <div class="abs h" id="e1" style="top:960px;font-size:118px">GoldTraderBen</div>
+  <div class="abs sub" id="e2" style="top:1110px;font-size:48px">Gold-Trading. Ehrlich &amp; transparent.</div>
+  <div class="abs" id="e3" style="top:1270px"><span style="display:inline-block;padding:34px 74px;border-radius:999px;background:linear-gradient(180deg,#ffd765,#e0a21c);color:#1a1200;font:800 54px Inter;letter-spacing:-0.01em;box-shadow:0 20px 80px #e8b84a55">Kostenlos beitreten</span></div>
+  <div class="abs sub" id="e4" style="top:1440px;font-size:40px">Telegram · Link in der Bio</div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (x) => Math.min(1, Math.max(0, x));
+const eo = (x) => 1 - Math.pow(1 - clamp(x), 4);                  // sanft auslaufen
+const eio = (x) => { x = clamp(x); return x < 0.5 ? 8 * x ** 4 : 1 - Math.pow(-2 * x + 2, 4) / 2; };
+// Text einblenden: von unten, unscharf → scharf; ausblenden: leicht nach oben, unscharf
+function reveal(el, t, tin, tout, dy = 60) {
+  const a = eo((t - tin) / 0.9), b = eio((t - tout) / 0.6);
+  const vis = t < tout ? a : 1 - b;
+  el.style.opacity = vis;
+  el.style.filter = `blur(${(1 - vis) * 24}px)`;
+  el.style.transform = `translateY(${t < tout ? (1 - a) * dy : -b * dy * 0.6}px) scale(${t < tout ? 0.96 + 0.04 * a : 1 - 0.02 * b})`;
+}
+const CAPS = [
+  [5.0, 'Signale.', 'Entry-Zone, Stop und Ziele – mit Pips und R.'],
+  [9.4, 'Jeden Morgen.', 'Das Gold-Briefing vor dem ersten Trade.'],
+  [13.2, 'Live-Alarme.', 'Wenn Gold sich ungewöhnlich stark bewegt.'],
+  [17.0, 'Dein Rechner.', 'Lotgröße in Sekunden. Nur für dich.'],
+];
+window.renderAt = function (t) {
+  // Szene 1: „Gold. Neu gedacht.“
+  reveal($('a1'), t, 0.2, 2.6); reveal($('a2'), t, 0.9, 2.7);
+  // Szene 2
+  reveal($('b1'), t, 3.0, 4.6); reveal($('b2'), t, 3.35, 4.7); reveal($('b3'), t, 3.8, 4.75, 30);
+  // Szene 3–6: Handy mit Funktionen
+  const ph = $('phone');
+  const pin = eo((t - 4.9) / 1.2), pout = eio((t - 20.6) / 0.8);
+  ph.style.opacity = t < 20.6 ? pin : 1 - pout;
+  ph.style.transform = `translateY(${(1 - pin) * 700 + pout * 300}px) perspective(2400px) rotateX(${(1 - pin) * 22}deg) scale(${0.92 + 0.08 * pin})`;
+  const screens = ['s1', 's2', 's3', 's4'];
+  screens.forEach((id, i) => {
+    const start = CAPS[i][0] - 0.2, end = i < 3 ? CAPS[i + 1][0] - 0.2 : 99;
+    const vin = i === 0 ? 1 : eo((t - start) / 0.6), vout = eio((t - end) / 0.5);
+    const v = t < start ? 0 : t < end ? vin : 1 - vout;
+    const el = $(id); el.style.opacity = v; el.style.transform = `translateX(${t < end ? (1 - vin) * 120 : -vout * 120}px)`;
+  });
+  $('tp').style.opacity = eo((t - 7.4) / 0.5); $('tp').style.transform = `translateY(${(1 - eo((t - 7.4) / 0.5)) * 40}px)`;
+  $('fx').textContent = (1 + 1.4 * eo((t - 13.6) / 1.6)).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '×';
+  // Überschrift über dem Handy wechselt mit der Funktion
+  let ci = -1; CAPS.forEach((c, i) => { if (t >= c[0]) ci = i; });
+  const cap = $('cap');
+  if (ci >= 0 && t < 20.6) {
+    $('capT').textContent = CAPS[ci][1]; $('capS').textContent = CAPS[ci][2];
+    const next = ci < 3 ? CAPS[ci + 1][0] : 20.6;
+    reveal(cap, t, CAPS[ci][0], next - 0.45, 40);
+  } else cap.style.opacity = 0;
+  // Szene 7: Transparenz – Linie zeichnet sich
+  reveal($('d1'), t, 21.0, 24.4); reveal($('d2'), t, 22.4, 24.5, 30);
+  const cp = $('cp'), len = cp.getTotalLength(), dr = eio((t - 21.4) / 2.0);
+  cp.style.strokeDasharray = len; cp.style.strokeDashoffset = len * (1 - dr);
+  const chart = $('chart'); chart.style.opacity = t < 24.4 ? clamp((t - 21.2) / 0.4) : 1 - eio((t - 24.4) / 0.6);
+  $('cd').style.opacity = dr > 0.98 ? 1 : 0;
+  // Szene 8: Logo + Aufruf
+  const lin = eo((t - 25.0) / 1.4);
+  const e0 = $('e0'); e0.style.opacity = lin; e0.style.transform = `scale(${0.82 + 0.18 * lin})`; e0.style.filter = `blur(${(1 - lin) * 20}px)`;
+  reveal($('e1'), t, 25.6, 99); reveal($('e2'), t, 26.1, 99, 30); reveal($('e3'), t, 26.7, 99, 40); reveal($('e4'), t, 27.2, 99, 20);
+  // Goldener Schimmer im Hintergrund atmet langsam
+  const glow = $('glow');
+  glow.style.opacity = 0.6 + 0.4 * Math.sin(t * 0.8);
+  glow.style.transform = `translateY(${t < 5 ? -150 : t < 21 ? 260 : t < 25 ? -120 : -280}px) scale(${1 + 0.05 * Math.sin(t * 0.5)})`;
+};
+window.READY = Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => {}))]).then(() => true);
+</script>
+</body></html>

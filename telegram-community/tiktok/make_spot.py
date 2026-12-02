@@ -196,7 +196,7 @@ def main(cfg_path, out_path):
     audio = os.path.join(work, 'sfx.wav'); build_audio(cfg, audio)
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', '30', '-i', os.path.join(frames, '%05d.jpg'), '-i', audio,
-                    '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-af', 'loudnorm=I=-14:TP=-1.0:LRA=11',
+                    '-c:v', 'libx264', '-preset', 'slow', '-crf', '21', '-maxrate', '8M', '-bufsize', '16M', '-pix_fmt', 'yuv420p', '-af', 'loudnorm=I=-14:TP=-1.0:LRA=11',
                     '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out_path], check=True)
     shutil.rmtree(work)
     print('fertig:', out_path)

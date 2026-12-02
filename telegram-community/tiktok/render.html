@@ -6,19 +6,17 @@
   #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: Poppins, sans-serif; }
   canvas#bg { position: absolute; inset: 0; }
   .layer { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 540px 900px; }
-  #char { position: absolute; left: 90px; top: 260px; width: 900px; height: 1050px; }
-  #char.small { left: 300px; top: 1320px; width: 480px; height: 560px; }
-  #caption { position: absolute; left: 60px; right: 60px; top: 1360px; text-align: center; font: 800 76px/1.12 Poppins; color: #fff;
+  #scene { position: absolute; inset: 0; }
+  #caption { position: absolute; left: 60px; right: 60px; top: 1500px; text-align: center; font: 800 76px/1.12 Poppins; color: #fff;
     paint-order: stroke fill; -webkit-text-stroke: 14px #000; text-shadow: 0 8px 24px #000c; letter-spacing: -0.5px; }
-  #caption.mid { top: 1080px; }
   #caption .w { opacity: 0; } #caption .w.on { opacity: 1; }
   #caption .hl { color: #f5c542; }
   #hook { position: absolute; left: 0; right: 0; top: 150px; text-align: center; }
   #hook .v { font: 900 190px/1 Poppins; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 16px #000; text-shadow: 0 10px 40px #000; }
   #hook .s { font: 800 54px/1.2 Poppins; color: #f5c542; paint-order: stroke fill; -webkit-text-stroke: 10px #000; margin-top: 10px; }
-  #card { position: absolute; left: 110px; width: 860px; top: 200px; height: 760px; border-radius: 48px; background: linear-gradient(180deg, #0f1a14, #08100b);
+  #card { position: absolute; left: 110px; width: 860px; top: 190px; height: 760px; border-radius: 48px; background: linear-gradient(180deg, #0f1a14, #08100b);
     border: 3px solid #1f3a2a; box-shadow: 0 30px 80px #000c, inset 0 0 120px #2bd96b14; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; text-align: center; padding: 50px; box-sizing: border-box; color: #fff; }
-  #card .label { font: 800 40px Poppins; color: #f5c542; text-transform: none; }
+  #card .label { font: 800 40px Poppins; color: #f5c542; }
   #card .value { font: 900 230px/1 Poppins; color: #3ddc84; text-shadow: 0 0 60px #3ddc8466; }
   #card .sub { font: 600 44px Poppins; color: #d8e6dc; }
   #card .title { font: 800 64px/1.15 Poppins; }
@@ -31,7 +29,7 @@
 <body><div id="stage">
   <canvas id="bg" width="1080" height="1920"></canvas>
   <div class="layer" id="cam">
-    <div id="char"></div>
+    <svg id="scene" viewBox="0 0 1080 1920" width="1080" height="1920"></svg>
     <div id="card" hidden></div>
   </div>
   <div id="hook" hidden><div class="v"></div><div class="s"></div></div>
@@ -56,72 +54,121 @@ function drawBg(t) {
   }
 }
 
-// ── Figur 1: Max (Einsteiger) ──
-function maxSVG(emo, open, blink, t) {
-  const brow = { cry: [-18, 18], worried: [-12, 12], skeptic: [8, -14], excited: [-8, 8], calm: [0, 0] }[emo] || [0, 0];
-  const eyeH = blink ? 4 : emo === 'excited' ? 50 : 44;
+const P = (pts, fill) => `<polygon points="${pts}" fill="${fill}"/>`;
+
+// ── Max: Low-Poly-Kopf mit Hals und Shirt bis zum unteren Bildrand (Koordinaten = Vollbild) ──
+function maxFigure(emo, open, blink, t) {
+  const brow = { cry: [-14, 14], worried: [-10, 10], skeptic: [8, -12], excited: [-6, 6], calm: [0, 0] }[emo] || [0, 0];
+  const browY = emo === 'excited' ? 590 : 620;
+  const eyeRy = blink ? 10 : emo === 'excited' ? 108 : 98;
   let mouth;
   if (open) {
-    mouth = emo === 'excited' ? '<path d="M240 520 Q300 600 360 520 Z" fill="#5a1418"/><path d="M262 545 Q300 575 338 545" fill="#e2626c"/>'
-      : emo === 'cry' || emo === 'worried' ? '<ellipse cx="300" cy="535" rx="44" ry="30" fill="#5a1418"/><ellipse cx="300" cy="550" rx="26" ry="10" fill="#e2626c"/>'
-      : '<ellipse cx="300" cy="530" rx="36" ry="22" fill="#5a1418"/>';
+    mouth = emo === 'excited'
+      ? '<path d="M455 1095 Q540 1215 625 1095 Z" fill="#3a1410"/><path d="M490 1150 Q540 1185 590 1150 Q540 1130 490 1150" fill="#c9555e"/>'
+      : emo === 'cry' || emo === 'worried'
+        ? '<ellipse cx="540" cy="1130" rx="66" ry="46" fill="#3a1410"/><path d="M490 1095 Q540 1080 590 1095 L585 1105 Q540 1092 495 1105 Z" fill="#e9e9ee"/><ellipse cx="540" cy="1158" rx="38" ry="14" fill="#c9555e"/>'
+        : '<ellipse cx="540" cy="1120" rx="58" ry="38" fill="#3a1410"/><ellipse cx="540" cy="1142" rx="32" ry="11" fill="#c9555e"/>';
   } else {
-    mouth = emo === 'excited' ? '<path d="M245 515 Q300 565 355 515" stroke="#5a1418" stroke-width="12" fill="none" stroke-linecap="round"/>'
-      : emo === 'cry' || emo === 'worried' ? '<path d="M255 545 Q300 510 345 545" stroke="#5a1418" stroke-width="12" fill="none" stroke-linecap="round"/>'
-      : emo === 'skeptic' ? '<path d="M262 530 L340 520" stroke="#5a1418" stroke-width="12" fill="none" stroke-linecap="round"/>'
-      : '<path d="M262 530 Q300 545 338 530" stroke="#5a1418" stroke-width="12" fill="none" stroke-linecap="round"/>';
+    const st = 'stroke="#3a1410" stroke-width="18" fill="none" stroke-linecap="round"';
+    mouth = emo === 'excited' ? `<path d="M460 1095 Q540 1170 620 1095" ${st}/>`
+      : emo === 'cry' || emo === 'worried' ? `<path d="M470 1140 Q540 1090 610 1140" ${st}/>`
+      : emo === 'skeptic' ? `<path d="M470 1125 L612 1105" ${st}/>`
+      : `<path d="M470 1110 Q540 1150 610 1110" ${st}/>`;
   }
-  const tears = emo === 'cry' ? [0, 1].map((i) => { const y = 380 + ((t * 160 + i * 90) % 220); return `<path d="M${i ? 395 : 190} ${y} q14 26 0 40 q-14 -14 0 -40 Z" fill="#7cc7ff" opacity="0.9"/>`; }).join('') : '';
-  const blush = emo === 'excited' ? '<ellipse cx="200" cy="450" rx="38" ry="20" fill="#ff7a7a" opacity=".35"/><ellipse cx="400" cy="450" rx="38" ry="20" fill="#ff7a7a" opacity=".35"/>' : '';
-  return `<svg viewBox="0 0 600 700" width="100%" height="100%">
-  <defs><linearGradient id="skin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6cfa6"/><stop offset="1" stop-color="#d4945f"/></linearGradient>
-  <linearGradient id="hood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2f45"/><stop offset="1" stop-color="#12151f"/></linearGradient></defs>
-  <path d="M60 700 Q70 600 170 585 L430 585 Q530 600 540 700 Z" fill="url(#hood)"/>
-  <path d="M250 590 L245 650 M350 590 L355 650" stroke="#f5c542" stroke-width="8" stroke-linecap="round"/>
-  <rect x="250" y="520" width="100" height="80" rx="20" fill="#c98a58"/>
-  <ellipse cx="128" cy="380" rx="34" ry="50" fill="#e0a774"/><ellipse cx="472" cy="380" rx="34" ry="50" fill="#e0a774"/>
-  <path d="M300 120 C420 120 470 210 470 340 C470 480 400 580 300 580 C200 580 130 480 130 340 C130 210 180 120 300 120 Z" fill="url(#skin)"/>
-  <path d="M130 300 C110 170 210 70 320 85 C420 80 500 160 470 300 C450 230 430 205 400 190 C390 220 360 215 350 185 C320 215 280 210 270 180 C250 215 210 215 200 190 C170 210 150 240 130 300 Z" fill="#1d1a22"/>
+  const tears = emo === 'cry' ? [0, 1].map((i) => { const y = 880 + ((t * 260 + i * 130) % 340); const x = i ? 760 : 320; return `<path d="M${x} ${y} q22 40 0 62 q-22 -22 0 -62 Z" fill="#8fd0ff" opacity=".9"/>`; }).join('') : '';
+  const blush = emo === 'excited' ? '<ellipse cx="330" cy="960" rx="62" ry="30" fill="#ff7a6b" opacity=".35"/><ellipse cx="750" cy="960" rx="62" ry="30" fill="#ff7a6b" opacity=".35"/>' : '';
+  const eye = (cx) => blink
+    ? `<path d="M${cx - 90} 770 Q${cx} 800 ${cx + 90} 770" stroke="#3a1f12" stroke-width="14" fill="none" stroke-linecap="round"/>`
+    : `<ellipse cx="${cx}" cy="770" rx="92" ry="${eyeRy}" fill="#f2f2f6" stroke="#b9784a" stroke-width="10"/>
+       <circle cx="${cx + 6}" cy="778" r="52" fill="#121014"/><circle cx="${cx + 26}" cy="754" r="17" fill="#fff"/><circle cx="${cx - 10}" cy="800" r="7" fill="#fff"/>`;
+  return `
+  <!-- Shirt bis zum unteren Rand -->
+  ${P('-20,1920 -20,1600 160,1470 410,1425 670,1425 920,1470 1100,1600 1100,1920', '#1f2433')}
+  ${P('670,1425 920,1470 1100,1600 1100,1920 760,1920', '#272c3d')}
+  ${P('-20,1600 160,1470 300,1445 220,1920 -20,1920', '#181c28')}
+  <!-- Hals -->
+  ${P('425,1230 655,1230 670,1440 540,1560 410,1440', '#c7844e')}
+  ${P('425,1230 655,1230 645,1310 435,1310', '#a76a3b')}
+  ${P('440,1425 540,1560 640,1425 600,1440 540,1500 480,1440', '#151924')}
+  <!-- Kopf etwas breiter ziehen (breites Gesicht wie im Low-Poly-Stil) -->
+  <g transform="matrix(1.24 0 0 1 -129.6 0)">
+  <!-- Ohren -->
+  ${P('255,690 195,760 200,905 255,935', '#cf8a55')}${P('825,690 885,760 880,905 825,935', '#e6a571')}
+  <!-- Gesicht (Facetten) -->
+  ${P('300,470 540,420 780,470 805,610 540,630 275,610', '#f0b47c')}
+  ${P('250,640 275,610 540,630 455,860 245,860', '#d9955f')}
+  ${P('805,610 830,640 835,860 625,860 540,630', '#f2bd88')}
+  ${P('245,860 455,860 470,1080 380,1235 290,1060', '#cd8853')}
+  ${P('835,860 625,860 610,1080 700,1235 790,1060', '#e8a873')}
+  ${P('455,860 540,630 625,860 610,1080 540,1150 470,1080', '#e3a06a')}
+  ${P('470,1080 540,1150 610,1080 700,1235 540,1335 380,1235', '#d2905b')}
+  ${P('540,1150 700,1235 540,1335', '#c58350')}
+  <!-- Nase -->
+  ${P('518,700 562,700 590,965 540,992 490,965', '#f0b682')}${P('490,965 590,965 565,1000 515,1000', '#b5733e')}${P('540,700 562,700 590,965 540,992', '#e19e66')}
   ${blush}
-  <g transform="rotate(${brow[0]} 225 290)"><rect x="180" y="282" width="92" height="18" rx="9" fill="#1d1a22"/></g>
-  <g transform="rotate(${brow[1]} 375 290)"><rect x="328" y="282" width="92" height="18" rx="9" fill="#1d1a22"/></g>
-  <ellipse cx="225" cy="365" rx="44" ry="${eyeH}" fill="#fff"/><ellipse cx="375" cy="365" rx="44" ry="${eyeH}" fill="#fff"/>
-  ${blink ? '' : '<circle cx="230" cy="370" r="22" fill="#2a1d14"/><circle cx="370" cy="370" r="22" fill="#2a1d14"/><circle cx="238" cy="361" r="7" fill="#fff"/><circle cx="378" cy="361" r="7" fill="#fff"/>'}
-  <path d="M300 395 Q285 455 300 465 Q318 468 325 455" stroke="#b9774a" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <!-- Haare + Koteletten -->
+  ${P('228,660 240,430 330,300 540,250 760,300 850,430 852,660 805,525 700,475 540,455 380,475 275,525', '#1d1a20')}
+  ${P('240,430 290,300 380,250 420,330 330,300', '#2a2630')}${P('420,330 470,215 560,250 540,250', '#141216')}
+  ${P('560,250 640,200 720,270 760,300', '#2a2630')}${P('760,300 850,330 850,430', '#141216')}
+  ${P('330,300 380,190 460,240 420,330', '#24212a')}${P('640,200 720,175 800,250 720,270', '#1a171d')}
+  ${P('228,560 290,540 300,890 250,900', '#1d1a20')}${P('852,560 790,540 780,890 830,900', '#1d1a20')}
+  <!-- Augenbrauen, Augen, Mund -->
+  <g transform="rotate(${brow[0]} 400 ${browY})"><rect x="312" y="${browY - 18}" width="176" height="36" rx="18" fill="#1d1a20"/></g>
+  <g transform="rotate(${brow[1]} 680 ${browY})"><rect x="592" y="${browY - 18}" width="176" height="36" rx="18" fill="#1d1a20"/></g>
+  ${eye(395)}${eye(685)}
   ${mouth}${tears}
-</svg>`;
+  </g>`;
 }
 
-// ── Figur 2: Goldi (Goldbarren-Mentor auf Münzstapel) ──
-function goldiSVG(emo, open, blink) {
+// ── Goldi: Goldbarren-Mentor auf Münzstapel (lokale Koordinaten 600×700, Unterkante y=690) ──
+function goldiFigure(emo, open, blink) {
   const eyeH = blink ? 6 : 52;
   const brows = emo === 'serious' ? '<rect x="215" y="300" width="70" height="16" rx="8" fill="#2a1a00" transform="rotate(12 250 308)"/><rect x="315" y="300" width="70" height="16" rx="8" fill="#2a1a00" transform="rotate(-12 350 308)"/>' : '';
   let mouth;
-  if (open) mouth = '<rect x="265" y="420" width="70" height="42" rx="18" fill="#2a1a00"/>';
+  if (open) mouth = '<rect x="262" y="418" width="76" height="46" rx="18" fill="#2a1a00"/>';
   else if (emo === 'smile') mouth = '<path d="M255 425 Q300 470 345 425" stroke="#2a1a00" stroke-width="13" fill="none" stroke-linecap="round"/>';
   else if (emo === 'serious') mouth = '<rect x="265" y="432" width="70" height="13" rx="6" fill="#2a1a00"/>';
   else mouth = '<path d="M270 432 Q300 448 330 432" stroke="#2a1a00" stroke-width="13" fill="none" stroke-linecap="round"/>';
   const coin = (y) => `<ellipse cx="300" cy="${y + 26}" rx="210" ry="40" fill="#8a5a12"/><rect x="90" y="${y}" width="420" height="26" fill="#b07a1c"/><ellipse cx="300" cy="${y}" rx="210" ry="40" fill="url(#coinTop)"/>`;
-  return `<svg viewBox="0 0 600 700" width="100%" height="100%">
-  <defs>
-    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd76a"/><stop offset=".55" stop-color="#e7a92a"/><stop offset="1" stop-color="#b47612"/></linearGradient>
-    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset="1" stop-color="#f2c14e"/></linearGradient>
-    <linearGradient id="side" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c58a1c"/><stop offset="1" stop-color="#8a5a10"/></linearGradient>
-    <linearGradient id="coinTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#d59a28"/></linearGradient>
-  </defs>
-  <ellipse cx="300" cy="690" rx="250" ry="18" fill="#000" opacity=".35"/>
+  return `
+  <ellipse cx="300" cy="690" rx="250" ry="20" fill="#000" opacity=".35"/>
   ${coin(640)}${coin(600)}${coin(560)}
-  <polygon points="170,170 430,170 490,240 110,240" fill="url(#top)"/>
-  <text x="300" y="220" text-anchor="middle" font-family="Poppins" font-weight="900" font-size="40" fill="#c8901e" opacity=".75">GTB · 999.9</text>
-  <polygon points="490,240 520,520 490,540 460,520" fill="url(#side)" opacity=".0"/>
+  <polygon points="490,240 540,215 575,505 530,540" fill="url(#side)"/>
+  <polygon points="170,170 430,170 540,215 490,240 110,240" fill="url(#top)"/>
+  <text x="300" y="222" text-anchor="middle" font-family="Poppins" font-weight="900" font-size="38" fill="#c8901e" opacity=".75">GTB · 999.9</text>
   <polygon points="110,240 490,240 530,540 70,540" fill="url(#front)"/>
   <polygon points="110,240 490,240 497,262 103,262" fill="#fff3c4" opacity=".45"/>
   ${brows}
-  <rect x="${232}" y="${350 - eyeH / 2}" width="40" height="${eyeH}" rx="16" fill="#2a1a00"/>
-  <rect x="${328}" y="${350 - eyeH / 2}" width="40" height="${eyeH}" rx="16" fill="#2a1a00"/>
+  <rect x="232" y="${350 - eyeH / 2}" width="40" height="${eyeH}" rx="16" fill="#2a1a00"/>
+  <rect x="328" y="${350 - eyeH / 2}" width="40" height="${eyeH}" rx="16" fill="#2a1a00"/>
   ${emo === 'smile' ? '<ellipse cx="200" cy="420" rx="30" ry="14" fill="#ff8a5c" opacity=".35"/><ellipse cx="400" cy="420" rx="30" ry="14" fill="#ff8a5c" opacity=".35"/>' : ''}
-  ${mouth}
-</svg>`;
+  ${mouth}`;
+}
+
+const DEFS = `<defs>
+  <linearGradient id="front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd76a"/><stop offset=".55" stop-color="#e7a92a"/><stop offset="1" stop-color="#b47612"/></linearGradient>
+  <linearGradient id="top" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset="1" stop-color="#f2c14e"/></linearGradient>
+  <linearGradient id="side" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c58a1c"/><stop offset="1" stop-color="#7e520e"/></linearGradient>
+  <linearGradient id="coinTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#d59a28"/></linearGradient>
+  <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2f22"/><stop offset="1" stop-color="#1f130d"/></linearGradient>
+</defs>`;
+
+// Schreibtisch aus Holz ab Höhe y bis zum unteren Rand
+const desk = (y) => `<rect x="0" y="${y}" width="1080" height="${1920 - y}" fill="url(#wood)"/><rect x="0" y="${y}" width="1080" height="26" fill="#6b4632"/><rect x="0" y="${y + 26}" width="1080" height="10" fill="#000" opacity=".25"/>`;
+// Goldi so platzieren, dass seine Münzen auf dem Tisch (y) stehen
+const goldiOn = (cx, y, s, emo, open, blink, bob = 0) => `<g transform="translate(${cx - 300 * s} ${y - 690 * s + 10 + bob}) scale(${s})">${goldiFigure(emo, open, blink)}</g>`;
+const laptop = `<polygon points="110,1180 640,1180 665,1590 85,1590" fill="#3b404c"/><polygon points="130,1200 620,1200 642,1570 108,1570" fill="#323743"/><circle cx="375" cy="1385" r="34" fill="#4a505d"/><polygon points="40,1590 710,1590 735,1625 15,1625" fill="#2b2f39"/>`;
+
+// ── Szenen ──
+function sceneSVG(b, open, blink, t, bob) {
+  const talkMax = b.who === 'max' ? open : false, talkGoldi = b.who === 'goldi' ? open : false;
+  const shot = b.card ? 'card' : b.shot || b.who;
+  if (shot === 'max') return { y: 1500, svg: `<g transform="translate(0 ${bob})">${maxFigure(b.emo, open, blink, t)}</g>` };
+  if (shot === 'goldi') return { y: 1610, svg: desk(1520) + goldiOn(540, 1530, 1.45, b.emo, open, blink, bob) };
+  if (shot === 'card') return { y: 1035, svg: desk(1700) + goldiOn(540, 1712, 0.5, b.emo, open, blink, bob * 0.5) };
+  // Zwei-Personen-Szene: Max am Laptop, Goldi daneben auf dem Tisch
+  const maxEmo = b.who === 'max' ? b.emo : 'calm', goldiEmo = b.who === 'goldi' ? b.emo : 'calm';
+  return { y: 1680, svg: `<g transform="translate(40 ${520 + (b.who === 'max' ? bob * 0.6 : 0)}) scale(0.58)">${maxFigure(maxEmo, talkMax, blink, t)}</g>` + desk(1600) + laptop + goldiOn(830, 1610, 0.62, goldiEmo, talkGoldi, blink, b.who === 'goldi' ? bob * 0.6 : 0) };
 }
 
 // ── Karten ──
@@ -162,27 +209,19 @@ window.renderAt = function (t) {
   const open = speaking && Math.floor(lt * 9) % 2 === 0;
   const blink = (t % 3.4) < 0.12;
   const bob = speaking ? Math.sin(lt * 14) * 6 : 0;
-  const cam = document.getElementById('cam');
   const punch = 1.07 - 0.07 * ease(lt / 0.35);
-  cam.style.transform = `scale(${punch + lt * 0.006})`;
+  document.getElementById('cam').style.transform = `scale(${punch + lt * 0.006})`;
 
-  const ch = document.getElementById('char'), card = document.getElementById('card'), cap = document.getElementById('caption');
+  const sc = sceneSVG(b, open, blink, t, bob);
+  document.getElementById('scene').innerHTML = DEFS + sc.svg;
+  const card = document.getElementById('card'), cap = document.getElementById('caption');
+  card.hidden = !b.card;
   if (b.card) {
-    ch.className = 'small';
-    ch.innerHTML = goldiSVG(b.emo, open, blink);
-    ch.style.transform = `translateY(${bob}px)`;
-    card.hidden = false;
     card.innerHTML = cardHTML(b.card);
     const s = ease(lt / 0.3);
     card.style.transform = `scale(${0.85 + 0.15 * s})`; card.style.opacity = s;
-    cap.className = 'mid';
-  } else {
-    ch.className = '';
-    ch.innerHTML = b.who === 'max' ? maxSVG(b.emo, open, blink, t) : goldiSVG(b.emo, open, blink);
-    ch.style.transform = `translateY(${bob}px)`;
-    card.hidden = true;
-    cap.className = '';
   }
+  cap.style.top = sc.y + 'px';
   cap.innerHTML = captionHTML(b, Math.min(lt, b.dur));
   const hook = document.getElementById('hook');
   hook.hidden = !(i === 0 && T.hook);

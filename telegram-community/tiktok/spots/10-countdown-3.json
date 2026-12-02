@@ -1,0 +1,21 @@
+{
+ "duration": 9.5,
+ "slides": [
+  {
+   "type": "count",
+   "t": 0.2,
+   "end": 4.8,
+   "pre": "Noch",
+   "value": 3,
+   "label": "Tage.",
+   "sub": "bis zum Start · 8. April"
+  },
+  {
+   "type": "end",
+   "t": 5.3,
+   "end": 99,
+   "cta": "Jetzt beitreten",
+   "small": "Kostenlos · Telegram · Link in der Bio"
+  }
+ ]
+}

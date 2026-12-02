@@ -1,0 +1,46 @@
+{
+ "duration": 11,
+ "slides": [
+  {
+   "type": "text",
+   "t": 0.3,
+   "end": 3.4,
+   "y": 700,
+   "lines": [
+    {
+     "text": "Heute.",
+     "size": 260,
+     "gold": true
+    },
+    {
+     "text": "Es geht los.",
+     "size": 120
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "t": 3.8,
+   "end": 6.4,
+   "y": 780,
+   "lines": [
+    {
+     "text": "GoldTraderBen",
+     "size": 120
+    },
+    {
+     "text": "ist live.",
+     "size": 120,
+     "gold": true
+    }
+   ]
+  },
+  {
+   "type": "end",
+   "t": 6.9,
+   "end": 99,
+   "cta": "Jetzt beitreten",
+   "small": "8. April 2027 · Telegram · Link in der Bio"
+  }
+ ]
+}

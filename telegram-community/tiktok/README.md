@@ -42,3 +42,19 @@ ffmpeg -framerate 30 -i frames/%05d.jpg -c:v libx264 -crf 17 -pix_fmt yuv420p pr
 python3 sfx.py sfx.wav   # braucht numpy
 ffmpeg -i promo.mp4 -i sfx.wav -map 0:v -map 1:a -c:v copy -af loudnorm=I=-14:TP=-1 -c:a aac promo-sound.mp4
 ```
+
+## Launch-Kampagne (März → 8. April 2027)
+
+`spot.html` ist eine Vorlage für kurze Spots im Keynote-Stil (Text, Countdown, Handy-Szene, Chart, Logo-Ende).
+Jeder Spot ist eine JSON-Datei in `spots/` (erzeugt von `spots/generate.py`). Bauen inkl. Soundeffekten:
+```
+python3 make_spot.py spots/01-teaser.json out/01-teaser.mp4
+```
+
+| Datei | Inhalt | Posten |
+|---|---|---|
+| 01-teaser | „Etwas Neues kommt. … 8. April.“ | Anfang März |
+| 02-road-to-8-april | Geburtstag, Start mit 600 €, jeder Trade öffentlich | Anfang März |
+| 03–06 feature-* | Signale, Live-Alarm, Lot-Rechner, Challenges | März |
+| 07–11 countdown-* | Noch 30 / 14 / 7 / 3 / 1 Tag(e) | 9.3. · 25.3. · 1.4. · 5.4. · 7.4. |
+| 13-launch-heute | „Heute. Es geht los.“ | 8. April |

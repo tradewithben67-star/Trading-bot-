@@ -137,6 +137,7 @@ Schick mir einfach Text, Foto, Video oder Sprachnachricht ➜ ich frage, wohin d
 /quiz – Prognose-Auflösung + Quiz jetzt senden
 /vola – Gold-Volatilität jetzt prüfen (nur für dich)
 /recap – Tages-Recap jetzt im Signals-Kanal posten
+/rechnerpost – Lot-Rechner-Button in die Community posten
 /id – IDs anzeigen (auch in Gruppen & Topics)`,
 };
 
@@ -420,6 +421,15 @@ async function onPrivate(c, msg) {
     case 'challenge': {
       const r = await sendMondayChallenge(c);
       return send(c, msg.chat.id, r ? '✅ Wochen-Challenge + Prognose gesendet.' : '⚠️ Kein Challenge-Kanal eingestellt (CHALLENGE_CHAT_ID).');
+    }
+    case 'rechnerpost': {
+      // Nachricht mit Button in die Community: öffnet den Rechner als Mini-App, für jeden privat
+      if (!c.groupId) return send(c, msg.chat.id, '⚠️ COMMUNITY_GROUP_ID fehlt.');
+      const bot = await botUsername(c);
+      const extra = { reply_markup: { inline_keyboard: [[{ text: '🧮 Lot-Rechner öffnen', url: `https://t.me/${bot}?startapp` }]] } };
+      if (c.topics.announce) extra.message_thread_id = c.topics.announce;
+      const r = await send(c, c.groupId, '🧮 <b>Lot-Rechner für Gold</b>\n\nWie groß darf deine Position sein? Kontogröße, Risiko und Stop eingeben – fertig.\n\nÖffnet sich nur für dich – niemand sieht deine Eingaben. 🔒', extra);
+      return send(c, msg.chat.id, r.ok ? `✅ Gepostet. Tipp: Nachricht in der Gruppe gedrückt halten → „Anheften“.\n\n⚠️ Damit der Button direkt den Rechner öffnet, muss bei @BotFather die Mini-App eingeschaltet sein (Bot Settings → Configure Mini App → URL ${c.website}/rechner).` : `❌ ${esc(r.description)}`);
     }
     case 'recap': {
       const r = await sendDailyRecap(c);
@@ -1645,6 +1655,7 @@ async function runSetup(c, origin) {
     { command: 'quiz', description: '🧠 Prognose-Auflösung + Quiz jetzt senden' },
     { command: 'vola', description: '⚡ Gold-Volatilität jetzt prüfen' },
     { command: 'recap', description: '📋 Tages-Recap jetzt posten' },
+    { command: 'rechnerpost', description: '🧮 Rechner-Button in die Community posten' },
     { command: 'rechner', description: '🧮 Lot-Rechner' },
     { command: 'id', description: '🪪 IDs anzeigen' },
     { command: 'admin', description: '🛠 Admin-Hilfe' },

@@ -15,6 +15,6 @@ make.py           Stimmen (piper), Timing, Bilder → MP4 (ffmpeg)
 PIPER=/pfad/zu/piper VOICES=/pfad/zu/stimmen python3 make.py scripts/01-600-euro.json out/01-600-euro.mp4
 ```
 
-Stimme (piper, deutsch): `de_DE-thorsten-high` für beide Rollen, Max höher/schneller, Goldi tiefer/ruhiger (Rubberband).
+Stimmen (piper, deutsch): `de_DE-thorsten_emotional-medium` (Max) und `de_DE-karlsson-low` (Goldi), natürlich erzeugt, dann per atempo beschleunigt (Tonhöhe bleibt) und klanglich gesäubert.
 
 **Skript-Format:** `beats` = Liste von Sätzen mit `who` (max/goldi), `emo` (cry, worried, skeptic, excited, calm, smile, serious), `text`, `hl` (hervorgehobene Wörter) und optional `card` (`big`, `step`, `calc`, `cta`).

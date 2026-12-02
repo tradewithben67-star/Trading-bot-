@@ -15,22 +15,29 @@ VOICES = os.environ.get('VOICES', os.path.join(HERE, 'voices'))
 FPS = 30
 RATE = 44100
 
-# Stimmen: beide auf Basis der natürlichsten deutschen Stimme (Thorsten High),
-# Max etwas höher und schneller (jung, nervös), Goldi tiefer und ruhiger (Mentor).
-# Tonhöhe/Tempo per Rubberband mit erhaltenen Formanten – klingt natürlich statt "Micky Maus".
+# Stimmen wie im ersten Video: Max = emotionale Thorsten-Stimme (Sprecher je nach Gefühl),
+# Goldi = Karlsson. Natürliche Sprechweise erzeugen, dann sauber beschleunigen (atempo:
+# Tonhöhe bleibt gleich) und klanglich aufräumen (Rauschen, Mitten, Präsenz, Kompressor).
+EMO_SPEAKER = {'cry': 4, 'worried': 4, 'skeptic': 4, 'calm': 4, 'excited': 6}
 VOICE = {
-    'max':   {'model': 'de_DE-thorsten-high.onnx', 'pitch': 1.14, 'tempo': 1.10},
-    'goldi': {'model': 'de_DE-thorsten-high.onnx', 'pitch': 0.90, 'tempo': 1.02},
+    'max':   {'model': 'de_DE-thorsten_emotional-medium.onnx', 'speaker': lambda emo: EMO_SPEAKER.get(emo, 4), 'tempo': 1.18},
+    'goldi': {'model': 'de_DE-karlsson-low.onnx', 'speaker': lambda emo: None, 'tempo': 1.10},
 }
+CLEAN = ('aresample=44100:resampler=soxr,highpass=f=75,lowpass=f=11500,afftdn=nf=-28,'
+         'equalizer=f=250:t=q:w=1.2:g=-2,equalizer=f=3200:t=q:w=1.0:g=3,'
+         'acompressor=threshold=-20dB:ratio=3:attack=5:release=60:makeup=2')
 
 
 def tts(text, who, emo, out):
     v = VOICE[who]
     raw = out + '.raw.wav'
     cmd = [PIPER, '-m', f"{VOICES}/{v['model']}", '-f', raw, '--length-scale', '1.0',
-           '--noise-scale', '0.6', '--noise-w-scale', '0.7', '--sentence-silence', '0.22']
+           '--noise-scale', '0.5', '--noise-w-scale', '0.6', '--sentence-silence', '0.18']
+    spk = v['speaker'](emo)
+    if spk is not None:
+        cmd += ['-s', str(spk)]
     subprocess.run(cmd, input=text.encode(), check=True, stderr=subprocess.DEVNULL)
-    af = (f"rubberband=pitch={v['pitch']}:tempo={v['tempo']}:formant=preserved:transients=smooth,"
+    af = (f"{CLEAN},atempo={v['tempo']},"
           'silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.04,areverse,'
           'silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.08,areverse,'
           'afade=t=in:d=0.02,loudnorm=I=-15:TP=-1.5:LRA=7')

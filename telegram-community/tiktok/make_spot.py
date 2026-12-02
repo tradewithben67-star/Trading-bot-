@@ -71,11 +71,49 @@ def braam(dur=3.0, root=55.0):
     return s * e / (np.abs(s * e).max() + 1e-9)
 
 
+def thump(dur=0.5):
+    t = np.arange(int(SR * dur)) / SR
+    return np.sin(2 * np.pi * np.cumsum(38 + 90 * np.exp(-t * 30)) / SR) * np.exp(-t * 9)
+
+
+def glitch(dur=0.45):
+    """Digitales Zerreißen: zerhackte, bandbegrenzte Störgeräusche."""
+    n = int(SR * dur); x = bandpass_sweep(rng.standard_normal(n), 3000, 600, 0.8); x /= np.abs(x).max() + 1e-9
+    gate = (rng.random(n // 600 + 1) > 0.45).repeat(600)[:n]
+    tone = np.sign(np.sin(2 * np.pi * 90 * np.arange(n) / SR)) * 0.4
+    return (x * 0.8 + tone) * gate * np.exp(-np.arange(n) / SR * 5)
+
+
 def pad(dur):
     n = int(SR * dur); t = np.arange(n) / SR; s = np.zeros(n)
     for k, f in enumerate([73.42, 110.0, 146.83, 185.0, 277.18, 329.63]):
         s += np.sin(2 * np.pi * f * (1 + 0.003 * np.sin(2 * np.pi * (0.13 + 0.05 * k) * t)) * t) * (0.55 if f < 150 else 0.3) + 0.12 * np.sin(2 * np.pi * 2 * f * t)
     return s * (0.35 + 0.15 * np.sin(2 * np.pi * 0.07 * t)) / np.abs(s).max()
+
+
+def add_voice(vc, bg):
+    """Sprecher (z. B. ElevenLabs-MP3) satzweise an die Folien legen; Musik/Effekte darunter absenken (Ducking)."""
+    pcm = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(HERE, vc['file']), '-f', 's16le', '-ac', '1', '-ar', str(SR), '-'],
+                         capture_output=True, check=True).stdout
+    src = np.frombuffer(pcm, np.int16).astype(np.float64) / 32768
+    v = np.zeros(len(bg)); fade = int(SR * 0.015)
+    for a, b, t in vc['segments']:
+        piece = src[int(a * SR):int(b * SR)].copy()
+        ramp = np.linspace(0, 1, fade); piece[:fade] *= ramp; piece[-fade:] *= ramp[::-1]
+        i = int(t * SR); j = min(len(v), i + len(piece))
+        if i < len(v): v[i:j] += piece[: j - i]
+    v /= np.abs(v).max() + 1e-9
+    # kurzer, dunkler Raum für den Kino-Klang
+    ir_n = int(SR * 0.9); ir = rng.standard_normal(ir_n) * np.exp(-np.arange(ir_n) / SR * 6.0); ir[: int(SR * 0.02)] = 0
+    ir = np.convolve(ir, np.ones(8) / 8, 'same'); L = len(v) + ir_n
+    wet = np.fft.irfft(np.fft.rfft(v, L) * np.fft.rfft(ir, L))[: len(v)]
+    v = v + wet / (np.abs(wet).max() + 1e-9) * vc.get('room', 0.14)
+    v = np.tanh(v * 1.6) / np.tanh(1.6) * 0.92
+    k = int(SR * 0.25); env = np.convolve(np.abs(v), np.ones(k) / k, 'same')
+    env = np.convolve(np.clip(env / (env.max() * 0.35 + 1e-9), 0, 1), np.ones(k) / k, 'same')
+    duck = 1 - vc.get('duck', 0.6) * env
+    out = bg * (duck * vc.get('bed', 0.7))[:, None] + v[:, None] * vc.get('gain', 1.0)
+    return out / (np.abs(out).max() + 1e-9) * 0.97
 
 
 def build_audio(cfg, out_path):
@@ -105,7 +143,14 @@ def build_audio(cfg, out_path):
         for j in range(int(max(0, end_t - b0) / bt)):
             tb = b0 + j * bt; ramp = min(1.0, 0.4 + j / 14)
             place(kick, tb, 0.34 * ramp); place(kick, tb + 0.2, 0.2 * ramp)
-        for k2, s2 in enumerate(cfg['slides']):
+        for ht, kind, *_ in cfg.get('hits', []):
+            if kind == 'big':
+                place(riser(0.8), ht - 0.8, 0.16); place(braam(3.0), ht - 0.02, 0.36); place(impact(1.8), ht - 0.01, 0.3)
+            elif kind == 'fail':
+                place(braam(2.6, 41.2), ht - 0.02, 0.3); place(impact(2.2), ht, 0.38); place(glitch(), ht, 0.22)
+            elif kind == 'soft':
+                place(thump(), ht, 0.3); place(whoosh(0.5, 2200, 300, 0.3), ht - 0.15, 0.08)
+        for k2, s2 in enumerate([] if 'hits' in cfg else cfg['slides']):
             big = s2['type'] in ('stat', 'count') or (s2['type'] == 'text' and any(l.get('gold') and l.get('size', 120) >= 150 for l in s2['lines']))
             if big:
                 place(braam(3.0), s2['t'] + 0.05, 0.34)
@@ -209,6 +254,8 @@ def build_audio(cfg, out_path):
     wet = np.stack([np.fft.irfft(np.fft.rfft(mix[:, c], L) * np.fft.rfft(ir[:, c], L))[: len(mix)] for c in range(2)], 1)
     out = mix + wet / (np.abs(wet).max() + 1e-9) * np.abs(mix).max() * 0.22
     out = np.tanh(out / (np.abs(out).max() + 1e-9) * 1.4) * 0.9
+    if cfg.get('voice'):
+        out = add_voice(cfg['voice'], out)
     out *= np.clip((dur - np.arange(len(out)) / SR) / 0.8, 0, 1)[:, None]
     with wave.open(out_path, 'wb') as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((out * 32767).astype(np.int16).tobytes())

@@ -12,19 +12,22 @@
      "text": "Gold springt 18 $",
      "size": 124,
      "gold": false,
-     "sub": false
+     "sub": false,
+     "red": false
     },
     {
      "text": "in 15 Minuten.",
-     "size": 130,
+     "size": 150,
      "gold": true,
-     "sub": false
+     "sub": false,
+     "red": false
     },
     {
      "text": "Diesmal verpasst du es nicht.",
      "size": 56,
      "gold": false,
-     "sub": true
+     "sub": true,
+     "red": false
     }
    ]
   },
@@ -51,5 +54,25 @@
    "small": "Kostenlos · Telegram · Link in der Bio",
    "tagline": "Das Comeback. Ehrlich &amp; transparent."
   }
+ ],
+ "hits": [
+  [
+   0.8,
+   "big",
+   921
+  ],
+  [
+   3.35,
+   "soft"
+  ],
+  [
+   9.25,
+   "soft"
+  ],
+  [
+   14.9,
+   "end",
+   650
+  ]
  ]
 }

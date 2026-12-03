@@ -123,7 +123,7 @@ Reihenfolge: Paar · buy/sell · Entry · Stop · TP1 · TP2 · TP3
 
 <b>Signal-Updates</b>
 Am einfachsten über die Buttons unter dem geposteten Signal.
-🏃 <b>Running:</b> Button antippen ➜ Pips eintippen (z. B. <code>85</code>) ➜ wird unter dem Signal gepostet.
+🏃 <b>Running:</b> /running ➜ Signal wählen ➜ Pips eintippen. Oder Button unter der Karte (z. B. <code>85</code>) ➜ wird unter dem Signal gepostet.
 Oder: <code>/update ID tp1</code> · <code>running 85</code> (läuft mit +85 Pips) · <code>partial 50</code> (Partials nehmen) · <code>slbe</code> (SL auf BE ziehen) · <code>be</code> (BE erreicht) · <code>reentry</code> · <code>sl</code> · <code>cancel</code> · <code>close 1.5</code>
 Freitext: <code>/update ID Teilgewinne sichern!</code>
 
@@ -411,6 +411,9 @@ async function onPrivate(c, msg) {
       return previewSignal(c, msg);
     case 'update':
       return updateCommand(c, msg, cmd.args);
+    case 'running':
+    case 'run':
+      return runningCommand(c, msg, cmd.args);
     case 'offen':
       return send(c, msg.chat.id, await openSignalsText(c));
     case 'briefing': {
@@ -947,7 +950,8 @@ async function quickUpdate(c, q, data, answer) {
   const nTps = sig && !sig.error ? sig.tps.length : 3;
 
   if (kind === 'ub') {
-    const h = act || '';
+    let h = act || '';
+    if (h === 'F' && c.kv) { const rec = (await loadSignals(c))[id]; if (rec && rec.status === 'win') h = 'FR'; }
     await tg(c, 'editMessageReplyMarkup', { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: h.includes('F') ? reentryKb(id, h.includes('R')) : quickKb(id, nTps, h) });
     return answer();
   }
@@ -997,10 +1001,33 @@ async function quickUpdate(c, q, data, answer) {
 const RUN_ASK = /Running · Signal (\d+)/;
 
 async function askRunningPips(c, q, id, answer) {
-  await send(c, q.message.chat.id, `🏃 <b>Running · Signal ${id}</b>\nWie viele Pips läuft der Trade gerade?\n\nAntworte einfach mit der Zahl, z. B. <code>85</code> oder <code>-20</code>.\nOptional mit Notiz: <code>85 Läuft sauber Richtung TP2</code>`, {
+  await askRunning(c, q.message.chat.id, id);
+  return answer('Pips eintippen 👇');
+}
+
+async function askRunning(c, chatId, id) {
+  return send(c, chatId, `🏃 <b>Running · Signal ${id}</b>\nWie viele Pips läuft der Trade gerade?\n\nAntworte einfach mit der Zahl, z. B. <code>85</code> oder <code>-20</code>.\nOptional mit Notiz: <code>85 Läuft sauber Richtung TP2</code>`, {
     reply_markup: { force_reply: true, input_field_placeholder: 'Pips, z. B. 85' },
   });
-  return answer('Pips eintippen 👇');
+}
+
+// /running ➜ Auswahl der Signale (laufend + mit Treffern der letzten 14 Tage), /running 51 ➜ Pips-Frage, /running 51 85 ➜ sofort posten
+async function runningCommand(c, msg, args) {
+  const m = /^(\d+)\s*([\s\S]*)$/.exec(args || '');
+  if (m && m[2].trim()) return updateCommand(c, msg, `${m[1]} running ${m[2].trim()}`);
+  if (m) return askRunning(c, msg.chat.id, Number(m[1]));
+  if (!c.kv) return send(c, msg.chat.id, 'Format: <code>/running ID</code> oder <code>/running ID 85</code>');
+  const since = Date.now() - 14 * 864e5;
+  const list = Object.values(await loadSignals(c))
+    .filter((s) => (!s.done || s.status === 'win') && s.status !== 'cancel' && s.created > since)
+    .sort((a, b) => b.created - a.created).slice(0, 8);
+  if (!list.length) return send(c, msg.chat.id, 'Keine passenden Signale gefunden. Nutze <code>/running ID</code>.');
+  return send(c, msg.chat.id, '🏃 <b>Running</b> – für welches Signal?', {
+    reply_markup: { inline_keyboard: list.map((s) => [{
+      text: `${s.dir === 'LONG' ? '🟢' : '🔴'} ${s.id} · ${s.pair} ${dirLabel(s)} · ${s.hits.length ? `TP${Math.max(...s.hits)} ✔️` : 'offen'}${typeof s.run === 'number' ? ` · ${fmtPips(s.run)}` : ''}`,
+      callback_data: `ur:${s.id}`,
+    }]) },
+  });
 }
 
 function parsePips(text) {
@@ -1705,6 +1732,7 @@ async function runSetup(c, origin) {
     { command: 'signal', description: '📈 Neues Signal (Vorschau)' },
     { command: 'offen', description: '⏳ Laufende Signale' },
     { command: 'update', description: '🔄 Update zu einem Signal' },
+    { command: 'running', description: '🏃 Running – Pips zu einem Signal posten' },
     { command: 'stats', description: '📊 Performance' },
     { command: 'briefing', description: '☀️ Gold-Briefing jetzt senden' },
     { command: 'rueckblick', description: '🗓 Wochenrückblick jetzt senden' },

@@ -58,7 +58,7 @@ So sieht es im Kanal aus:
 
 Nach SL oder BE bleibt der Button **🔁 Re-Entry** stehen. Ein Re-Entry bekommt eine neue Signal-Karte mit eigenen Buttons.
 
-**🏃 Running:** Button antippen ➜ der Bot fragt „Wie viele Pips?“ ➜ du tippst die Zahl ein (z. B. `85`, `-20` oder `85 Läuft Richtung TP2`) ➜ im Signals-Kanal erscheint als Antwort aufs Signal:
+**🏃 Running:** `/running` eintippen (oder im Menü) ➜ Signal aus der Liste wählen – oder den Button unter der Karte antippen ➜ der Bot fragt „Wie viele Pips?“ ➜ du tippst die Zahl ein (z. B. `85`, `-20` oder `85 Läuft Richtung TP2`) ➜ im Signals-Kanal erscheint als Antwort aufs Signal:
 
 ```
 🏃 Running · XAU/USD BUY
@@ -77,6 +77,7 @@ Die anderen Buttons fragen einmal nach („Ja, posten“), damit nichts aus Vers
 | `/update 512 tp1` | 🎯 TP1 erreicht! +150 Pips · +1,5R, plus Hinweis „Stop auf Entry“ |
 | `/update 512 tp2 Rest laufen lassen` | 🎯 TP2 erreicht! mit deinem Kommentar |
 | `/update 512 sl` | 🛑 Stop-Loss erreicht · −100 Pips · −1R |
+| `/running` · `/running 512` · `/running 512 85` | Liste der Signale zum Antippen · Pips-Frage · sofort posten |
 | `/update 512 running 85` | 🏃 Running · +85 Pips · +0,9R (auch negativ: `running -20`) |
 | `/update 512 partial 50` | 💰 Partials nehmen! Sichert jetzt 50 % eurer Position (ohne Zahl: „z. B. 50 %“) |
 | `/update 512 slbe` | 🛡 SL auf Break-Even ziehen! (Hinweis an alle, Trade läuft weiter) |

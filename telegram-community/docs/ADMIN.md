@@ -66,7 +66,7 @@ Nach SL oder BE bleibt der Button **🔁 Re-Entry** stehen. Ein Re-Entry bekommt
 Trade läuft im Plus – weiter geht’s. 🔥
 ```
 
-Das kannst du so oft machen, wie du willst. Die Statistik ändert sich dadurch nicht, aber `/offen` zeigt den letzten Stand.
+Der Button bleibt auch stehen, wenn **alle TPs getroffen** sind – für den Runner, der weiterläuft. Das kannst du so oft machen, wie du willst. Die Statistik ändert sich dadurch nicht, aber `/offen` zeigt den letzten Stand.
 
 Die anderen Buttons fragen einmal nach („Ja, posten“), damit nichts aus Versehen rausgeht. Erledigte Ziele bekommen ein ✔️.
 

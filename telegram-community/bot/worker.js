@@ -892,7 +892,13 @@ async function postReentry(c, origId, sig, cmd) {
   return { ok: true, id };
 }
 
-const reentryKb = (id) => ({ inline_keyboard: [[{ text: '🔁 Re-Entry', callback_data: `u:${id}:reentry:F` }]] });
+// Karte nach Abschluss. run = alle TPs getroffen ➜ „Running“ bleibt für den Runner verfügbar ("R" im Status merkt sich das)
+const reentryKb = (id, run = false) => ({
+  inline_keyboard: [
+    ...(run ? [[{ text: '🏃 Running (Pips eintragen)', callback_data: `ur:${id}` }]] : []),
+    [{ text: '🔁 Re-Entry', callback_data: `u:${id}:reentry:${run ? 'FR' : 'F'}` }],
+  ],
+});
 
 function adminCard(c, sig, id, final) {
   return `${renderSignal(c, sig)}\n\n✅ <b>Gepostet</b> · ID <code>${id}</code>\n${final ? `🏁 <b>Abgeschlossen:</b> ${final}` : 'Updates per Button 👇'}`;
@@ -942,7 +948,7 @@ async function quickUpdate(c, q, data, answer) {
 
   if (kind === 'ub') {
     const h = act || '';
-    await tg(c, 'editMessageReplyMarkup', { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: h.includes('F') ? reentryKb(id) : quickKb(id, nTps, h) });
+    await tg(c, 'editMessageReplyMarkup', { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: h.includes('F') ? reentryKb(id, h.includes('R')) : quickKb(id, nTps, h) });
     return answer();
   }
   if (kind === 'u') {
@@ -966,7 +972,7 @@ async function quickUpdate(c, q, data, answer) {
     const re = await postReentry(c, id, sig, source.text);
     if (!re.ok) return answer(`Fehler: ${re.error}`, true);
     // Alte Karte zurücksetzen, neue Karte mit eigenen Update-Buttons für den Re-Entry
-    await tg(c, 'editMessageReplyMarkup', { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: hits.includes('F') ? reentryKb(id) : quickKb(id, nTps, hits) });
+    await tg(c, 'editMessageReplyMarkup', { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: hits.includes('F') ? reentryKb(id, hits.includes('R')) : quickKb(id, nTps, hits) });
     await send(c, msg.chat.id, `🔁 <b>Re-Entry</b> zu Signal <code>${id}</code>\n\n${adminCard(c, sig, re.id)}`, {
       reply_parameters: { message_id: source.message_id, allow_sending_without_reply: true },
       reply_markup: quickKb(re.id, nTps, ''),
@@ -980,9 +986,9 @@ async function quickUpdate(c, q, data, answer) {
   const newHits = tpN ? hits + tpN[1] : act === 'slbe' ? hits + 'b' : hits;
   const final = act !== 'slbe' && act !== 'partial' && (!tpN || Number(tpN[1]) >= nTps);
   if (final && sig && !sig.error) {
-    await editText(c, msg, adminCard(c, sig, id, ACTIONS[act]), act === 'cancel' ? null : reentryKb(id));
+    await editText(c, msg, adminCard(c, sig, id, ACTIONS[act]), act === 'cancel' ? null : reentryKb(id, !!tpN));
   } else {
-    await tg(c, 'editMessageReplyMarkup', { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: final ? reentryKb(id) : quickKb(id, nTps, newHits) });
+    await tg(c, 'editMessageReplyMarkup', { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: final ? reentryKb(id, !!tpN) : quickKb(id, nTps, newHits) });
   }
   return answer(`${ACTIONS[act]} gepostet ✅`);
 }
@@ -1100,7 +1106,7 @@ function updateText(sig, act, extra, rValue, wasWin) {
     const pips = rValue || 0;
     const risk = sig && sig.entry && sig.sl ? Math.abs(sig.entry - sig.sl) * 10 : 0;
     const r = risk && isGold(sig) ? ` · <b>${pips >= 0 ? '+' : '−'}${num1(Math.abs(pips) / risk)}R</b>` : '';
-    const line = pips > 0 ? 'Trade läuft im Plus – weiter geht’s. 🔥' : pips < 0 ? 'Trade läuft – der Stop bleibt gesetzt. ⏳' : 'Trade läuft um den Entry. ⏳';
+    const line = pips > 0 && sig && sig.done && wasWin ? 'Alle Ziele erreicht – der Runner läuft weiter. 🚀' : pips > 0 ? 'Trade läuft im Plus – weiter geht’s. 🔥' : pips < 0 ? 'Trade läuft – der Stop bleibt gesetzt. ⏳' : 'Trade läuft um den Entry. ⏳';
     return `🏃 <b>Running</b>${head}\n<b>${fmtPips(pips)}</b>${r}\n${line}` + note;
   }
   if (act === 'slbe') return `🛡 <b>SL auf Break-Even ziehen!</b>${head}\nSetzt euren Stop-Loss jetzt auf euren Einstiegspreis – ab hier ist der Trade risikofrei. 🔒` + note;

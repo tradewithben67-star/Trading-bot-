@@ -116,6 +116,17 @@ Community und Signals laufen über **Beitrittsanfragen**. Ablauf:
 | `/anfragen` | Alle offenen Anfragen, Button **„Alle unauffälligen annehmen“** (praktisch am Launch-Tag) und „Karten nochmal schicken“ |
 | `/annahme` | Umschalten: 👮 **Manuell** (du bestätigst, Standard) oder ⚡ **Automatisch** (Regeln bestätigt = sofort drin) |
 
+### Eigener Einlass-Bot
+
+Damit dein Signal-Bot sauber bleibt, laufen die Beitritte über einen **zweiten Bot** (Cloudflare-Worker `einlass`, gleicher Code mit `ROLE=door`, gleicher Speicher). Er schickt die Regeln, legt dir die Karten vor und nimmt an bzw. lehnt ab. Neue Mitglieder bekommen danach einen Button zum Haupt-Bot.
+
+Einrichtung (einmalig):
+1. @BotFather ➜ `/newbot` ➜ Name z. B. „GoldTraderBen Einlass“, Username z. B. `GoldTraderBenEinlassBot`.
+2. Den neuen Bot öffnen ➜ **Start** tippen (sonst darf er dir keine Karten schicken).
+3. Den Bot in **Community-Gruppe** und **Signals-Kanal** als Admin hinzufügen – nur das Recht **„Nutzer hinzufügen / Einladungslinks“**.
+4. Die Verbinden-Seite des Einlass-Workers öffnen (`/connect?key=…`) und den Token einfügen.
+5. Die Seite zeigt alles in Grün ➜ **„Übernahme vom Haupt-Bot ✅“**. Erst dann gibt der Haupt-Bot die Anfragen ab – vorher läuft alles wie bisher.
+
 ## Alles andere posten
 
 Schick dem Bot **irgendeine Nachricht**: Text, Foto mit Text, Video, Sprachnachricht, Umfrage.

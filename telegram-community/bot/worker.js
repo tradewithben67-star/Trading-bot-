@@ -215,6 +215,7 @@ export default {
 
   async scheduled(event, env, ctx) {
     const c = await loadConfig(env);
+    if (c.role === 'door') return;
     const t = new Date(event.scheduledTime);
     // Freitag-Nachmittag (UTC) = Wochenrückblick, alles andere = Morgen-Briefing
     // Jeder Cron hat seine Aufgabe (Uhrzeiten in UTC)
@@ -239,9 +240,11 @@ export default {
 // Bot-Token: entweder als Cloudflare-Secret BOT_TOKEN oder über die Seite /connect (dann im KV-Speicher).
 async function loadConfig(env) {
   const c = config(env);
-  if (!c.token && c.kv) c.token = (await c.kv.get('bot_token')) || undefined;
+  if (!c.token && c.kv) c.token = (await c.kv.get(tokenKey(c))) || undefined;
   return c;
 }
+
+const tokenKey = (c) => (c.role === 'door' ? 'door_token' : 'bot_token');
 
 function config(env) {
   const list = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean);
@@ -253,6 +256,9 @@ function config(env) {
     return v.startsWith('http') ? v : 'https://' + v.replace(/^\/+/, '');
   };
   return {
+    // „door“ = eigener Einlass-Bot, der nur Beitrittsanfragen bearbeitet (zweiter Worker, gleicher Code, gleicher KV)
+    role: env.ROLE === 'door' ? 'door' : 'main',
+    mainBot: String(env.MAIN_BOT || '').replace(/^@/, ''),
     token: env.BOT_TOKEN,
     secret: env.WEBHOOK_SECRET,
     brand: env.BRAND_NAME || 'GoldTraderBen',
@@ -349,6 +355,7 @@ function parseCommand(text, username) {
 // ─────────────────────────────────────────────────────────────────────
 
 async function handleUpdate(c, u, ctx) {
+  if (c.role === 'door') return doorUpdate(c, u);
   ctx.waitUntil(recordSeen(c, u).catch((e) => console.warn('recordSeen', e)));
   if (u.callback_query) return onCallback(c, u.callback_query);
   if (u.chat_join_request) return onJoinRequest(c, u.chat_join_request);
@@ -605,6 +612,7 @@ async function joinMode(c) {
 const jrKey = (chatId, userId) => `jr:${chatId}:${userId}`;
 
 async function onJoinRequest(c, req) {
+  if (c.role === 'main' && c.kv && (await c.kv.get('door'))) return; // der Einlass-Bot übernimmt
   const manual = (await joinMode(c)) === 'manual';
   const rec = { from: req.from, bio: req.bio || '', chat: { id: req.chat.id, title: req.chat.title || c.brand }, date: Date.now(), rules: false };
   if (c.kv) await c.kv.put(jrKey(req.chat.id, req.from.id), JSON.stringify(rec), { expirationTtl: 30 * 86400 });
@@ -678,18 +686,93 @@ async function decideJoin(c, q, data, answer) {
 
 // Annehmen/Ablehnen ausführen + Mitglied benachrichtigen
 async function joinAct(c, kind, chatId, userId, title) {
+  const rec = c.kv ? await c.kv.get(jrKey(chatId, userId), 'json') : null;
+  // Nachricht ans Mitglied: neu senden (mit Benachrichtigung) – klappt das nicht, wird die Warte-Nachricht umgeschrieben
+  const tell = async (text, kb) => {
+    const r = await send(c, userId, text, kb ? { reply_markup: kb } : {});
+    if (rec && rec.wait) await editText(c, { chat: { id: rec.wait.chat }, message_id: rec.wait.msg }, r.ok ? text.split('\n')[0] : text, r.ok ? null : kb || null);
+  };
   if (kind === 'ja') {
     const r = await tg(c, 'approveChatJoinRequest', { chat_id: chatId, user_id: userId });
     const ok = r.ok || /USER_ALREADY_PARTICIPANT/i.test(r.description || '');
-    if (ok) await send(c, userId, `🎉 <b>Du bist drin!</b>\n\nWillkommen bei <b>${esc(title)}</b>. Hier ist dein Menü 👇`, { reply_markup: await homeKb(c) });
+    if (ok) await tell(`🎉 <b>Du bist drin!</b>\n\nWillkommen bei <b>${esc(title)}</b>. ${c.role === 'door' ? 'Regeln, FAQ & Lot-Rechner findest du beim Haupt-Bot 👇' : 'Hier ist dein Menü 👇'}`, await welcomeKb(c));
     if (c.kv) await c.kv.delete(jrKey(chatId, userId));
     return { ok };
   }
   const r = await tg(c, 'declineChatJoinRequest', { chat_id: chatId, user_id: userId });
   if (kind === 'jb') await tg(c, 'banChatMember', { chat_id: chatId, user_id: userId });
-  else if (r.ok) await send(c, userId, `Deine Anfrage für <b>${esc(title)}</b> wurde leider nicht angenommen.`);
+  else if (r.ok) await tell(`Deine Anfrage für <b>${esc(title)}</b> wurde leider nicht angenommen.`);
   if (c.kv) await c.kv.delete(jrKey(chatId, userId));
   return { ok: r.ok || kind === 'jb' };
+}
+
+async function welcomeKb(c) {
+  if (c.role !== 'door') return homeKb(c);
+  return c.mainBot ? { inline_keyboard: [[{ text: `🤖 Zum ${c.brand}-Bot`, url: `https://t.me/${c.mainBot}?start=start` }]] } : null;
+}
+
+// ─────────────────────────────────────────────────────────────────────
+//  EINLASS-BOT  (ROLE=door): nur Beitritte – Regeln schicken, Karten an Admins, annehmen/ablehnen
+// ─────────────────────────────────────────────────────────────────────
+
+async function doorUpdate(c, u) {
+  if (u.chat_join_request) return onJoinRequest(c, u.chat_join_request);
+  if (u.callback_query) {
+    const q = u.callback_query;
+    if (/^(acc:|j[anb]:|jall$|jcards$|jm:|noop$)/.test(q.data || '')) return onCallback(c, q);
+    return tg(c, 'answerCallbackQuery', { callback_query_id: q.id });
+  }
+  const msg = u.message;
+  if (!msg || !msg.chat || msg.chat.type !== 'private' || !msg.from) return;
+  const cmd = parseCommand(msg.text, await botUsername(c));
+  if (!isAdmin(c, msg.from.id)) {
+    return send(c, msg.chat.id, `👋 Ich bin der <b>Einlass</b> von ${esc(c.brand)} und kümmere mich nur um Beitritte.\n\nRegeln, FAQ, Statistik & Lot-Rechner findest du beim Haupt-Bot 👇`, { reply_markup: await welcomeKb(c) });
+  }
+  if (cmd && cmd.name === 'anfragen') return joinsCommand(c, msg);
+  if (cmd && cmd.name === 'annahme') return joinModeCommand(c, msg);
+  if (cmd && cmd.name === 'id') return send(c, msg.chat.id, `🪪 Deine User-ID: <code>${msg.from.id}</code>`);
+  const n = (await pendingJoins(c)).length;
+  return send(c, msg.chat.id, `🚪 <b>Einlass-Bot</b>\n\nHier landen alle Beitrittsanfragen als Karte mit ✅ Annehmen / ❌ Ablehnen.\n\nOffen: <b>${n}</b>\n/anfragen – offene Anfragen, alle Unauffälligen auf einmal annehmen\n/annahme – 👮 manuell oder ⚡ automatisch`);
+}
+
+async function runDoorSetup(c, origin) {
+  const rows = [];
+  const ok = (label, r, detail = '') => rows.push(`<li class="${r ? 'ok' : 'bad'}"><b>${r ? '✅' : '❌'} ${label}</b>${detail ? `<br><small>${detail}</small>` : ''}</li>`);
+  const me = await tg(c, 'getMe');
+  ok('Einlass-Bot', me.ok, me.ok ? `@${me.result.username}` : esc(me.description));
+  if (!me.ok) return page('Einlass-Bot', `<ul>${rows.join('')}</ul>`);
+  BOT_USERNAME = me.result.username;
+  const wh = await tg(c, 'setWebhook', { url: `${origin}/webhook`, secret_token: c.secret, allowed_updates: ['message', 'callback_query', 'chat_join_request'], drop_pending_updates: true });
+  ok('Webhook verbunden', wh.ok, wh.ok ? `${origin}/webhook` : esc(wh.description));
+  await tg(c, 'setMyCommands', { commands: [{ command: 'start', description: '🚪 Was macht dieser Bot?' }] });
+  for (const a of c.admins) {
+    await tg(c, 'setMyCommands', { commands: [
+      { command: 'anfragen', description: '🚪 Offene Beitrittsanfragen' },
+      { command: 'annahme', description: '👮 Manuell oder automatisch annehmen' },
+    ], scope: { type: 'chat', chat_id: a } });
+  }
+  await tg(c, 'setMyDescription', { description: `Der Einlass von ${c.brand}: Ich schicke dir die Community-Regeln und schalte dich nach der Prüfung frei.` });
+  await tg(c, 'setMyShortDescription', { short_description: `Einlass · ${c.brand}` });
+
+  let allOk = true;
+  for (const [label, chat] of [['Community-Gruppe', c.groupId], ['Signals-Kanal', c.signalsId]]) {
+    if (!chat) continue;
+    const m = await tg(c, 'getChatMember', { chat_id: chat, user_id: me.result.id });
+    const good = m.ok && m.result.status === 'administrator' && m.result.can_invite_users;
+    if (!good) allOk = false;
+    ok(`Admin in ${label}`, good, good ? 'Darf Beitritte annehmen' : `Füge @${me.result.username} als Admin hinzu – Recht <b>„Nutzer hinzufügen“ / „Einladungslinks“</b> reicht.`);
+  }
+  for (const a of c.admins) {
+    const r = await send(c, a, '✅ <b>Einlass-Bot ist bereit.</b>\nAb jetzt bekommst du hier alle Beitrittsanfragen. /anfragen zeigt die offenen.');
+    ok(`Chat mit Admin ${a}`, r.ok, r.ok ? 'Testnachricht geschickt' : `Öffne @${me.result.username} und tippe <b>Start</b>, dann diese Seite neu laden.`);
+  }
+  // Erst wenn alles passt, gibt der Haupt-Bot die Anfragen ab – vorher bleibt alles wie gehabt.
+  if (c.kv) {
+    if (allOk) await c.kv.put('door', me.result.username);
+    else await c.kv.delete('door');
+  }
+  ok('Übernahme vom Haupt-Bot', allOk, allOk ? 'Beitrittsanfragen laufen ab jetzt über den Einlass-Bot.' : 'Noch nicht – bis dahin kümmert sich weiter der Haupt-Bot.');
+  return page('🚪 Einlass-Bot', `<ul>${rows.join('')}</ul>`);
 }
 
 async function pendingJoins(c) {
@@ -774,6 +857,7 @@ async function onCallback(c, q) {
       if (stored && stored.rules) return answer('Danke – deine Anfrage wird schon geprüft. ⏳');
       const rec = stored || { from: q.from, bio: '', chat: { id: chatId, title: c.brand }, date: Date.now() };
       rec.rules = true;
+      rec.wait = { chat: msg.chat.id, msg: msg.message_id };
       await sendJoinCard(c, rec);
       await editText(c, msg, `✅ <b>Danke, ${esc(q.from.first_name || 'Trader')}!</b>\n\nDeine Anfrage wird kurz geprüft – du bekommst hier Bescheid, sobald du drin bist. ⏳`, null);
       return answer('Danke! ⏳');
@@ -781,7 +865,7 @@ async function onCallback(c, q) {
     const r = await tg(c, 'approveChatJoinRequest', { chat_id: chatId, user_id: q.from.id });
     const already = !r.ok && /USER_ALREADY_PARTICIPANT/i.test(r.description || '');
     if (r.ok || already) {
-      await editText(c, msg, `✅ <b>Du bist drin!</b>\n\nWillkommen bei ${esc(c.brand)}. Hier ist dein Menü 👇`, await homeKb(c));
+      await editText(c, msg, `✅ <b>Du bist drin!</b>\n\nWillkommen bei ${esc(c.brand)}. ${c.role === 'door' ? 'Regeln, FAQ & Lot-Rechner findest du beim Haupt-Bot' : 'Hier ist dein Menü'} 👇`, await welcomeKb(c));
       return answer('Willkommen! 🎉');
     }
     await editText(c, msg, '⏳ Diese Anfrage ist abgelaufen. Bitte tritt einfach nochmal über den Einladungs-Link bei.', null);
@@ -1853,6 +1937,7 @@ async function postTradingViewAlert(c, raw) {
 // ─────────────────────────────────────────────────────────────────────
 
 async function runSetup(c, origin) {
+  if (c.role === 'door') return runDoorSetup(c, origin);
   const rows = [];
   const ok = (label, r, detail = '') => rows.push(`<li class="${r ? 'ok' : 'bad'}"><b>${r ? '✅' : '❌'} ${label}</b>${detail ? `<br><small>${detail}</small>` : ''}</li>`);
 
@@ -1966,7 +2051,7 @@ async function connectBot(c, request, origin) {
   }
   const test = await tg({ ...c, token }, 'getMe');
   if (!test.ok) return page('❌ Telegram kennt diesen Token nicht', `<p>${esc(test.description)}</p><p>Kopiere den Token nochmal bei @BotFather.</p>`);
-  await c.kv.put('bot_token', token);
+  await c.kv.put(tokenKey(c), token);
   c.token = token;
   BOT_USERNAME = null;
   return runSetup(c, origin);

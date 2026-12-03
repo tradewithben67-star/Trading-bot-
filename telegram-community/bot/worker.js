@@ -2045,12 +2045,17 @@ function connectPage(c, url) {
 async function connectBot(c, request, origin) {
   if (!c.kv) return page('⚠️ Speicher fehlt', '<p>Der KV-Speicher ist nicht verbunden.</p>');
   const form = await request.formData().catch(() => null);
-  const token = String((form && form.get('token')) || '').trim();
-  if (!/^\d+:[\w-]{30,}$/.test(token)) {
-    return page('❌ Das sieht nicht wie ein Bot-Token aus', '<p>Ein Bot-Token sieht so aus: <code>7123456789:AAF…</code> (Zahlen, Doppelpunkt, Buchstaben). Geh zurück und versuch es nochmal.</p>');
+  // Tolerant: findet den Token auch in der kompletten BotFather-Nachricht, ignoriert Leerzeichen/Zeilenumbrüche/unsichtbare Zeichen
+  const raw = String((form && form.get('token')) || '');
+  const clean = raw.replace(/[\s\u00A0\u200B-\u200D\u2060\uFEFF]/g, '').replace(/[‐-―−]/g, '-');
+  const found = /(\d{6,12}:[A-Za-z0-9_-]{30,})/.exec(clean);
+  const token = found ? found[1] : '';
+  const shown = esc(clean.slice(0, 6)) + (clean.length > 6 ? '…' : '') + ` (${clean.length} Zeichen)`;
+  if (!token) {
+    return page('❌ Kein Token gefunden', `<p>Eingefügt wurde: <code>${shown}</code></p><p>Ein Bot-Token sieht so aus: <code>7123456789:AAF…</code> – Zahlen, Doppelpunkt, dann ca. 35 Buchstaben.</p><p><b>Tipp:</b> In @BotFather auf den Token <b>tippen</b> (nicht gedrückt halten) – dann ist er kopiert. Du kannst auch die ganze Nachricht einfügen.</p>`);
   }
   const test = await tg({ ...c, token }, 'getMe');
-  if (!test.ok) return page('❌ Telegram kennt diesen Token nicht', `<p>${esc(test.description)}</p><p>Kopiere den Token nochmal bei @BotFather.</p>`);
+  if (!test.ok) return page('❌ Telegram kennt diesen Token nicht', `<p>Gefunden: <code>${esc(token.slice(0, 6))}…</code> · Antwort von Telegram: ${esc(test.description)}</p><p>Hast du bei @BotFather den Token neu erstellt (/revoke)? Dann gilt nur noch der neueste. Hol ihn dir mit <code>/mybots</code> ➜ Bot wählen ➜ <b>API Token</b>.</p>`);
   await c.kv.put(tokenKey(c), token);
   c.token = token;
   BOT_USERNAME = null;

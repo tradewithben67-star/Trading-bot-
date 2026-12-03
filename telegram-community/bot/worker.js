@@ -106,7 +106,7 @@ Schön, dass du bei <b>{brand}</b> bist. So startest du:
 
   joinRequest: `👋 Hey {name}!
 
-Du möchtest <b>{chat}</b> beitreten. Bitte lies kurz unsere Regeln und bestätige sie – danach wirst du sofort freigeschaltet.
+Du möchtest <b>{chat}</b> beitreten. Bitte lies kurz unsere Regeln und bestätige sie – {after}
 
 `,
 
@@ -126,6 +126,11 @@ Am einfachsten über die Buttons unter dem geposteten Signal.
 🏃 <b>Running:</b> /running ➜ Signal wählen ➜ Pips eintippen. Oder Button unter der Karte (z. B. <code>85</code>) ➜ wird unter dem Signal gepostet.
 Oder: <code>/update ID tp1</code> · <code>running 85</code> (läuft mit +85 Pips) · <code>partial 50</code> (Partials nehmen) · <code>slbe</code> (SL auf BE ziehen) · <code>be</code> (BE erreicht) · <code>reentry</code> · <code>sl</code> · <code>cancel</code> · <code>close 1.5</code>
 Freitext: <code>/update ID Teilgewinne sichern!</code>
+
+<b>Beitritte</b>
+Jede Anfrage kommt als Karte mit ✅ Annehmen / ❌ Ablehnen (auffällige Profile sind markiert).
+/anfragen – offene Anfragen, „Alle unauffälligen annehmen“
+/annahme – zwischen 👮 manuell und ⚡ automatisch wechseln
 
 <b>Beliebige Posts</b>
 Schick mir einfach Text, Foto, Video oder Sprachnachricht ➜ ich frage, wohin damit.
@@ -411,6 +416,10 @@ async function onPrivate(c, msg) {
       return previewSignal(c, msg);
     case 'update':
       return updateCommand(c, msg, cmd.args);
+    case 'anfragen':
+      return joinsCommand(c, msg);
+    case 'annahme':
+      return joinModeCommand(c, msg);
     case 'running':
     case 'run':
       return runningCommand(c, msg, cmd.args);
@@ -588,14 +597,148 @@ async function antiLink(c, msg, ctx) {
 //  BEITRITTSANFRAGEN  (Regeln bestätigen ➜ automatisch freischalten)
 // ─────────────────────────────────────────────────────────────────────
 
+// Modus: „manual“ (Standard) = nach dem Bestätigen der Regeln bekommt der Admin eine Karte mit ✅/❌,
+//        „auto“ = sofort freischalten. Umschalten mit /annahme.
+async function joinMode(c) {
+  return (c.kv && (await c.kv.get('joinMode'))) || 'manual';
+}
+const jrKey = (chatId, userId) => `jr:${chatId}:${userId}`;
+
 async function onJoinRequest(c, req) {
+  const manual = (await joinMode(c)) === 'manual';
+  const rec = { from: req.from, bio: req.bio || '', chat: { id: req.chat.id, title: req.chat.title || c.brand }, date: Date.now(), rules: false };
+  if (c.kv) await c.kv.put(jrKey(req.chat.id, req.from.id), JSON.stringify(rec), { expirationTtl: 30 * 86400 });
   const name = esc(req.from.first_name || 'Trader');
-  const text = fill(c, TEXT.joinRequest, { name, chat: esc(req.chat.title || c.brand) }) + fill(c, TEXT.rules);
+  const after = manual ? 'danach prüfe ich kurz deine Anfrage und schalte dich frei.' : 'danach wirst du sofort freigeschaltet.';
+  const text = fill(c, TEXT.joinRequest, { name, chat: esc(rec.chat.title), after }) + fill(c, TEXT.rules);
   const r = await send(c, req.user_chat_id || req.from.id, text, {
     reply_markup: { inline_keyboard: [[{ text: '✅ Regeln gelesen & akzeptiert', callback_data: `acc:${req.chat.id}` }]] },
   });
-  // Falls die Nachricht nicht zugestellt werden kann: lieber freischalten als ewig warten lassen.
-  if (!r.ok) await tg(c, 'approveChatJoinRequest', { chat_id: req.chat.id, user_id: req.from.id });
+  if (r.ok) return;
+  // Nachricht kam nicht an: automatisch ➜ lieber freischalten, manuell ➜ trotzdem dem Admin vorlegen.
+  if (manual) return sendJoinCard(c, rec, '⚠️ Konnte die Regeln nicht schicken (Bot blockiert?)');
+  await tg(c, 'approveChatJoinRequest', { chat_id: req.chat.id, user_id: req.from.id });
+}
+
+// Typische Muster von Fake-Gurus, Betrügern und Admin-Kopien
+const SUS = /(admin|support|official|offiziell|moderator|\bmod\b|team|goldtrader|\bgtb\b|vip|signal|invest|profit|mentor|coach|forex|krypto|crypto|btc|bitcoin|\bfx\b|money|rich|passive|income|einkommen|whatsapp|💰|💸|📈|🚀|💯)/i;
+
+function joinFlags(from, bio, photos) {
+  const f = [];
+  const name = `${from.first_name || ''} ${from.last_name || ''} ${from.username || ''}`;
+  const m = SUS.exec(name);
+  if (m) f.push(`Name/Username enthält „${esc(m[1])}“`);
+  if (/(t\.me\/|https?:\/\/|www\.|@\w{4,})/i.test(bio || '')) f.push('Link oder Kontakt in der Bio');
+  const mb = SUS.exec(bio || '');
+  if (mb) f.push(`Bio enthält „${esc(mb[1])}“`);
+  if (!from.username && photos === 0) f.push('Kein Username und kein Profilbild');
+  return f;
+}
+
+async function sendJoinCard(c, rec, extra = '') {
+  const u = rec.from;
+  const ph = await tg(c, 'getUserProfilePhotos', { user_id: u.id, limit: 1 });
+  const photos = ph.ok ? ph.result.total_count : -1;
+  const flags = joinFlags(u, rec.bio, photos);
+  if (extra) flags.unshift(extra);
+  rec.flags = flags;
+  if (c.kv) await c.kv.put(jrKey(rec.chat.id, u.id), JSON.stringify(rec), { expirationTtl: 30 * 86400 });
+  const full = esc(`${u.first_name || ''} ${u.last_name || ''}`.trim() || 'Ohne Namen');
+  const text = `🚪 <b>Beitrittsanfrage</b> · ${esc(rec.chat.title)}
+
+👤 <a href="tg://user?id=${u.id}">${full}</a> ${u.username ? '@' + esc(u.username) : '<i>(kein Username)</i>'}
+🆔 <code>${u.id}</code>${u.language_code ? ` · 🌐 ${esc(u.language_code)}` : ''}${u.is_premium ? ' · ⭐ Premium' : ''}
+🖼 Profilbild: ${photos > 0 ? 'ja' : photos === 0 ? 'nein' : '?'}
+📝 Bio: ${rec.bio ? esc(rec.bio) : '–'}
+${rec.rules ? '✅ Regeln akzeptiert' : '⏳ Regeln noch nicht bestätigt'}
+
+${flags.length ? `⚠️ <b>Auffällig:</b>\n${flags.map((x) => '• ' + x).join('\n')}` : '🟢 Nichts Auffälliges'}`;
+  const k = `${rec.chat.id}:${u.id}`;
+  const kb = { inline_keyboard: [
+    [{ text: '✅ Annehmen', callback_data: `ja:${k}` }, { text: '❌ Ablehnen', callback_data: `jn:${k}` }],
+    [{ text: '🚫 Ablehnen & sperren', callback_data: `jb:${k}` }],
+  ] };
+  for (const a of c.admins) await send(c, a, text, { reply_markup: kb });
+}
+
+async function decideJoin(c, q, data, answer) {
+  const [kind, chatId, userId] = data.split(':');
+  const rec = c.kv ? JSON.parse((await c.kv.get(jrKey(chatId, userId))) || 'null') : null;
+  const title = rec ? rec.chat.title : c.brand;
+  const who = esc(q.from.first_name || 'Admin');
+  const r = await joinAct(c, kind, chatId, userId, title);
+  if (!r.ok) {
+    await editText(c, q.message, `${q.message.text ? esc(q.message.text) : ''}\n\nℹ️ <b>Nicht mehr offen</b> – schon erledigt oder zurückgezogen.`, null);
+    return answer('Anfrage ist nicht mehr offen.');
+  }
+  const label = kind === 'ja' ? '✅ <b>Angenommen</b>' : kind === 'jb' ? '🚫 <b>Abgelehnt & gesperrt</b>' : '❌ <b>Abgelehnt</b>';
+  await editText(c, q.message, `${esc(q.message.text || '')}\n\n${label} von ${who}`, null);
+  return answer(kind === 'ja' ? 'Angenommen ✅' : 'Abgelehnt');
+}
+
+// Annehmen/Ablehnen ausführen + Mitglied benachrichtigen
+async function joinAct(c, kind, chatId, userId, title) {
+  if (kind === 'ja') {
+    const r = await tg(c, 'approveChatJoinRequest', { chat_id: chatId, user_id: userId });
+    const ok = r.ok || /USER_ALREADY_PARTICIPANT/i.test(r.description || '');
+    if (ok) await send(c, userId, `🎉 <b>Du bist drin!</b>\n\nWillkommen bei <b>${esc(title)}</b>. Hier ist dein Menü 👇`, { reply_markup: await homeKb(c) });
+    if (c.kv) await c.kv.delete(jrKey(chatId, userId));
+    return { ok };
+  }
+  const r = await tg(c, 'declineChatJoinRequest', { chat_id: chatId, user_id: userId });
+  if (kind === 'jb') await tg(c, 'banChatMember', { chat_id: chatId, user_id: userId });
+  else if (r.ok) await send(c, userId, `Deine Anfrage für <b>${esc(title)}</b> wurde leider nicht angenommen.`);
+  if (c.kv) await c.kv.delete(jrKey(chatId, userId));
+  return { ok: r.ok || kind === 'jb' };
+}
+
+async function pendingJoins(c) {
+  if (!c.kv) return [];
+  const out = [];
+  let cursor;
+  do {
+    const l = await c.kv.list({ prefix: 'jr:', cursor });
+    for (const k of l.keys) { const v = await c.kv.get(k.name, 'json'); if (v) out.push(v); }
+    cursor = l.list_complete ? null : l.cursor;
+  } while (cursor && out.length < 200);
+  return out.sort((a, b) => a.date - b.date);
+}
+
+// /anfragen ➜ Übersicht + „Alle unauffälligen annehmen“
+async function joinsCommand(c, msg) {
+  const all = await pendingJoins(c);
+  const mode = await joinMode(c);
+  if (!all.length) return send(c, msg.chat.id, `✅ Keine offenen Beitrittsanfragen.\n\nModus: ${mode === 'manual' ? '👮 Manuell (du bestätigst)' : '⚡ Automatisch'} · ändern mit /annahme`);
+  const ready = all.filter((r) => r.rules && r.flags && !r.flags.length);
+  const lines = all.slice(0, 25).map((r) => `${!r.rules ? '⏳' : r.flags && r.flags.length ? '⚠️' : '🟢'} ${esc(r.from.first_name || '?')}${r.from.username ? ' @' + esc(r.from.username) : ''} · ${esc(r.chat.title)}`);
+  const kb = [];
+  if (ready.length) kb.push([{ text: `✅ Alle unauffälligen annehmen (${ready.length})`, callback_data: 'jall' }]);
+  kb.push([{ text: '📋 Karten nochmal schicken', callback_data: 'jcards' }]);
+  return send(c, msg.chat.id, `🚪 <b>Offene Beitrittsanfragen: ${all.length}</b>\n\n${lines.join('\n')}${all.length > 25 ? '\n…' : ''}\n\n🟢 unauffällig · ⚠️ prüfen · ⏳ Regeln noch nicht bestätigt`, { reply_markup: { inline_keyboard: kb } });
+}
+
+async function joinsBulk(c, q, data, answer) {
+  const all = await pendingJoins(c);
+  if (data === 'jcards') {
+    for (const r of all.filter((x) => x.rules).slice(0, 10)) await sendJoinCard(c, r);
+    return answer('Karten geschickt (max. 10)');
+  }
+  const ready = all.filter((r) => r.rules && r.flags && !r.flags.length).slice(0, 15);
+  let n = 0;
+  for (const r of ready) if ((await joinAct(c, 'ja', r.chat.id, r.from.id, r.chat.title)).ok) n++;
+  const left = all.filter((r) => r.rules && r.flags && !r.flags.length).length - ready.length;
+  await editText(c, q.message, `✅ <b>${n} angenommen.</b>${left > 0 ? `\nNoch ${left} unauffällige übrig – nochmal /anfragen.` : ''}\n\nAuffällige (⚠️) bitte einzeln prüfen: /anfragen ➜ „Karten nochmal schicken“.`, null);
+  return answer(`${n} angenommen`);
+}
+
+async function joinModeCommand(c, msg) {
+  const mode = await joinMode(c);
+  return send(c, msg.chat.id, `🚪 <b>Beitritte</b>\n\nAktuell: ${mode === 'manual' ? '👮 <b>Manuell</b> – du bekommst jede Anfrage als Karte und tippst ✅ oder ❌.' : '⚡ <b>Automatisch</b> – wer die Regeln bestätigt, ist sofort drin.'}`, {
+    reply_markup: { inline_keyboard: [[
+      { text: `${mode === 'manual' ? '✔️ ' : ''}👮 Manuell`, callback_data: 'jm:manual' },
+      { text: `${mode === 'auto' ? '✔️ ' : ''}⚡ Automatisch`, callback_data: 'jm:auto' },
+    ]] },
+  });
 }
 
 // ─────────────────────────────────────────────────────────────────────
@@ -626,6 +769,15 @@ async function onCallback(c, q) {
   // Beitrittsanfrage bestätigen
   if (data.startsWith('acc:')) {
     const chatId = data.slice(4);
+    if ((await joinMode(c)) === 'manual') {
+      const stored = c.kv ? await c.kv.get(jrKey(chatId, q.from.id), 'json') : null;
+      if (stored && stored.rules) return answer('Danke – deine Anfrage wird schon geprüft. ⏳');
+      const rec = stored || { from: q.from, bio: '', chat: { id: chatId, title: c.brand }, date: Date.now() };
+      rec.rules = true;
+      await sendJoinCard(c, rec);
+      await editText(c, msg, `✅ <b>Danke, ${esc(q.from.first_name || 'Trader')}!</b>\n\nDeine Anfrage wird kurz geprüft – du bekommst hier Bescheid, sobald du drin bist. ⏳`, null);
+      return answer('Danke! ⏳');
+    }
     const r = await tg(c, 'approveChatJoinRequest', { chat_id: chatId, user_id: q.from.id });
     const already = !r.ok && /USER_ALREADY_PARTICIPANT/i.test(r.description || '');
     if (r.ok || already) {
@@ -647,6 +799,14 @@ async function onCallback(c, q) {
     return answer();
   }
   if (data.startsWith('p:')) return postToTarget(c, q, data.slice(2), answer);
+  if (/^j[anb]:/.test(data)) return decideJoin(c, q, data, answer);
+  if (data === 'jall' || data === 'jcards') return joinsBulk(c, q, data, answer);
+  if (data.startsWith('jm:')) {
+    const mode = data.slice(3) === 'auto' ? 'auto' : 'manual';
+    if (c.kv) await c.kv.put('joinMode', mode);
+    await editText(c, msg, `🚪 <b>Beitritte</b>\n\nJetzt: ${mode === 'manual' ? '👮 <b>Manuell</b> – du bestätigst jede Anfrage.' : '⚡ <b>Automatisch</b> – wer die Regeln bestätigt, ist sofort drin.'}`, null);
+    return answer('Gespeichert ✅');
+  }
   if (data.startsWith('ur:')) return askRunningPips(c, q, Number(data.slice(3)), answer);
   if (/^u[cb]?:/.test(data)) return quickUpdate(c, q, data, answer);
   return answer();
@@ -1733,6 +1893,8 @@ async function runSetup(c, origin) {
     { command: 'offen', description: '⏳ Laufende Signale' },
     { command: 'update', description: '🔄 Update zu einem Signal' },
     { command: 'running', description: '🏃 Running – Pips zu einem Signal posten' },
+    { command: 'anfragen', description: '🚪 Offene Beitrittsanfragen' },
+    { command: 'annahme', description: '👮 Beitritte: manuell oder automatisch' },
     { command: 'stats', description: '📊 Performance' },
     { command: 'briefing', description: '☀️ Gold-Briefing jetzt senden' },
     { command: 'rueckblick', description: '🗓 Wochenrückblick jetzt senden' },

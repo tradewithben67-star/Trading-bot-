@@ -40,7 +40,7 @@ flowchart TD
 
 **Für Mitglieder**
 - Startmenü mit allen Links, Regeln, Risikohinweis, FAQ und Performance-Statistik
-- Beitrittsanfrage ➜ Bot schickt die Regeln ➜ Mitglied bestätigt ➜ wird automatisch freigeschaltet (hält Spam-Bots fern)
+- Beitrittsanfrage ➜ Bot schickt die Regeln ➜ Mitglied bestätigt ➜ **du** bekommst eine Karte mit ✅ Annehmen / ❌ Ablehnen (auffällige Profile wie Fake-Gurus sind markiert). Mit `/annahme` auf „automatisch“ umschaltbar.
 - Begrüßung neuer Mitglieder im Topic „Vorstellung“
 - `/regeln`, `/stats`, `/faq`, `/disclaimer`
 

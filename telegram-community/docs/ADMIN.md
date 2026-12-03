@@ -89,6 +89,33 @@ Die anderen Buttons fragen einmal nach („Ja, posten“), damit nichts aus Vers
 
 Die ID (`512`) steht auf der Signal-Karte. `/offen` zeigt alle laufenden Signale mit ID.
 
+## Beitritte annehmen
+
+Community und Signals laufen über **Beitrittsanfragen**. Ablauf:
+
+1. Jemand tippt auf den Einladungslink ➜ „Beitritt anfragen“.
+2. Der Bot schickt ihm die Regeln ➜ er tippt **✅ Regeln gelesen & akzeptiert**.
+3. Du bekommst im Bot-Chat eine Karte:
+
+```
+🚪 Beitrittsanfrage · GoldTraderBen | Community
+👤 Lena @lena_t · 🌐 de
+🖼 Profilbild: ja · 📝 Bio: Lerne Trading
+✅ Regeln akzeptiert
+🟢 Nichts Auffälliges
+[ ✅ Annehmen ] [ ❌ Ablehnen ]
+[ 🚫 Ablehnen & sperren ]
+```
+
+4. Ein Tipp ➜ das Mitglied ist drin und bekommt eine Willkommensnachricht (bei ❌ eine freundliche Absage, bei 🚫 nichts).
+
+**⚠️ Markiert** werden typische Fake-Gurus und Betrüger: Namen mit „VIP“, „Forex“, „Mentor“, „Admin“, „Support“, „GoldTrader“ …, Links oder @-Kontakte in der Bio, Profile ohne Username und ohne Bild.
+
+| Befehl | Was passiert |
+|---|---|
+| `/anfragen` | Alle offenen Anfragen, Button **„Alle unauffälligen annehmen“** (praktisch am Launch-Tag) und „Karten nochmal schicken“ |
+| `/annahme` | Umschalten: 👮 **Manuell** (du bestätigst, Standard) oder ⚡ **Automatisch** (Regeln bestätigt = sofort drin) |
+
 ## Alles andere posten
 
 Schick dem Bot **irgendeine Nachricht**: Text, Foto mit Text, Video, Sprachnachricht, Umfrage.

@@ -123,7 +123,8 @@ Reihenfolge: Paar · buy/sell · Entry · Stop · TP1 · TP2 · TP3
 
 <b>Signal-Updates</b>
 Am einfachsten über die Buttons unter dem geposteten Signal.
-Oder: <code>/update ID tp1</code> · <code>partial 50</code> (Partials nehmen) · <code>slbe</code> (SL auf BE ziehen) · <code>be</code> (BE erreicht) · <code>reentry</code> · <code>sl</code> · <code>cancel</code> · <code>close 1.5</code>
+🏃 <b>Running:</b> Button antippen ➜ Pips eintippen (z. B. <code>85</code>) ➜ wird unter dem Signal gepostet.
+Oder: <code>/update ID tp1</code> · <code>running 85</code> (läuft mit +85 Pips) · <code>partial 50</code> (Partials nehmen) · <code>slbe</code> (SL auf BE ziehen) · <code>be</code> (BE erreicht) · <code>reentry</code> · <code>sl</code> · <code>cancel</code> · <code>close 1.5</code>
 Freitext: <code>/update ID Teilgewinne sichern!</code>
 
 <b>Beliebige Posts</b>
@@ -361,6 +362,8 @@ async function onPrivate(c, msg) {
   const cmd = parseCommand(msg.text, await botUsername(c));
 
   if (!cmd) {
+    const rt = msg.reply_to_message;
+    if (admin && rt && rt.from && rt.from.is_bot && RUN_ASK.test(rt.text || '')) return runningReply(c, msg);
     if (admin) return askPostTarget(c, msg);
     return sendHome(c, msg.chat.id);
   }
@@ -641,6 +644,7 @@ async function onCallback(c, q) {
     return answer();
   }
   if (data.startsWith('p:')) return postToTarget(c, q, data.slice(2), answer);
+  if (data.startsWith('ur:')) return askRunningPips(c, q, Number(data.slice(3)), answer);
   if (/^u[cb]?:/.test(data)) return quickUpdate(c, q, data, answer);
   return answer();
 }
@@ -896,7 +900,7 @@ function adminCard(c, sig, id, final) {
 
 const ACTIONS = {
   tp1: '🎯 TP1', tp2: '🎯 TP2', tp3: '🎯 TP3', tp4: '🎯 TP4', tp5: '🎯 TP5',
-  sl: '🛑 Stop-Loss', slbe: '🛡 SL auf BE', be: '⚖️ BE erreicht', cancel: '❌ Storno', close: '✅ Geschlossen', reentry: '🔁 Re-Entry', partial: '💰 Partials',
+  sl: '🛑 Stop-Loss', slbe: '🛡 SL auf BE', be: '⚖️ BE erreicht', cancel: '❌ Storno', close: '✅ Geschlossen', reentry: '🔁 Re-Entry', partial: '💰 Partials', running: '🏃 Running',
 };
 
 function quickKb(id, nTps, hits) {
@@ -915,6 +919,7 @@ function quickKb(id, nTps, hits) {
       ? { text: '✔️ SL auf BE', callback_data: 'noop' }
       : { text: '🛡 SL auf BE ziehen', callback_data: `u:${id}:slbe:${hits}` },
   ]);
+  rows.push([{ text: '🏃 Running (Pips eintragen)', callback_data: `ur:${id}` }]);
   // Trade beendet
   rows.push([
     { text: '⚖️ BE erreicht', callback_data: `u:${id}:be:${hits}` },
@@ -982,6 +987,36 @@ async function quickUpdate(c, q, data, answer) {
   return answer(`${ACTIONS[act]} gepostet ✅`);
 }
 
+// ── Running: Admin trägt die aktuellen Pips selbst ein ──
+const RUN_ASK = /Running · Signal (\d+)/;
+
+async function askRunningPips(c, q, id, answer) {
+  await send(c, q.message.chat.id, `🏃 <b>Running · Signal ${id}</b>\nWie viele Pips läuft der Trade gerade?\n\nAntworte einfach mit der Zahl, z. B. <code>85</code> oder <code>-20</code>.\nOptional mit Notiz: <code>85 Läuft sauber Richtung TP2</code>`, {
+    reply_markup: { force_reply: true, input_field_placeholder: 'Pips, z. B. 85' },
+  });
+  return answer('Pips eintippen 👇');
+}
+
+function parsePips(text) {
+  const m = /^\s*([+\-−]?\d+(?:[.,]\d+)?)\s*(?:pips?)?\b\s*([\s\S]*)$/i.exec(String(text || ''));
+  if (!m) return null;
+  return { pips: Number(m[1].replace('−', '-').replace(',', '.')), note: m[2].trim() };
+}
+
+async function runningReply(c, msg) {
+  const id = Number(RUN_ASK.exec(msg.reply_to_message.text)[1]);
+  const p = parsePips(msg.text);
+  if (!p) {
+    return send(c, msg.chat.id, `🏃 <b>Running · Signal ${id}</b>\nBitte nur die Pips als Zahl, z. B. <code>85</code> oder <code>-20</code>.`, {
+      reply_markup: { force_reply: true, input_field_placeholder: 'Pips, z. B. 85' },
+    });
+  }
+  const r = await publishUpdate(c, id, 'running', p.note, null, p.pips);
+  return send(c, msg.chat.id, r.ok ? `✅ 🏃 Running <b>${fmtPips(p.pips)}</b> zu Signal <code>${id}</code> gepostet.` : `❌ ${esc(r.error)}`);
+}
+
+const fmtPips = (n) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(n).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Pips`;
+
 async function updateCommand(c, msg, args) {
   const m = /^(\d+)\s*([\s\S]*)$/.exec(args);
   if (!m) return send(c, msg.chat.id, 'Format: <code>/update ID tp1</code> · <code>partial 50</code> · <code>slbe</code> · <code>be</code> · <code>sl</code> · <code>cancel</code> · <code>close 1.5</code> · oder Freitext\n\n/offen zeigt die IDs.');
@@ -993,6 +1028,13 @@ async function updateCommand(c, msg, args) {
     if (!sig || sig.error) return send(c, msg.chat.id, `❌ Signal <code>${id}</code> nicht gefunden. Nutze den 🔁-Button unter der Signal-Karte oder poste ein neues /signal.`);
     const re = await postReentry(c, id, sig, rec.cmd);
     return send(c, msg.chat.id, re.ok ? `✅ Re-Entry gepostet · neue ID <code>${re.id}</code>\nUpdates dazu: <code>/update ${re.id} tp1</code>` : `❌ ${esc(re.error)}`);
+  }
+  const run = /^(?:running|run|läuft)\b\s*([\s\S]*)$/i.exec(rest);
+  if (run) {
+    const p = parsePips(run[1]);
+    if (!p) return send(c, msg.chat.id, 'Format: <code>/update ID running 85</code> (Pips, auch negativ möglich)');
+    const r = await publishUpdate(c, id, 'running', p.note, null, p.pips);
+    return send(c, msg.chat.id, r.ok ? `✅ 🏃 Running <b>${fmtPips(p.pips)}</b> zu Signal <code>${id}</code> gepostet.` : `❌ ${esc(r.error)}`);
   }
   const a = /^(tp[1-5]|slbe|sl|be|cancel|close|partials?)\b\s*([\s\S]*)$/i.exec(rest);
   let act = 'text';
@@ -1054,6 +1096,13 @@ function updateText(sig, act, extra, rValue, wasWin) {
     const share = /^\d{1,3}$/.test(String(extra || '').replace('%', '').trim()) ? `${String(extra).replace('%', '').trim()} %` : null;
     return `💰 <b>Partials nehmen!</b>${head}\nSichert jetzt ${share ? `<b>${share}</b> eurer Position` : 'einen Teil eurer Position (z. B. 50 %)'} – der Rest läuft weiter. 🔒` + (share ? '' : note);
   }
+  if (act === 'running') {
+    const pips = rValue || 0;
+    const risk = sig && sig.entry && sig.sl ? Math.abs(sig.entry - sig.sl) * 10 : 0;
+    const r = risk && isGold(sig) ? ` · <b>${pips >= 0 ? '+' : '−'}${num1(Math.abs(pips) / risk)}R</b>` : '';
+    const line = pips > 0 ? 'Trade läuft im Plus – weiter geht’s. 🔥' : pips < 0 ? 'Trade läuft – der Stop bleibt gesetzt. ⏳' : 'Trade läuft um den Entry. ⏳';
+    return `🏃 <b>Running</b>${head}\n<b>${fmtPips(pips)}</b>${r}\n${line}` + note;
+  }
   if (act === 'slbe') return `🛡 <b>SL auf Break-Even ziehen!</b>${head}\nSetzt euren Stop-Loss jetzt auf euren Einstiegspreis – ab hier ist der Trade risikofrei. 🔒` + note;
   if (act === 'be') {
     if (wasWin) return `⚖️ <b>Break-Even erreicht</b>${head}\nRest-Position bei Entry geschlossen – die Gewinne aus den Zielen bleiben gesichert. ✅` + note;
@@ -1076,6 +1125,8 @@ function applyResult(rec, act, rValue) {
     rec.status = 'win';
     rec.r = Math.max(rec.r || 0, r ? r.r : 0);
     if (n >= rec.tps.length) rec.done = true;
+  } else if (act === 'running') {
+    rec.run = rValue;
   } else if (act === 'sl') {
     if (rec.status !== 'win') {
       rec.status = 'loss';
@@ -1164,9 +1215,9 @@ async function openSignalsText(c) {
   if (!open.length) return '✅ Keine laufenden Signale.';
   const lines = open.slice(0, 30).map((s) => {
     const state = s.hits.length ? `TP${Math.max(...s.hits)} ✔️` : 'offen';
-    return `<code>${s.id}</code> · ${s.dir === 'LONG' ? '🟢' : '🔴'} ${esc(s.pair)} ${dirLabel(s)} · ${state}`;
+    return `<code>${s.id}</code> · ${s.dir === 'LONG' ? '🟢' : '🔴'} ${esc(s.pair)} ${dirLabel(s)} · ${state}${typeof s.run === 'number' ? ` · 🏃 ${fmtPips(s.run)}` : ''}`;
   });
-  return `⏳ <b>Laufende Signale</b>\n\n${lines.join('\n')}\n\nUpdate: <code>/update ID tp1</code>`;
+  return `⏳ <b>Laufende Signale</b>\n\n${lines.join('\n')}\n\nUpdate: <code>/update ID tp1</code> · <code>/update ID running 85</code>`;
 }
 
 // ─────────────────────────────────────────────────────────────────────

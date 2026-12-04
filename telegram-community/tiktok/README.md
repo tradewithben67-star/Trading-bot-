@@ -45,7 +45,25 @@ ffmpeg -i promo.mp4 -i sfx.wav -map 0:v -map 1:a -c:v copy -af loudnorm=I=-14:TP
 
 ## Launch-Kampagne (März → 8. April 2027)
 
-`spot.html` ist eine Vorlage für kurze Spots im Keynote-Stil (Text, Countdown, Handy-Szene, Chart, Logo-Ende).
+`spot.html` ist die Vorlage für die Spots im **Comic-Look**, also in derselben Welt wie der Cartoon „Bens Geschichte“.
+
+**Aussehen:**
+- Comic-Schrift mit Kontur
+- Ben und andere Figuren aus `cartoon/toon.js` (die Bibliothek teilen sich Spots und Cartoon)
+- Gold-Wischer beim Folienwechsel
+- Kamera-Schläge mit Speedlines
+- Comic-Raster, Lichtlecks und Filmkorn
+
+**Folientypen:** Text, Countdown, Handy-Szene, Chart, Statistik, Kapitel, Liste und Logo-Ende.
+Neu ist `trade`: ein animierter Chart, der zeigt, wie ein Signal abläuft (Entry-Zone → Einstieg → Stop schützt → TP1 + Stop auf Entry → TP2).
+
+**Illustrationen:** Jede Textfolie kann mit `"art": "<name>"` eine Zeichnung bekommen. Die Zeichnung reagiert auf die Stimme, zum Beispiel stürzt der Chart genau bei „gescheitert“ ab. Verfügbare Namen:
+`tried` · `crash` · `mistakes` · `crowd` · `glow` · `calendar` · `rules` · `promise` · `stats` · `together` · `birthday` · `speed` · `think` · `weight` · `coins` · `never` · `talk` · `vote` · `back` · `stay` · `live` · `oldnew` · `tally`
+
+Statistik-, Countdown-, Kapitel- und Logo-Folien bekommen ihre Zeichnung automatisch. Listen mit höchstens 5 Punkten auch: dort zeigt Ben auf die Liste.
+
+Nicht gesprochene Textfolien können mit `"step": 1.0` langsamer Zeile für Zeile erscheinen.
+
 Jeder Spot ist eine JSON-Datei in `spots/` (erzeugt von `spots/generate.py`). Bauen inkl. Soundeffekten:
 ```
 python3 make_spot.py spots/01-teaser.json out/01-teaser.mp4

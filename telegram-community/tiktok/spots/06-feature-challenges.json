@@ -1,12 +1,14 @@
 {
- "duration": 21,
+ "duration": 22.4,
  "aura": true,
  "slides": [
   {
    "type": "text",
    "t": 0.15,
-   "end": 3.0,
-   "y": 720,
+   "end": 4.4,
+   "step": 1.0,
+   "y": 1020,
+   "art": "talk",
    "lines": [
     {
      "text": "Damals:",
@@ -40,17 +42,18 @@
   },
   {
    "type": "phone",
-   "t": 3.4,
-   "end": 9.0,
+   "t": 4.8,
+   "end": 10.4,
    "screen": "challenge",
    "title": "Jede Woche.",
    "sub": "Challenge, Gold-Prognose und Quiz."
   },
   {
    "type": "text",
-   "t": 9.4,
-   "end": 12.3,
-   "y": 720,
+   "t": 10.8,
+   "end": 13.7,
+   "y": 1060,
+   "art": "vote",
    "lines": [
     {
      "text": "Wo steht Gold",
@@ -77,7 +80,7 @@
   },
   {
    "type": "end",
-   "t": 12.8,
+   "t": 14.2,
    "end": 99,
    "cta": "Sei dabei",
    "small": "Kostenlos · Telegram · Link in der Bio",
@@ -90,16 +93,16 @@
    "soft"
   ],
   [
-   3.45,
+   4.85,
    "soft"
   ],
   [
-   10.05,
+   11.45,
    "big",
-   937
+   1272
   ],
   [
-   12.8,
+   14.2,
    "end",
    650
   ]

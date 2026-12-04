@@ -27,7 +27,7 @@ def phone(screen, title, sub, dur=6.5):
 
 # ── Intro ──
 add({'type': 'stat', 'pre': 'Bis zu', 'value': '89 %', 'label': 'der Privatanleger verlieren mit CFDs Geld.', 'src': 'Laut Pflicht-Risikohinweisen von CFD-Brokern in der EU (je nach Broker unterschiedlich)'}, 3.6)
-add({'type': 'text', 'y': 700, 'lines': [{'text': 'Das Comeback.', 'size': 130}, {'text': 'Diesmal richtig.', 'size': 130, 'gold': True},
+add({'type': 'text', 'y': 1040, 'art': 'glow', 'lines': [{'text': 'Das Comeback.', 'size': 130}, {'text': 'Diesmal richtig.', 'size': 130, 'gold': True},
                                           {'text': 'Was dich erwartet – Schritt für Schritt.', 'size': 50, 'sub': True}]}, 4.2)
 
 chapter('01', 'Der Aufbau', 'Ein Ordner. Alles drin.')
@@ -54,6 +54,7 @@ add({'type': 'phone', 'screen': 'signal', 'title': 'So sieht ein Signal aus.', '
                {'at': 4.4, 'row': 'f-entry', 'title': 'Die Entry-Zone.', 'sub': 'In diesem Bereich steigst du ein.'},
                {'at': 6.4, 'row': 'f-sl', 'title': 'Der Stop-Loss.', 'sub': 'Hier ist Schluss – dein Risiko ist begrenzt.'},
                {'at': 8.4, 'row': 'f-tp', 'title': 'Die Ziele.', 'sub': 'Mit Pips und Chance-Risiko (R).'}]}, 11.2, 0.9)
+add({'type': 'trade', 'title': 'So läuft der Trade.', 'sub': 'Ein Beispiel – Schritt für Schritt.'}, 10.0)
 bullets('Das bedeutet es', [
     ('🟢', 'BUY / 🔴 SELL', 'Auf steigende oder fallende Kurse'),
     ('📍', 'Entry-Zone', 'Bereich für deinen Einstieg (±3 $)'),
@@ -82,7 +83,7 @@ bullets('Die goldenen Regeln', [
     ('3️⃣', 'Nur ab 2R', 'Gewinn mindestens doppelt so groß wie Risiko'),
     ('4️⃣', 'Bei TP1 absichern', 'Teilgewinn nehmen, Stop auf Entry'),
 ], hold=4.2)
-add({'type': 'text', 'y': 620, 'lines': [{'text': '40 % Treffer', 'size': 150, 'gold': True}, {'text': 'reichen.', 'size': 150},
+add({'type': 'text', 'y': 960, 'art': 'tally', 'lines': [{'text': '40 % Treffer', 'size': 150, 'gold': True}, {'text': 'reichen.', 'size': 150},
                                           {'text': '4 Gewinner × 2R = +8R · 6 Verlierer × 1R = −6R', 'size': 44, 'sub': True},
                                           {'text': 'Ergebnis: +2R. Risiko-Management schlägt Glück.', 'size': 44, 'sub': True}]}, 5.4)
 
@@ -138,7 +139,7 @@ bullets('Die Regeln', [
 ], hold=4.2)
 
 chapter('12', 'Road to …', 'Der Start.')
-add({'type': 'text', 'y': 650, 'lines': [{'text': '8. April 2027.', 'size': 140, 'gold': True}, {'text': 'Live mit 600 €.', 'size': 130},
+add({'type': 'text', 'y': 1060, 'art': 'live', 'lines': [{'text': '8. April 2027.', 'size': 140, 'gold': True}, {'text': 'Live mit 600 €.', 'size': 130},
                                           {'text': 'Jeder Trade öffentlich – Gewinne und Verluste.', 'size': 46, 'sub': True}]}, 4.6)
 add({'type': 'text', 'y': 640, 'lines': [{'text': 'Wichtig.', 'size': 130, 'gold': True},
                                           {'text': 'Alle Inhalte dienen der Bildung.', 'size': 50, 'sub': True},
@@ -147,5 +148,8 @@ add({'type': 'text', 'y': 640, 'lines': [{'text': 'Wichtig.', 'size': 130, 'gold
                                           {'text': 'Riskiere nur, was du verlieren kannst.', 'size': 50, 'sub': True}]}, 5.2)
 slides.append({'type': 'end', 't': round(t + 0.2, 2), 'end': 99, 'cta': 'Sei dabei', 'small': 'Kostenlos · Telegram · Link in der Bio', 'tagline': 'Das Comeback. Ehrlich &amp; transparent.'})
 cfg = {'duration': round(t + 0.2 + 5.5, 1), 'aura': True, 'slides': slides}
+import sys; sys.path.insert(0, HERE)
+from generate import add_hits
+add_hits(cfg)
 json.dump(cfg, open(os.path.join(HERE, '20-erklaervideo.json'), 'w'), ensure_ascii=False, indent=1)
 print('Länge', cfg['duration'], 's ·', len(slides), 'Folien')

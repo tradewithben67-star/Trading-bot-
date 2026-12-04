@@ -4,7 +4,8 @@
  "slides": [
   {
    "type": "text",
-   "y": 740,
+   "y": 1080,
+   "art": "think",
    "lines": [
     {
      "text": "Mein größter Fehler",
@@ -32,7 +33,8 @@
   },
   {
    "type": "text",
-   "y": 760,
+   "y": 1080,
+   "art": "weight",
    "lines": [
     {
      "text": "Zu große",
@@ -59,7 +61,8 @@
   },
   {
    "type": "text",
-   "y": 640,
+   "y": 980,
+   "art": "coins",
    "lines": [
     {
      "text": "1 % Risiko = 6 € ≈ 6,50 $",
@@ -103,7 +106,8 @@
   },
   {
    "type": "text",
-   "y": 780,
+   "y": 1090,
+   "art": "never",
    "lines": [
     {
      "text": "Nie wieder.",
@@ -158,17 +162,17 @@
   [
    1.39,
    "big",
-   946
+   1281
   ],
   [
    3.87,
    "fail",
-   1010
+   1324
   ],
   [
    7.03,
    "big",
-   1032
+   1361
   ],
   [
    9.48,
@@ -177,7 +181,7 @@
   [
    14.68,
    "big",
-   879
+   1189
   ],
   [
    16.88,

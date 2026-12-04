@@ -4,7 +4,8 @@
  "slides": [
   {
    "type": "text",
-   "y": 760,
+   "y": 1080,
+   "art": "tried",
    "lines": [
     {
      "text": "Ich hab’s schon",
@@ -33,7 +34,8 @@
   },
   {
    "type": "text",
-   "y": 800,
+   "y": 1080,
+   "art": "crash",
    "lines": [
     {
      "text": "Und bin",
@@ -60,7 +62,8 @@
   },
   {
    "type": "text",
-   "y": 720,
+   "y": 1000,
+   "art": "mistakes",
    "lines": [
     {
      "text": "Zu schnell.",
@@ -98,7 +101,8 @@
   },
   {
    "type": "text",
-   "y": 760,
+   "y": 1080,
+   "art": "crowd",
    "lines": [
     {
      "text": "Viele waren nicht",
@@ -134,7 +138,8 @@
   },
   {
    "type": "text",
-   "y": 740,
+   "y": 1060,
+   "art": "glow",
    "lines": [
     {
      "text": "Diesmal",
@@ -162,7 +167,8 @@
   },
   {
    "type": "text",
-   "y": 760,
+   "y": 1060,
+   "art": "calendar",
    "lines": [
     {
      "text": "8. April.",
@@ -239,7 +245,7 @@
   [
    3.95,
    "fail",
-   1039
+   1314
   ],
   [
    5.7,
@@ -252,12 +258,12 @@
   [
    14.06,
    "big",
-   850
+   1170
   ],
   [
    17.39,
    "big",
-   881
+   1181
   ],
   [
    20.16,

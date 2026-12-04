@@ -4,7 +4,8 @@
  "slides": [
   {
    "type": "text",
-   "y": 720,
+   "y": 1060,
+   "art": "back",
    "lines": [
     {
      "text": "Ich bin",
@@ -31,7 +32,8 @@
   },
   {
    "type": "text",
-   "y": 760,
+   "y": 1080,
+   "art": "stay",
    "lines": [
     {
      "text": "Und diesmal",
@@ -59,7 +61,8 @@
   },
   {
    "type": "text",
-   "y": 760,
+   "y": 1080,
+   "art": "live",
    "lines": [
     {
      "text": "Live mit 600 €.",
@@ -126,12 +129,12 @@
   [
    0.73,
    "big",
-   1009
+   1343
   ],
   [
    4.44,
    "big",
-   988
+   1303
   ],
   [
    6.45,

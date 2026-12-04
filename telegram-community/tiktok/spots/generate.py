@@ -71,6 +71,10 @@ def voiced(name, parts, gap=0.35, lead=0.2, tail=0.55, cta='Sei dabei', small='K
             'voice': {'file': f'voice/{name}.mp3', 'segments': segs}}
 
 
+# Zeitpunkte im Trade-Ablauf (wie in spot.html): Einstieg, Rücksetzer, TP1, TP2
+TRADE_T = [0.9 + 7.6 * i / 40 for i in (7, 11, 21, 34)]
+
+
 def add_hits(cfg):
     """Treffer-Momente: große Gold-Zeile (BRAAAM), rote Zeile (Glitch), sonst ein leichter Puls zum Folienstart."""
     hits = []
@@ -78,16 +82,18 @@ def add_hits(cfg):
         if s['type'] == 'text':
             u, big, y = 0, [], s.get('y', 760)
             for k, l in enumerate(s['lines']):
-                if not l['sub'] and (l.get('red') or (l['gold'] and l['size'] >= 150)):
-                    tt = s['wt'][u] + 0.08 if 'wt' in s else s['t'] + 0.35 * k + 0.3
+                if not l.get('sub') and (l.get('red') or (l.get('gold') and l.get('size', 120) >= 150)):
+                    tt = s['wt'][u] + 0.08 if 'wt' in s else s['t'] + s.get('step', 0.35) * k + 0.3
                     big.append([round(tt, 2), 'fail' if l.get('red') else 'big', round(y + l['size'] * 0.55)])
-                u += 1 if l['sub'] else len(l['text'].split(' '))
-                y += l['size'] * (1.5 if l['sub'] else 1.12)
+                u += 1 if l.get('sub') else len(l['text'].split(' '))
+                y += l.get('size', 120) * (1.5 if l.get('sub') else 1.08)
             hits += big or [[round(s['t'] + 0.05, 2), 'soft']]
         elif s['type'] in ('count', 'stat'):
             hits.append([round(s['t'] + 0.9, 2), 'big', 640 if s.get('tip') else 760])
         elif s['type'] == 'end':
             hits.append([s['t'], 'end', 650])
+        elif s['type'] == 'trade':
+            hits += [[round(s['t'] + 0.05, 2), 'soft'], [round(s['t'] + TRADE_T[2], 2), 'big', 700], [round(s['t'] + TRADE_T[3], 2), 'big', 560]]
         else:
             hits.append([round(s['t'] + 0.05, 2), 'soft'])
     cfg['hits'] = hits
@@ -97,59 +103,60 @@ def add_hits(cfg):
 SPOTS = {
     # ── Teaser: Scheitern zugeben → Comeback ankündigen ──
     '01-teaser': voiced('01-teaser', [
-        ({'type': 'text', 'y': 760, 'lines': [L('Ich hab’s schon', 120), L('mal versucht.', 120)]}, 2.2, (0.0, 1.35)),
-        ({'type': 'text', 'y': 800, 'lines': [L('Und bin', 130), L('gescheitert.', 170, red=True)]}, 2.6, (1.35, 3.19)),
-        ({'type': 'text', 'y': 720, 'lines': [L('Zu schnell.', 120), L('Zu laut.', 120), L('Zu wenig Plan.', 120, True)]}, 2.8, (3.45, 6.52)),
-        ({'type': 'text', 'y': 760, 'lines': [L('Viele waren nicht', 110), L('überzeugt.', 110), L('Sie hatten recht.', 58, sub=True)]}, 2.8, (6.78, 9.62)),
-        ({'type': 'text', 'y': 740, 'lines': [L('Diesmal', 200, True), L('ist alles anders.', 110)]}, 2.6, (9.88, 12.12)),
-        ({'type': 'text', 'y': 760, 'lines': [L('8. April.', 220, True), L('Das Comeback.', 64, sub=True)]}, 2.4, (12.29, 14.3)),
+        ({'type': 'text', 'y': 1080, 'art': 'tried', 'lines': [L('Ich hab’s schon', 120), L('mal versucht.', 120)]}, 2.2, (0.0, 1.35)),
+        ({'type': 'text', 'y': 1080, 'art': 'crash', 'lines': [L('Und bin', 130), L('gescheitert.', 170, red=True)]}, 2.6, (1.35, 3.19)),
+        ({'type': 'text', 'y': 1000, 'art': 'mistakes', 'lines': [L('Zu schnell.', 120), L('Zu laut.', 120), L('Zu wenig Plan.', 120, True)]}, 2.8, (3.45, 6.52)),
+        ({'type': 'text', 'y': 1080, 'art': 'crowd', 'lines': [L('Viele waren nicht', 110), L('überzeugt.', 110), L('Sie hatten recht.', 58, sub=True)]}, 2.8, (6.78, 9.62)),
+        ({'type': 'text', 'y': 1060, 'art': 'glow', 'lines': [L('Diesmal', 200, True), L('ist alles anders.', 110)]}, 2.6, (9.88, 12.12)),
+        ({'type': 'text', 'y': 1060, 'art': 'calendar', 'lines': [L('8. April.', 220, True), L('Das Comeback.', 64, sub=True)]}, 2.4, (12.29, 14.3)),
     ]),
     # ── Road to: damals vs. diesmal ──
     '02-road-to-8-april': voiced('02-road-to-8-april', [
-        ({'type': 'text', 'y': 760, 'lines': [L('Das Comeback', 130), L('hat Regeln.', 150, True)]}, 2.2, (0.0, 1.59)),
-        ({'type': 'text', 'y': 720, 'lines': [L('Letztes Mal:', 70, sub=True), L('Versprechen.', 130, red=True), L('Diesmal:', 70, sub=True), L('Beweise.', 160, True)]}, 2.8, (2.06, 5.78)),
-        ({'type': 'text', 'y': 700, 'lines': [L('Letztes Mal:', 70, sub=True), L('Signale ohne Statistik.', 96), L('Diesmal:', 70, sub=True), L('Jedes Signal gezählt.', 110, True)]}, 2.8, (6.17, 11.43)),
-        ({'type': 'text', 'y': 720, 'lines': [L('Letztes Mal:', 70, sub=True), L('allein.', 130), L('Diesmal:', 70, sub=True), L('mit euch.', 160, True)]}, 2.8, (11.75, 14.93)),
+        ({'type': 'text', 'y': 1080, 'art': 'rules', 'lines': [L('Das Comeback', 130), L('hat Regeln.', 150, True)]}, 2.2, (0.0, 1.59)),
+        ({'type': 'text', 'y': 1020, 'art': 'promise', 'mood': 'night', 'lines': [L('Letztes Mal:', 70, sub=True), L('Versprechen.', 130, red=True), L('Diesmal:', 70, sub=True), L('Beweise.', 160, True)]}, 2.8, (2.06, 5.78)),
+        ({'type': 'text', 'y': 1020, 'art': 'stats', 'lines': [L('Letztes Mal:', 70, sub=True), L('Signale ohne Statistik.', 96), L('Diesmal:', 70, sub=True), L('Jedes Signal gezählt.', 110, True)]}, 2.8, (6.17, 11.43)),
+        ({'type': 'text', 'y': 1020, 'art': 'together', 'lines': [L('Letztes Mal:', 70, sub=True), L('allein.', 130), L('Diesmal:', 70, sub=True), L('mit euch.', 160, True)]}, 2.8, (11.75, 14.93)),
         ({'type': 'chart', 'title': '600 €.', 'sub': 'Live. Öffentlich.<br>Gewinne und Verluste.'}, 3.0, (15.21, 18.19)),
-        ({'type': 'text', 'y': 740, 'lines': [L('8. April.', 200, True), L('Mein Geburtstag.', 104), L('Mein Comeback.', 104)]}, 2.8, (18.46, 21.9)),
+        ({'type': 'text', 'y': 1040, 'art': 'birthday', 'lines': [L('8. April.', 200, True), L('Mein Geburtstag.', 104), L('Mein Comeback.', 104)]}, 2.8, (18.46, 21.9)),
     ]),
     # ── Feature: Signale ──
-    '03-feature-signale': spot(23, [
-        {'type': 'text', 't': 0.15, 'end': 3.0, 'y': 720, 'lines': [L('Früher:', 70, sub=True), L('Einfach Signale raus.', 100), L('Heute:', 70, sub=True), L('Jedes Detail erklärt.', 110, True)]},
-        {'type': 'phone', 't': 3.4, 'end': 15.8, 'screen': 'signal', 'title': 'So sieht ein Signal aus.', 'sub': 'Gold · XAU/USD',
+    '03-feature-signale': spot(34.4, [
+        {'type': 'text', 't': 0.15, 'end': 4.4, 'step': 1.0, 'y': 1020, 'art': 'oldnew', 'lines': [L('Früher:', 70, sub=True), L('Einfach Signale raus.', 100), L('Heute:', 70, sub=True), L('Jedes Detail erklärt.', 110, True)]},
+        {'type': 'phone', 't': 4.8, 'end': 17.2, 'screen': 'signal', 'title': 'So sieht ein Signal aus.', 'sub': 'Gold · XAU/USD',
          'focus': [{'at': 2.4, 'row': 'f-dir', 'title': 'Die Richtung.', 'sub': 'BUY = steigt · SELL = fällt'},
                    {'at': 4.6, 'row': 'f-entry', 'title': 'Die Entry-Zone.', 'sub': 'In diesem Bereich steigst du ein.'},
                    {'at': 6.8, 'row': 'f-sl', 'title': 'Der Stop-Loss.', 'sub': 'Hier ist Schluss. Dein Risiko ist begrenzt.'},
                    {'at': 9.0, 'row': 'f-tp', 'title': 'Die Ziele.', 'sub': 'Mit Pips und Chance-Risiko (R).'}]},
-        end(16.3, 'Sei dabei', 'Signale ab 8. April · Link in der Bio'),
+        {'type': 'trade', 't': 17.6, 'end': 27.6, 'title': 'So läuft der Trade.', 'sub': 'Ein Beispiel – Schritt für Schritt.'},
+        end(28.0, 'Sei dabei', 'Signale ab 8. April · Link in der Bio'),
     ]),
     # ── Feature: Live-Alarm ──
     '04-feature-alarm': spot(22, [
-        {'type': 'text', 't': 0.15, 'end': 2.9, 'y': 700, 'lines': [L('Gold springt 18 $', 124), L('in 15 Minuten.', 150, True), L('Diesmal verpasst du es nicht.', 56, sub=True)]},
+        {'type': 'text', 't': 0.15, 'end': 2.9, 'y': 1060, 'art': 'speed', 'lines': [L('Gold springt 18 $', 124), L('in 15 Minuten.', 150, True), L('Diesmal verpasst du es nicht.', 56, sub=True)]},
         {'type': 'candles', 't': 3.3, 'end': 8.8, 'title': 'Der Bot misst jede Kerze.', 'sub': 'Alle 15 Minuten · Vergleich mit den letzten 24 h'},
         {'type': 'phone', 't': 9.2, 'end': 14.4, 'screen': 'alert', 'title': 'Sofort-Alarm.', 'sub': 'Mit möglichen Gründen: Termine, News, Sessions.'},
         end(14.9),
     ]),
     # ── Feature: Lot-Rechner – der größte Fehler von damals ──
     '05-feature-rechner': voiced('05-feature-rechner', [
-        ({'type': 'text', 'y': 740, 'lines': [L('Mein größter Fehler', 110), L('damals?', 150, True)]}, 2.2, (0.0, 1.79)),
-        ({'type': 'text', 'y': 760, 'lines': [L('Zu große', 150), L('Positionen.', 150, red=True)]}, 2.2, (2.13, 3.67)),
-        ({'type': 'text', 'y': 640, 'lines': [L('1 % Risiko = 6 € ≈ 6,50 $', 92), L('Stop: 5 $ = 50 Pips', 104), L('6,50 $ ÷ (5 $ × 100 Unzen)', 80, True), L('≈ 0,01 Lot', 150, True)]}, 3.4, None),
+        ({'type': 'text', 'y': 1080, 'art': 'think', 'lines': [L('Mein größter Fehler', 110), L('damals?', 150, True)]}, 2.2, (0.0, 1.79)),
+        ({'type': 'text', 'y': 1080, 'art': 'weight', 'lines': [L('Zu große', 150), L('Positionen.', 150, red=True)]}, 2.2, (2.13, 3.67)),
+        ({'type': 'text', 'y': 980, 'art': 'coins', 'lines': [L('1 % Risiko = 6 € ≈ 6,50 $', 92), L('Stop: 5 $ = 50 Pips', 104), L('6,50 $ ÷ (5 $ × 100 Unzen)', 80, True), L('≈ 0,01 Lot', 150, True)]}, 3.4, None),
         ({'type': 'phone', 'screen': 'calc', 'title': 'Heute: in 3 Sekunden.', 'sub': 'Direkt in Telegram – nur für dich.'}, 4.6, (4.01, 6.8)),
-        ({'type': 'text', 'y': 780, 'lines': [L('Nie wieder.', 180, True)]}, 2.2, (7.0, 7.93)),
+        ({'type': 'text', 'y': 1090, 'art': 'never', 'lines': [L('Nie wieder.', 180, True)]}, 2.2, (7.0, 7.93)),
     ]),
     # ── Feature: Challenges – zusammen statt allein ──
-    '06-feature-challenges': spot(21, [
-        {'type': 'text', 't': 0.15, 'end': 3.0, 'y': 720, 'lines': [L('Damals:', 70, sub=True), L('Ich hab geredet.', 110), L('Heute:', 70, sub=True), L('Wir lernen zusammen.', 104, True)]},
-        {'type': 'phone', 't': 3.4, 'end': 9.0, 'screen': 'challenge', 'title': 'Jede Woche.', 'sub': 'Challenge, Gold-Prognose und Quiz.'},
-        {'type': 'text', 't': 9.4, 'end': 12.3, 'y': 720, 'lines': [L('Wo steht Gold', 120), L('am Freitag?', 150, True), L('Stimm ab. Jeden Montag.', 56, sub=True)]},
-        end(12.8),
+    '06-feature-challenges': spot(22.4, [
+        {'type': 'text', 't': 0.15, 'end': 4.4, 'step': 1.0, 'y': 1020, 'art': 'talk', 'lines': [L('Damals:', 70, sub=True), L('Ich hab geredet.', 110), L('Heute:', 70, sub=True), L('Wir lernen zusammen.', 104, True)]},
+        {'type': 'phone', 't': 4.8, 'end': 10.4, 'screen': 'challenge', 'title': 'Jede Woche.', 'sub': 'Challenge, Gold-Prognose und Quiz.'},
+        {'type': 'text', 't': 10.8, 'end': 13.7, 'y': 1060, 'art': 'vote', 'lines': [L('Wo steht Gold', 120), L('am Freitag?', 150, True), L('Stimm ab. Jeden Montag.', 56, sub=True)]},
+        end(14.2),
     ]),
     # ── Launch-Tag ──
     '13-launch-heute': voiced('13-launch-heute', [
-        ({'type': 'text', 'y': 720, 'lines': [L('Ich bin', 150), L('zurück.', 220, True)]}, 2.4, (0.0, 0.72)),
-        ({'type': 'text', 'y': 760, 'lines': [L('Und diesmal', 130), L('bleibe ich.', 150, True)]}, 2.6, (0.72, 3.12)),
-        ({'type': 'text', 'y': 760, 'lines': [L('Live mit 600 €.', 120), L('Jeder Trade öffentlich.', 104, True)]}, 2.8, (3.43, 6.94)),
+        ({'type': 'text', 'y': 1060, 'art': 'back', 'lines': [L('Ich bin', 150), L('zurück.', 220, True)]}, 2.4, (0.0, 0.72)),
+        ({'type': 'text', 'y': 1080, 'art': 'stay', 'lines': [L('Und diesmal', 130), L('bleibe ich.', 150, True)]}, 2.6, (0.72, 3.12)),
+        ({'type': 'text', 'y': 1080, 'art': 'live', 'lines': [L('Live mit 600 €.', 120), L('Jeder Trade öffentlich.', 104, True)]}, 2.8, (3.43, 6.94)),
     ], small='8. April 2027 · Telegram · Link in der Bio', end_voice=(7.19, 8.05)),
 }
 
@@ -167,6 +174,7 @@ for i, n in enumerate([30, 14, 7, 3, 1]):
         end(7.1, 'Sei dabei'),
     ])
 
-for name, cfg in SPOTS.items():
-    json.dump(add_hits(cfg), open(os.path.join(HERE, name + '.json'), 'w'), ensure_ascii=False, indent=1)
-print(len(SPOTS), 'Konfigurationen')
+if __name__ == '__main__':
+    for name, cfg in SPOTS.items():
+        json.dump(add_hits(cfg), open(os.path.join(HERE, name + '.json'), 'w'), ensure_ascii=False, indent=1)
+    print(len(SPOTS), 'Konfigurationen')

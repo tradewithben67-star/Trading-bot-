@@ -4,7 +4,8 @@
  "slides": [
   {
    "type": "text",
-   "y": 760,
+   "y": 1080,
+   "art": "rules",
    "lines": [
     {
      "text": "Das Comeback",
@@ -32,7 +33,9 @@
   },
   {
    "type": "text",
-   "y": 720,
+   "y": 1020,
+   "art": "promise",
+   "mood": "night",
    "lines": [
     {
      "text": "Letztes Mal:",
@@ -74,7 +77,8 @@
   },
   {
    "type": "text",
-   "y": 700,
+   "y": 1020,
+   "art": "stats",
    "lines": [
     {
      "text": "Letztes Mal:",
@@ -120,7 +124,8 @@
   },
   {
    "type": "text",
-   "y": 720,
+   "y": 1020,
+   "art": "together",
    "lines": [
     {
      "text": "Letztes Mal:",
@@ -170,7 +175,8 @@
   },
   {
    "type": "text",
-   "y": 740,
+   "y": 1040,
+   "art": "birthday",
    "lines": [
     {
      "text": "8. April.",
@@ -253,17 +259,17 @@
   [
    1.07,
    "big",
-   988
+   1303
   ],
   [
    3.82,
    "fail",
-   896
+   1196
   ],
   [
    5.84,
    "big",
-   1164
+   1458
   ],
   [
    7.71,
@@ -272,7 +278,7 @@
   [
    16.63,
    "big",
-   1164
+   1458
   ],
   [
    18.35,
@@ -281,7 +287,7 @@
   [
    22.72,
    "big",
-   850
+   1150
   ],
   [
    26.87,

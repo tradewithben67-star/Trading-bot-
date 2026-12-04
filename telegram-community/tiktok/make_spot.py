@@ -171,9 +171,11 @@ def build_audio(cfg, out_path):
         t, e = s['t'], s['end']
         if s['type'] == 'text':
             for j, line in enumerate(s['lines']):
-                place(whoosh(0.7, 250 + 80 * j, 3000), t + 0.35 * j - 0.2, 0.2 if line.get('sub') else 0.28, (-1) ** j * 0.25)
+                place(whoosh(0.7, 250 + 80 * j, 3000), t + s.get('step', 0.35) * j - 0.2, 0.2 if line.get('sub') else 0.28, (-1) ** j * 0.25)
                 if line.get('gold') and line.get('size', 120) >= 200:
-                    place(bell([(1318.5, 0.5), (1975.5, 0.3), (2637, 0.15)], 2.4, 1.6), t + 0.35 * j + 0.1, 0.16)
+                    place(bell([(1318.5, 0.5), (1975.5, 0.3), (2637, 0.15)], 2.4, 1.6), t + s.get('step', 0.35) * j + 0.1, 0.16)
+            if s.get('art'):   # Illustration ploppt rein
+                place(pop(520, 0.14), t + 0.12, 0.22, -0.2); place(pop(880, 0.1), t + 0.32, 0.14, 0.2)
             place(whoosh(0.6, 3000, 400, 0.3), e - 0.05, 0.16)
         elif s['type'] == 'chapter':
             place(whoosh(0.8, 200, 2800), t - 0.25, 0.26)
@@ -234,6 +236,18 @@ def build_audio(cfg, out_path):
                 for j, x in enumerate([1.7, 1.9, 2.1, 2.3]):
                     place(pop(900 + 150 * j, 0.08), t + x, 0.14, (-1) ** j * 0.3)
             place(whoosh(0.9, 2600, 200, 0.25), e - 0.1, 0.3)
+        elif s['type'] == 'trade':   # Kerzen ticken, Einstieg, Rücksetzer, TP1, TP2 (Zeiten wie in spot.html)
+            place(whoosh(0.8, 250, 3000), t - 0.15, 0.22)
+            for j in range(40):
+                place(click(0.02), t + 0.9 + 7.6 * j / 40, 0.07, (j / 20 - 1) * 0.5)
+            te, td, t1, t2 = [t + 0.9 + 7.6 * i / 40 for i in (7, 11, 21, 34)]
+            place(pop(1300, 0.1), te, 0.26); place(thump(0.4), td, 0.35); place(whoosh(0.5, 2000, 300, 0.4), td - 0.2, 0.12)
+            for tt in (t1, t2):
+                place(bell([(1046.5, 0.5), (1568, 0.4), (2093, 0.3), (3136, 0.15)], 2.0, 2.2), tt, 0.24)
+                for j in range(8):
+                    place(bell([(2093 + 260 * (j % 4), 1.0)], 0.4, 9), tt + 0.12 + j * 0.06, 0.05, (-1) ** j * 0.4)
+            place(pop(900, 0.12), t1 + 0.9, 0.18)
+            place(whoosh(0.6, 3000, 400, 0.3), e - 0.05, 0.16)
         elif s['type'] == 'chart':
             place(whoosh(0.8, 250, 3000), t - 0.15, 0.22)
             n = int(SR * 2.0); tt2 = np.arange(n) / SR

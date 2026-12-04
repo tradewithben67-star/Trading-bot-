@@ -1,18 +1,21 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Fredoka:wght@500;600;700&family=Patrick+Hand&display=block" rel="stylesheet">
+<script src="cartoon/toon.js"></script>
 <style>
-  /* Vorlage für kurze Werbe-Spots im Keynote-Stil. Inhalt kommt als Konfiguration (window.TIMELINE). */
-  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
-  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #000; color: #f5f5f7;
-    font-family: "Inter Display", "Inter", sans-serif; -webkit-font-smoothing: antialiased; }
+  /* Vorlage für die Telegram-Spots im Comic-Look (gleiche Welt wie „Bens Geschichte“). Inhalt kommt als Konfiguration (window.TIMELINE). */
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #07060f; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #07060f; color: #fff7e6;
+    font-family: Fredoka, "Inter", sans-serif; -webkit-font-smoothing: antialiased; }
+  #bg, #art, #ov { position: absolute; left: 0; top: 0; }
+  #cam { position: absolute; inset: 0; transform-origin: 50% 45%; }
   .abs { position: absolute; left: 0; right: 0; text-align: center; will-change: transform, opacity, filter; }
-  .h { font-weight: 800; letter-spacing: -0.045em; line-height: 1; }
-  .gold { background: linear-gradient(100deg, #b8811c 0%, #f2c14e 30%, #fff6d6 45%, #f2c14e 60%, #b8811c 100%); background-size: 260% 100%;
-    -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .wm { display: inline-block; overflow: hidden; vertical-align: bottom; padding: 0 0.03em 0.14em; margin-bottom: -0.14em; }
+  /* Comic-Schrift mit dunkler Kontur und versetztem Schatten */
+  .h { font-family: Bangers, sans-serif; font-weight: 400; letter-spacing: 0.02em; line-height: 1; color: #fff7e6; text-shadow: var(--ol); }
+  .gold { color: #ffd43b; } .red { color: #ff5a5a; }
+  .wm { display: inline-block; overflow: hidden; vertical-align: bottom; padding: 0.1em 0.12em 0.22em; margin: -0.1em -0.12em -0.22em; }
   .wi { display: inline-block; will-change: transform; }
-  .red { background: linear-gradient(100deg, #6e0b0b 0%, #ff3b3b 32%, #ffd2cc 46%, #ff3b3b 60%, #6e0b0b 100%); background-size: 260% 100%;
-    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { font-family: Fredoka, sans-serif; font-weight: 600; color: #f7e7c4; letter-spacing: 0; text-shadow: var(--ols); }
   #flash { position: absolute; inset: 0; pointer-events: none; z-index: 15; opacity: 0; mix-blend-mode: screen; }
   #streak { position: absolute; left: -200px; right: -200px; top: 950px; height: 10px; margin-top: -5px; z-index: 14; opacity: 0; pointer-events: none; mix-blend-mode: screen;
     background: linear-gradient(90deg, transparent, #ffd87a 30%, #fffaf0 50%, #ffd87a 70%, transparent); filter: blur(3px); box-shadow: 0 0 60px 18px #f2c14e66; }
@@ -20,21 +23,17 @@
   .glare { position: absolute; inset: 0; border-radius: 120px; pointer-events: none; z-index: 6;
     background: linear-gradient(115deg, transparent 35%, #ffffff1c 47%, #ffffff08 53%, transparent 62%); background-size: 300% 100%; }
   .row { border-radius: 14px; padding: 2px 10px; margin: 0 -10px; transition: none; }
-  .tip { display: inline-block; max-width: 860px; padding: 26px 40px; border-radius: 32px; background: #15130d; border: 2px solid #3a2f14; color: #f1e3c0; font: 600 44px/1.35 Inter; }
-  .tip b { color: #e8b84a; }
-  .stat { font-weight: 900; font-size: 300px; line-height: 0.9; letter-spacing: -0.06em; }
-  .src { font: 500 30px Inter; color: #6e6e73; }
-  .lb { position: absolute; left: 0; right: 0; height: 120px; background: #000; z-index: 20; }
-  .lb.top { top: 0; box-shadow: 0 1px 0 #f2c14e22; } .lb.bot { bottom: 0; box-shadow: 0 -1px 0 #f2c14e22; }
-  .sub { font-family: Inter, sans-serif; font-weight: 500; color: #a1a1a6; letter-spacing: -0.01em; }
-  #glow { position: absolute; left: 50%; top: 50%; width: 1400px; height: 1400px; margin: -700px 0 0 -700px; border-radius: 50%;
-    background: radial-gradient(circle, #f2c14e33 0%, #f2c14e10 35%, transparent 65%); }
+  .tip { display: inline-block; max-width: 840px; padding: 26px 40px; border-radius: 32px; background: #fff7df; border: 7px solid #1d1b26; box-shadow: 14px 16px 0 #00000066;
+    color: #1d1b26; font: 600 44px/1.35 Fredoka; text-shadow: none; }
+  .tip b { color: #c2410c; }
+  .stat { font-family: Bangers; font-weight: 400; font-size: 330px; line-height: 0.9; letter-spacing: 0.01em; text-shadow: var(--ol); }
+  .src { font: 500 30px Fredoka; color: #b7aed0; }
   .slide { position: absolute; inset: 0; }
   .phone { position: absolute; left: 160px; top: 640px; width: 760px; height: 1540px; border-radius: 120px; background: #1c1c1e;
-    box-shadow: 0 0 0 3px #3a3a3c, 0 0 0 14px #0b0b0c, 0 60px 160px #000, 0 0 120px #f2c14e22; transform-origin: 50% 0; }
+    box-shadow: 0 0 0 4px #3a3a3c, 0 0 0 16px #1d1b26, 0 0 0 24px #ffd43b, 0 0 0 31px #1d1b26, 30px 34px 0 31px #00000066; transform-origin: 50% 0; }
   .screen { position: absolute; inset: 22px; border-radius: 100px; background: #0e1014; overflow: hidden; }
   .island { position: absolute; left: 50%; top: 22px; width: 200px; height: 56px; margin-left: -100px; border-radius: 30px; background: #000; z-index: 5; }
-  .scr { position: absolute; inset: 0; padding: 120px 40px 0; box-sizing: border-box; font-family: Inter, sans-serif; }
+  .scr { position: absolute; inset: 0; padding: 120px 40px 0; box-sizing: border-box; font-family: Inter, sans-serif; color: #f5f5f7; }
   .bar { display: flex; align-items: center; gap: 22px; padding-bottom: 26px; border-bottom: 1px solid #23262d; margin-bottom: 30px; }
   .bar img { width: 84px; height: 84px; border-radius: 50%; }
   .bar b { font-size: 34px; display: block; } .bar small { font-size: 26px; color: #8e8e93; }
@@ -51,20 +50,48 @@
   .poll .opt { position: relative; background: #1b1f27; border-radius: 20px; padding: 24px 28px; margin-top: 16px; font-size: 32px; overflow: hidden; display: flex; justify-content: space-between; }
   .poll .opt .fill { position: absolute; inset: 0 auto 0 0; background: #e8b84a2e; }
   .poll .opt span { position: relative; } .poll .opt b { position: relative; color: #e8b84a; }
-  .chap-n { font-weight: 900; font-size: 360px; line-height: 0.9; letter-spacing: -0.06em; }
-  .items { position: absolute; left: 90px; right: 90px; top: 560px; }
-  .item { display: flex; gap: 34px; align-items: flex-start; padding: 30px 0; border-bottom: 1px solid #1f1f22; will-change: transform, opacity; }
-  .item .ic { font-size: 64px; width: 84px; text-align: center; flex: none; line-height: 1.1; }
-  .item b { display: block; font: 800 54px/1.15 "Inter Display", Inter; letter-spacing: -0.02em; color: #f5f5f7; }
-  .item span { display: block; font: 500 38px/1.35 Inter; color: #a1a1a6; margin-top: 8px; }
+  .chap-n { font-family: Bangers; font-weight: 400; font-size: 400px; line-height: 0.9; text-shadow: var(--ol); }
+  .items { position: absolute; left: 70px; right: 70px; top: 560px; }
+  .item { display: flex; gap: 26px; align-items: center; padding: 16px 28px; margin-bottom: 16px; border-radius: 30px; background: #fff7df; border: 6px solid #1d1b26;
+    box-shadow: 10px 12px 0 #00000059; will-change: transform, opacity; }
+  .item .ic { font-size: 54px; width: 92px; height: 92px; line-height: 92px; text-align: center; flex: none; border-radius: 50%; background: #ffd43b; border: 5px solid #1d1b26; }
+  .item b { display: block; font: 400 52px/1.05 Bangers; letter-spacing: 0.02em; color: #1d1b26; }
+  .item span { display: block; font: 600 33px/1.3 Fredoka; color: #5b5470; margin-top: 4px; }
   .topic { display: flex; justify-content: space-between; align-items: center; background: #1b1f27; border-radius: 22px; padding: 22px 28px; margin-top: 14px; font-size: 34px; font-weight: 600; }
   .topic small { color: #8e8e93; font-size: 26px; font-weight: 500; }
   .btn { margin-top: 16px; background: #2b6cb0; color: #fff; text-align: center; border-radius: 18px; padding: 22px; font-size: 32px; font-weight: 700; }
   .reply { border-left: 6px solid #e8b84a; padding-left: 18px; color: #9aa3b2; font-size: 26px; margin-bottom: 10px; }
-  .count { font-weight: 900; font-size: 560px; line-height: 0.9; letter-spacing: -0.06em; font-variant-numeric: tabular-nums; }
+  .count { font-family: Bangers; font-weight: 400; font-size: 600px; line-height: 0.9; text-shadow: var(--ol); font-variant-numeric: tabular-nums; }
+  .cta { display: inline-block; padding: 30px 80px; border-radius: 999px; background: #ffd43b; color: #1d1b26; font: 400 76px Bangers; letter-spacing: 0.04em;
+    border: 8px solid #1d1b26; box-shadow: 14px 16px 0 #1d1b26; }
 </style></head>
-<body><div id="stage"><canvas class="fx" id="fx" width="1080" height="1920"></canvas><div id="glow"></div><div id="slides"></div><div id="streak"></div><div id="flash"></div><canvas class="fx" id="grain" width="540" height="960" style="width:1080px;height:1920px;opacity:.07;mix-blend-mode:screen"></canvas><div class="lb top" id="lbt" hidden></div><div class="lb bot" id="lbb" hidden></div></div>
+<body><div id="stage">
+  <svg id="bg" width="1080" height="1920" viewBox="0 0 1080 1920"></svg>
+  <canvas class="fx" id="fx" width="1080" height="1920"></canvas>
+  <div id="cam"><svg id="art" width="1080" height="1920" viewBox="0 0 1080 1920"></svg><div id="slides"></div></div>
+  <svg id="ov" width="1080" height="1920" viewBox="0 0 1080 1920">
+    <defs>
+      <radialGradient id="leakA"><stop offset="0" stop-color="#ffb347" stop-opacity=".9"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+      <radialGradient id="leakB"><stop offset="0" stop-color="#ff5fa2" stop-opacity=".8"/><stop offset="1" stop-color="#ff5fa2" stop-opacity="0"/></radialGradient>
+      <pattern id="dots" width="15" height="15" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="7.5" cy="7.5" r="2.7" fill="#000"/></pattern>
+      <radialGradient id="edgeG" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>
+      <mask id="edgeM"><rect width="1080" height="1920" fill="url(#edgeG)"/></mask>
+      <radialGradient id="vig" cx=".5" cy=".5" r=".75"><stop offset=".58" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
+    </defs>
+    <rect width="1080" height="1920" fill="url(#dots)" mask="url(#edgeM)" opacity=".22"/>
+    <rect width="1080" height="1920" fill="url(#vig)"/>
+    <g id="ovdyn"></g>
+  </svg>
+  <div id="streak"></div><div id="flash"></div>
+  <canvas class="fx" id="grain" width="540" height="960" style="width:1080px;height:1920px;opacity:.13;mix-blend-mode:overlay"></canvas>
+</div>
 <script>
+(() => {
+// Kontur für die Comic-Schrift (16 Richtungen + versetzter Schatten)
+{ const o = [], s = []; for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; o.push(`${(Math.cos(a) * 0.06).toFixed(3)}em ${(Math.sin(a) * 0.06).toFixed(3)}em 0 #1d1b26`); s.push(`${(Math.cos(a) * 0.06).toFixed(3)}em ${(Math.sin(a) * 0.06).toFixed(3)}em 0 #1d1b26`); }
+  document.documentElement.style.setProperty('--ol', o.join(',') + ', 0.1em 0.12em 0 #00000080');
+  document.documentElement.style.setProperty('--ols', s.join(',') + ', 0.06em 0.08em 0 #00000080'); }
+
 const LOGO = '../assets/goldtraderben/GoldTraderBen-Profilbild.jpg';
 const C = window.TIMELINE;
 const AURA = !!C.aura, WSTEP = AURA ? 0.13 : 0.08, WDUR = AURA ? 1.05 : 0.75;
@@ -74,35 +101,26 @@ const clamp = (x) => Math.min(1, Math.max(0, x));
 const eo = (x) => 1 - Math.pow(1 - clamp(x), 4);
 const eio = (x) => { x = clamp(x); return x < 0.5 ? 8 * x ** 4 : 1 - Math.pow(-2 * x + 2, 4) / 2; };
 function reveal(el, t, tin, tout, dy = 60) {
-  const a = eo((t - tin) / 0.9), b = eio((t - tout) / 0.6);
+  const a = eo((t - tin) / 0.7), b = eio((t - tout) / 0.5);
   const vis = t < tin ? 0 : t < tout ? a : 1 - b;
   el.style.opacity = vis;
-  el.style.filter = `blur(${(1 - vis) * 24}px)`;
-  el.style.transform = `translateY(${t < tout ? (1 - a) * dy : -b * dy * 0.6}px) scale(${t < tout ? 0.96 + 0.04 * a : 1 - 0.02 * b})`;
+  el.style.filter = vis > 0.995 ? 'none' : `blur(${(1 - vis) * 18}px)`;
+  const pop = t < tout ? Math.sin(Math.PI * Math.min(1, a * 1.2)) * 0.05 * (1 - a) : 0;
+  el.style.transform = `translateY(${t < tout ? (1 - a) * dy : -b * dy * 0.6}px) scale(${t < tout ? 0.9 + 0.1 * a + pop : 1 - 0.04 * b})`;
 }
 const fx = document.getElementById('fx').getContext('2d'), grain = document.getElementById('grain').getContext('2d');
 const rnd = (() => { let q = 9; return () => (q = (q * 16807) % 2147483647) / 2147483647; })();
-const DUST = Array.from({ length: 90 }, () => ({ x: rnd() * 1080, y: rnd() * 1920, z: 0.3 + rnd() * 0.7, ph: rnd() * 6.28 }));
+const DUST = Array.from({ length: 70 }, () => ({ x: rnd() * 1080, y: rnd() * 1920, z: 0.3 + rnd() * 0.7, ph: rnd() * 6.28 }));
 const NOISE = Array.from({ length: 6 }, () => { const id = grain.createImageData(540, 960); for (let i = 0; i < id.data.length; i += 4) { const v = rnd() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; } return id; });
 function drawFx(t) {
   fx.clearRect(0, 0, 1080, 1920);
-  // Raster-Boden, der langsam auf uns zukommt
-  const hy = 1180;
-  fx.strokeStyle = 'rgba(242,193,78,0.07)'; fx.lineWidth = 2;
-  for (let i = -10; i <= 10; i++) { fx.beginPath(); fx.moveTo(540 + i * 30, hy); fx.lineTo(540 + i * 260, 1920); fx.stroke(); }
-  for (let k = 0; k < 14; k++) { const z = ((k + (t * 0.35) % 1) / 14); const y = hy + (1920 - hy) * z * z; fx.globalAlpha = z; fx.beginPath(); fx.moveTo(0, y); fx.lineTo(1080, y); fx.stroke(); }
-  fx.globalAlpha = 1;
-  const fade = fx.createLinearGradient(0, hy - 40, 0, hy + 360); fade.addColorStop(0, 'rgba(0,0,0,1)'); fade.addColorStop(1, 'rgba(0,0,0,0)');
-  fx.fillStyle = fade; fx.fillRect(0, hy - 40, 1080, 400);
-  // Goldstaub steigt langsam auf und funkelt
-  for (const d of DUST) {
+  for (const d of DUST) {   // Goldstaub
     const y = (d.y - t * 40 * d.z + 1920 * 4) % 1920, x = d.x + Math.sin(t * 0.6 + d.ph) * 20 * d.z;
-    const a = (0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * 2.2 + d.ph))) * 0.55 * d.z, r = 1.2 + 2.6 * d.z;
+    const a = (0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * 2.2 + d.ph))) * 0.5 * d.z, r = 1.2 + 2.6 * d.z;
     const g = fx.createRadialGradient(x, y, 0, x, y, r * 4); g.addColorStop(0, `rgba(255,220,140,${a})`); g.addColorStop(1, 'rgba(255,220,140,0)');
     fx.fillStyle = g; fx.beginPath(); fx.arc(x, y, r * 4, 0, 6.29); fx.fill();
   }
-  // Funken-Explosion bei Treffern
-  fx.globalCompositeOperation = 'lighter';
+  fx.globalCompositeOperation = 'lighter';   // Funken bei Treffern
   HITS.forEach(([ht, kind], hi) => {
     const k = t - ht; if (kind === 'soft' || k < 0 || k > 1.8) return;
     const red = kind === 'fail', n = kind === 'end' ? 110 : 70;
@@ -116,11 +134,350 @@ function drawFx(t) {
     }
   });
   fx.globalCompositeOperation = 'source-over';
-  // Vignette
-  const v = fx.createRadialGradient(540, 900, 500, 540, 960, 1250); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.75)');
-  fx.fillStyle = v; fx.fillRect(0, 0, 1080, 1920);
   grain.putImageData(NOISE[Math.floor(t * 24) % NOISE.length], 0, 0);
 }
+
+// ═════════════════════════════════════════════════════════════
+//  Illustrationen (SVG, Zeichentrick-Bibliothek aus cartoon/toon.js)
+// ═════════════════════════════════════════════════════════════
+const DK = O, GOLD = '#ffd43b', CREAM = '#fff7df', GRN = '#2fb344', RED = '#e03131';
+const sc = (x, y, k, inner, op = 1, rot = 0) => (k <= 0.01 || op <= 0.001 ? '' : G(`translate(${f2(x)},${f2(y)}) rotate(${f2(rot)}) scale(${Math.round(k * 1000) / 1000})`, inner, op));
+const card = (w, h, fill = CREAM, rx = 30, sw = 7) => `<rect x="${-w / 2 + 14}" y="${-h / 2 + 16}" width="${w}" height="${h}" rx="${rx}" fill="#000" opacity=".38"/><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" stroke="${DK}" stroke-width="${sw}"/>`;
+const tick = (x, y, k, col = GRN) => sc(x, y, k, `<circle r="34" fill="${col}" stroke="${DK}" stroke-width="6"/><path d="M-15,1 L-4,13 L17,-12" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`);
+const xmark = (x, y, k) => sc(x, y, k, `<circle r="34" fill="${RED}" stroke="${DK}" stroke-width="6"/><path d="M-12,-12 L12,12 M12,-12 L-12,12" stroke="#fff" stroke-width="9" stroke-linecap="round"/>`);
+const coin = (x, y, r, op = 1) => `<g opacity="${op}"><circle cx="${f2(x)}" cy="${f2(y)}" r="${r}" fill="#f2b705" stroke="${DK}" stroke-width="${Math.max(3, r * 0.18)}"/><circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(r * 0.62)}" fill="none" stroke="#ffe680" stroke-width="${f2(r * 0.14)}"/><path d="M${f2(x - r * 0.45)},${f2(y - r * 0.35)} Q${f2(x - r * 0.2)},${f2(y - r * 0.6)} ${f2(x + r * 0.1)},${f2(y - r * 0.55)}" stroke="#fff" stroke-width="${f2(r * 0.12)}" fill="none" stroke-linecap="round" opacity=".7"/></g>`;
+const stamp = (x, y, k, txt, col = RED, rot = -12, size = 92) => sc(x, y, k, `<rect x="${-txt.length * size * 0.29 - 30}" y="${-size * 0.72}" width="${txt.length * size * 0.58 + 60}" height="${size * 1.3}" rx="16" fill="${col}" fill-opacity=".1" stroke="${col}" stroke-width="10"/>` + T(0, size * 0.34, txt, size, { font: 'Bangers', fill: col, weight: 400, ls: 3 }), 1, rot);
+const glowC = (x, y, r, col = '#ffd43b', op = 0.35) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}" opacity="${op * 0.35}"/><circle cx="${x}" cy="${y}" r="${r * 0.66}" fill="${col}" opacity="${op * 0.45}"/>`;
+const sparkle = (x, y, k, col = '#fff3a8') => sc(x, y, k, `<path d="M0,-34 Q5,-5 34,0 Q5,5 0,34 Q-5,5 -34,0 Q-5,-5 0,-34 Z" fill="${col}" stroke="${DK}" stroke-width="4" stroke-linejoin="round"/>`);
+const CROWD = [
+  { shirt: '#4dabf7', hair: '#2b1d14', hs: 'short', skin: '#f2c29b', pants: '#364fc7' },
+  { shirt: '#69db7c', hair: '#e8b04a', hs: 'long', skin: '#f5d0b0', pants: '#2b8a3e' },
+  { shirt: '#da77f2', hair: '#111111', hs: 'cap', cap: '#f08c00', skin: '#8d5a3b', pants: '#5f3dc4' },
+  { shirt: '#ffa94d', hair: '#8d4a24', hs: 'bun', skin: '#e0ac80', pants: '#495057' },
+  { shirt: '#f06595', hair: '#5c3b1e', hs: 'short', skin: '#c98e64', pants: '#343a40', glasses: true },
+];
+const person = (i, o) => toon({ ...CROWD[i % CROWD.length], age: 'adult', ...o });
+
+// Mini-Handy der alten Community (wächst oder stürzt ab)
+function oldPhone(lt, crash) {
+  const up = [[-150, 120], [-125, 95], [-100, 108], [-75, 60], [-50, 75], [-25, 20], [0, 38], [25, -20], [50, -5], [75, -60], [100, -45], [125, -100], [150, -115]];
+  const pg = crash < 0 ? eo(lt / 1.8) : 1, nv = Math.max(2, Math.ceil(pg * up.length));
+  let pts = up.slice(0, nv), s = card(400, 660, '#151821', 56) + `<rect x="-176" y="-306" width="352" height="612" rx="40" fill="#0e1014"/>`;
+  s += `<circle cx="-130" cy="-244" r="30" fill="${GOLD}" stroke="${DK}" stroke-width="4"/>` + T(-130, -233, 'B', 34, { font: 'Bangers', weight: 400 });
+  const members = crash < 0 ? Math.round(293 * eo(lt / 1.8)) : Math.round(293 - 252 * eo(crash));
+  s += T(-88, -250, 'Meine erste Community', 25, { anchor: 'start', fill: '#fff', weight: 600 }) + T(-88, -216, `${members} Mitglieder`, 22, { anchor: 'start', fill: crash > 0.2 ? '#ff8787' : '#9aa3b2', weight: 500 });
+  s += `<line x1="-160" y1="-186" x2="160" y2="-186" stroke="#23262d" stroke-width="3"/>`;
+  s += `<polyline points="${pts.map(([x, y]) => `${x},${y}`).join(' ')}" fill="none" stroke="#3ee0a1" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>`;
+  if (crash > 0) { const [x0, y0] = up[up.length - 1], k = eo(crash); s += `<polyline points="${x0},${y0} ${f2(x0 + 6 * k)},${f2(y0 + 140 * k)} ${f2(x0 + 2 * k)},${f2(y0 + 110 * k)} ${f2(x0 + 12 * k)},${f2(y0 + 270 * k)}" fill="none" stroke="#ff5a5a" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/>`; }
+  s += [['BUY GOLD!!', 180], ['+500 Pips 🚀', 238]].map(([m, y]) => `<rect x="-160" y="${y - 24}" width="230" height="46" rx="16" fill="#1b3a66"/>` + T(-146, y + 8, m, 23, { anchor: 'start', fill: '#dbe4ff', weight: 600 })).join('');
+  if (crash > 0.15) { const o = clamp((crash - 0.15) * 3); s += `<g stroke="#fff" stroke-width="4" fill="none" opacity="${o}"><path d="M-40,-60 L-90,-160 M-40,-60 L60,-180 M-40,-60 L-176,10 M-40,-60 L30,140 L150,300 M-40,-60 L176,40 M30,140 L-120,306"/></g>`; }
+  return s;
+}
+function calendar(num, month = 'APRIL', year = '2027') {
+  return card(440, 500, '#fff', 34) + `<path d="M-220,-216 Q-220,-250 -186,-250 L186,-250 Q220,-250 220,-216 L220,-120 L-220,-120 Z" fill="${RED}" stroke="${DK}" stroke-width="7"/>` +
+    [-120, 0, 120].map((x) => `<rect x="${x - 12}" y="-282" width="24" height="64" rx="12" fill="#adb5bd" stroke="${DK}" stroke-width="5"/>`).join('') +
+    T(0, -160, month, 78, { font: 'Bangers', fill: '#fff', weight: 400, ls: 6 }) + T(0, 120, String(num), 280, { font: 'Bangers', fill: DK, weight: 400 }) + T(0, 205, year, 40, { fill: '#868e96', weight: 700, ls: 4 });
+}
+function weight(label, w = 300) {
+  const h = w * 0.78;
+  return `<ellipse cx="0" cy="${f2(h / 2 + 10)}" rx="${f2(w * 0.55)}" ry="${f2(w * 0.07)}" fill="#000" opacity=".3"/><circle cx="0" cy="${f2(-h / 2 - 22)}" r="${f2(w * 0.17)}" fill="none" stroke="${DK}" stroke-width="${f2(w * 0.09)}"/><circle cx="0" cy="${f2(-h / 2 - 22)}" r="${f2(w * 0.17)}" fill="none" stroke="#495057" stroke-width="${f2(w * 0.05)}"/>` +
+    `<path d="M${f2(-w * 0.34)},${f2(-h / 2)} L${f2(w * 0.34)},${f2(-h / 2)} L${f2(w / 2)},${f2(h / 2)} L${f2(-w / 2)},${f2(h / 2)} Z" fill="#343a40" stroke="${DK}" stroke-width="8" stroke-linejoin="round"/>` +
+    `<path d="M${f2(-w * 0.28)},${f2(-h / 2 + 14)} L${f2(-w * 0.4)},${f2(h / 2 - 14)}" stroke="#868e96" stroke-width="10" stroke-linecap="round"/>` + T(0, f2(h * 0.16), label, f2(w * 0.3), { font: 'Bangers', fill: '#fff', weight: 400, ls: 2 });
+}
+function stopwatch(lt) {
+  const a = lt * 540;
+  return `<rect x="-18" y="-150" width="36" height="34" rx="6" fill="#adb5bd" stroke="${DK}" stroke-width="6"/><circle r="122" fill="${DK}"/><circle r="110" fill="#fff" stroke="${DK}" stroke-width="7"/>` +
+    [...Array(12)].map((_, k) => { const r = (k * 30 * Math.PI) / 180; return `<line x1="${f2(Math.sin(r) * 88)}" y1="${f2(-Math.cos(r) * 88)}" x2="${f2(Math.sin(r) * 100)}" y2="${f2(-Math.cos(r) * 100)}" stroke="${DK}" stroke-width="5"/>`; }).join('') +
+    `<line x1="0" y1="0" x2="${f2(Math.sin((a * Math.PI) / 180) * 78)}" y2="${f2(-Math.cos((a * Math.PI) / 180) * 78)}" stroke="${RED}" stroke-width="8" stroke-linecap="round"/><circle r="10" fill="${DK}"/>` + T(0, 62, '15 MIN', 34, { font: 'Bangers', fill: DK, weight: 400, ls: 2 });
+}
+function megaphone() {
+  return `<path d="M-90,-30 L40,-90 L40,90 L-90,30 Z" fill="${RED}" stroke="${DK}" stroke-width="7" stroke-linejoin="round"/><rect x="-128" y="-34" width="44" height="68" rx="10" fill="#ced4da" stroke="${DK}" stroke-width="6"/><ellipse cx="40" cy="0" rx="22" ry="90" fill="#ff8787" stroke="${DK}" stroke-width="7"/><rect x="-80" y="26" width="26" height="60" rx="8" fill="#495057" stroke="${DK}" stroke-width="5"/>`;
+}
+function stickyNote(txt1, txt2) {
+  return `<rect x="-150" y="-140" width="310" height="300" fill="#000" opacity=".3"/><rect x="-160" y="-150" width="310" height="300" fill="#ffe066" stroke="${DK}" stroke-width="6"/><path d="M110,150 L150,110 L150,150 Z" fill="#f59f00" stroke="${DK}" stroke-width="5"/>` +
+    T(-5, -30, txt1, 70, { font: 'Patrick Hand', weight: 400, fill: DK }) + T(-5, 50, txt2, 70, { font: 'Patrick Hand', weight: 400, fill: RED });
+}
+function checklist(lt, rows, title, times, w = 620) {
+  const h = 170 + rows.length * 104;
+  let s = card(w, h, CREAM, 26) + `<rect x="-90" y="${-h / 2 - 34}" width="180" height="62" rx="14" fill="#868e96" stroke="${DK}" stroke-width="6"/>`;
+  s += T(0, -h / 2 + 92, title, 64, { font: 'Bangers', weight: 400, ls: 3 });
+  rows.forEach((r, k) => {
+    const y = -h / 2 + 170 + k * 104, p = clamp((lt - times[k]) / 0.25);
+    s += `<line x1="${-w / 2 + 50}" x2="${w / 2 - 50}" y1="${y + 40}" y2="${y + 40}" stroke="#d8cfb4" stroke-width="3"/>` + T(-w / 2 + 130, y + 18, r, 44, { anchor: 'start', weight: 600, op: 0.35 + 0.65 * p });
+    s += tick(-w / 2 + 80, y + 4, pp(lt, times[k], 0.35));
+  });
+  return s;
+}
+function tradeBox(win, k) {
+  return sc(0, 0, k, `<rect x="-76" y="-62" width="152" height="124" rx="22" fill="#000" opacity=".35" transform="translate(8,10)"/><rect x="-76" y="-62" width="152" height="124" rx="22" fill="${win ? '#2fb344' : '#e03131'}" stroke="${DK}" stroke-width="7"/>` +
+    T(0, 22, win ? '+2R' : '−1R', 62, { font: 'Bangers', fill: '#fff', weight: 400, ls: 1 }));
+}
+function monitor(lt) {
+  let s = `<rect x="-40" y="230" width="80" height="80" fill="#495057" stroke="${DK}" stroke-width="7"/><rect x="-140" y="300" width="280" height="30" rx="12" fill="#495057" stroke="${DK}" stroke-width="7"/>` + card(720, 470, '#151821', 34) + `<rect x="-338" y="-213" width="676" height="426" rx="18" fill="#0e1014"/>`;
+  s += candles(-320, -150, 640, 330, 34, 11, 0.06, clamp(0.35 + lt / 3), 0);
+  const blink = Math.floor(lt * 2.2) % 2 === 0;
+  s += `<rect x="-322" y="-198" width="160" height="54" rx="12" fill="${RED}" stroke="${DK}" stroke-width="5"/><circle cx="-292" cy="-171" r="11" fill="#fff" opacity="${blink ? 1 : 0.35}"/>` + T(-226, -158, 'LIVE', 40, { font: 'Bangers', fill: '#fff', weight: 400, ls: 3 });
+  s += T(318, -156, '600 €', 52, { font: 'Bangers', fill: GOLD, weight: 400, anchor: 'end', ls: 2 });
+  return s;
+}
+
+// Wann beginnt welche Zeile? (bei Sprecher-Spots exakt aus der Stimme)
+const lineStart = (s, k) => (s._ls && s._ls[k] != null ? s._ls[k] : (s.step || 0.35) * k);
+
+const ART = {
+  tried(lt, s) {
+    const p = pp(lt, 0.05, 0.5);
+    return sc(720, 560, p, oldPhone(lt, -1), 1, 6) + benAdult({ x: 300, y: 1000, s: 1.2, mood: 'grin', armR: 120 + Math.sin(lt * 5) * 6, armL: 10, look: 1 });
+  },
+  crash(lt, s) {
+    const c0 = lineStart(s, 1), cr = clamp((lt - c0 + 0.1) / 0.6), shk = lt > c0 && lt < c0 + 0.6 ? Math.sin(lt * 80) * 14 * (1 - (lt - c0) / 0.6) : 0;
+    return sc(720 + shk, 560, 1, oldPhone(9, cr), 1, 6) + burst(760, 300, 150, GOLD, 'CRASH!', 66, -10, RED, pp(lt, c0 + 0.05, 0.35), clamp(1.6 - (lt - c0))) +
+      benAdult({ x: 300, y: 1000, s: 1.2, mood: lt > c0 ? (lt > c0 + 0.9 ? 'sad' : 'shock') : 'smile', armL: lt > c0 ? 30 : 10, armR: lt > c0 ? 30 : 10, tears: lt > c0 + 1.1 ? (lt * 1.3) % 1 : -1 });
+  },
+  mistakes(lt, s) {
+    const ic = [
+      `<circle r="128" fill="${CREAM}" stroke="${DK}" stroke-width="8"/>` + G('scale(.72)', stopwatch(lt)) + `<g stroke="${DK}" stroke-width="7" stroke-linecap="round"><line x1="-150" y1="-40" x2="-200" y2="-40"/><line x1="-150" y1="0" x2="-215" y2="0"/><line x1="-150" y1="40" x2="-200" y2="40"/></g>`,
+      `<circle r="128" fill="${CREAM}" stroke="${DK}" stroke-width="8"/>` + G('translate(-10,0) scale(.85)', megaphone()) + `<g stroke="${DK}" stroke-width="7" fill="none" stroke-linecap="round"><path d="M70,-50 Q100,0 70,50"/><path d="M95,-75 Q140,0 95,75"/></g>`,
+      `<circle r="128" fill="${CREAM}" stroke="${DK}" stroke-width="8"/>` + G('scale(.55) rotate(-8)', stickyNote('PLAN?', '???')),
+    ];
+    return [220, 540, 860].map((x, k) => { const a = lineStart(s, k); return sc(x, 560 + (k === 1 ? -60 : 30), pp(lt, a, 0.4), ic[k], 1, (k - 1) * 6) + xmark(x + 90, 560 + (k === 1 ? -60 : 30) - 95, pp(lt, a + 0.35, 0.3)); }).join('');
+  },
+  crowd(lt, s) {
+    const xs = [150, 340, 540, 740, 930];
+    let g = '';
+    xs.forEach((x, i) => {
+      const p = pp(lt, 0.05 + i * 0.09, 0.45), shake = i === 2 ? Math.sin(lt * 9) * 6 : 0;
+      g += sc(x, 1000, p, person(i, { s: 0.95, mood: i % 2 ? 'focus' : 'angry', armL: -38, armR: -38, armLen: 0.7, look: i < 2 ? 1 : -1, rot: shake * 0.3 }));
+    });
+    g += bubble(250, 420, 230, 110, 'Hmm …', 52, 300, 520, 1, pp(lt, 0.7, 0.35)) + bubble(820, 380, 280, 110, 'Sicher?!', 52, 760, 500, 1, pp(lt, 1.0, 0.35));
+    return g;
+  },
+  glow(lt, s) {
+    const p = pp(lt, 0.0, 0.6), r = Math.sin(lt * 2);
+    return rays(540, 620, lt * 14, GOLD, 0.12 * p, 18, 1400) + glowC(540, 640, 420, GOLD, 0.5 * p) +
+      [[220, 380, 0.3], [860, 330, 0.5], [180, 760, 0.7], [900, 720, 0.9]].map(([x, y, a]) => sparkle(x, y + r * 8, pp(lt, a, 0.4) * (0.9 + 0.15 * Math.sin(lt * 6 + x)))).join('') +
+      G(`translate(0,${f2((1 - p) * 300)})`, benAdult({ x: 540, y: 1000, s: 1.45, mood: 'det', armL: 28, armR: 28, armLen: 0.62, glow: GOLD }));
+  },
+  calendar(lt, s) {
+    const flipN = Math.min(7, 1 + Math.floor(lt / 0.09)), landed = lt > 0.65;
+    let g = rays(540, 560, lt * 10, GOLD, 0.1, 16, 1300);
+    const p = landed ? pp(lt, 0.65, 0.4) : 1;
+    g += sc(540, 560, landed ? 0.9 + 0.1 * p : 0.92, calendar(landed ? 8 : flipN), 1, -3);
+    if (landed) for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.283 + 0.3, d = 180 + 260 * eo((lt - 0.65) / 1.2); g += coin(540 + Math.cos(a) * d * 1.15, 560 + Math.sin(a) * d + 120 * Math.max(0, lt - 1.2) ** 2, 26, clamp(2.6 - lt)); }
+    return g;
+  },
+  rules(lt, s) {
+    return sc(540, 560, pp(lt, 0, 0.5), checklist(lt, ['Max. 1–2 % Risiko', 'Immer mit Stop-Loss', 'Jeder Trade öffentlich'], 'DIE REGELN', [0.5, 0.85, 1.2]), 1, -2);
+  },
+  promise(lt, s) {
+    const d = lineStart(s, 2), out = eo((lt - d) / 0.4), inn = pp(lt, d + 0.1, 0.5);
+    let g = '';
+    if (out < 1) g += G(`translate(${f2(-out * 900)},0) rotate(${f2(-out * 20)} 540 520)`, bubble(540, 480, 640, 200, '100 % SICHER!!', 74, 420, 680, 1, pp(lt, 0.05, 0.4)) + stamp(560, 520, pp(lt, lineStart(s, 1) + 0.25, 0.3), 'LEER', RED, -10, 110));
+    g += sc(540, 520, inn, checklist(lt - d, ['124 Signale', '58 % Treffer', '+42R gesamt'], 'STATISTIK', [0.4, 0.6, 0.8], 600), 1, 2);
+    g += stamp(720, 330, pp(lt, lineStart(s, 3) + 0.2, 0.3), 'BEWIESEN', GRN, 10, 70);
+    return g;
+  },
+  stats(lt, s) {
+    const d = lineStart(s, 2), out = eo((lt - d) / 0.4);
+    let g = '';
+    if (out < 1) [['BUY!!', 330, 400, -14], ['SELL!', 720, 360, 10], ['JETZT!', 520, 640, -4], ['BUY?', 860, 680, 16]].forEach(([w, x, y, r], i) => {
+      g += sc(x, y + out * 900, pp(lt, 0.05 + i * 0.1, 0.35) * (1 - out), card(250, 120, '#1b3a66', 22) + T(0, 22, w, 64, { font: 'Bangers', fill: '#fff', weight: 400, ls: 2 }), 1, r);
+    });
+    if (out < 1) g += T(540, 860, '?  ?  ?', 110, { font: 'Bangers', fill: '#ff8787', weight: 400, stroke: DK, sw: 10, op: clamp(lt * 2) * (1 - out) });
+    const rows = [['#121 BUY', '✅', '+2,0R', GRN], ['#122 SELL', '🛑', '−1,0R', RED], ['#123 BUY', '✅', '+3,0R', GRN], ['#124 BUY', '✅', '+1,5R', GRN]];
+    if (lt > d) {
+      let c = card(640, 560, CREAM, 26) + T(0, -200, 'JEDES SIGNAL', 62, { font: 'Bangers', weight: 400, ls: 3 });
+      rows.forEach(([a, b, r, col], k) => { const p = clamp((lt - d - 0.35 - k * 0.22) / 0.25), y = -120 + k * 92; c += G(`translate(0,${f2((1 - p) * 30)})`, `<rect x="-280" y="${y - 38}" width="560" height="76" rx="16" fill="#fff" stroke="#d8cfb4" stroke-width="4"/>` + T(-255, y + 14, a, 40, { anchor: 'start', weight: 600 }) + T(70, y + 14, b, 38, {}) + T(255, y + 14, r, 44, { font: 'Bangers', fill: col, anchor: 'end', weight: 400, ls: 1 }), p); });
+      c += T(0, 255, `Gesamt: +5,5R`, 50, { font: 'Bangers', fill: '#c2410c', weight: 400, ls: 2, op: clamp((lt - d - 1.3) / 0.3) });
+      g += sc(540, 560, pp(lt, d + 0.05, 0.45), c, 1, -2);
+    }
+    return g;
+  },
+  together(lt, s) {
+    const d = lineStart(s, 2), on = lt > d, p = pp(lt, d, 0.5);
+    let g = on ? rays(540, 700, lt * 12, GOLD, 0.1 * p, 16, 1300) : cloud(540, 330, 1.1, '#adb5bd', clamp(lt * 3)) + [...Array(9)].map((_, k) => `<line x1="${470 + k * 18}" y1="${f2(400 + ((lt * 500 + k * 47) % 300))}" x2="${466 + k * 18}" y2="${f2(430 + ((lt * 500 + k * 47) % 300))}" stroke="#74c0fc" stroke-width="5" stroke-linecap="round"/>`).join('');
+    if (on) [[180, 1, 0], [330, 3, 0.08], [750, 0, 0.16], [900, 2, 0.24]].forEach(([x, i, dl]) => { g += sc(x, 950, pp(lt, d + dl, 0.45), person(i, { s: 0.92, mood: 'grin', armL: 20, armR: i % 2 ? 150 : 20 })); });
+    g += benAdult({ x: 540, y: 950, s: 1.15, mood: on ? 'laugh' : 'sad', armL: on ? 150 : 6, armR: on ? 150 : 6, shirt: on ? '#17161d' : '#3d3c46' });
+    if (on) for (let k = 0; k < 5; k++) { const y = 420 - ((lt - d) * 160 + k * 70) % 300, x = 300 + k * 120 + Math.sin(lt * 3 + k) * 20; g += T(x, y, '♥', 70, { fill: '#ff6b9a', stroke: DK, sw: 6, op: clamp(lt - d) * 0.9 }); }
+    return g;
+  },
+  birthday(lt, s) {
+    let g = rays(540, 560, lt * 10, GOLD, 0.1, 16, 1300) + sc(540, 540, pp(lt, 0.05, 0.5), calendar(8), 1, -3);
+    const pc = pp(lt, lineStart(s, 1), 0.4);
+    g += sc(830, 880, pc, `<rect x="-120" y="-60" width="240" height="120" rx="20" fill="#f783ac" stroke="${DK}" stroke-width="7"/><path d="M-120,-20 Q-90,10 -60,-20 Q-30,10 0,-20 Q30,10 60,-20 Q90,10 120,-20" fill="none" stroke="#fff" stroke-width="10"/><rect x="-10" y="-140" width="20" height="80" rx="6" fill="#74c0fc" stroke="${DK}" stroke-width="5"/><path d="M0,-${f2(150 + Math.sin(lt * 14) * 4)} Q14,-170 0,-190 Q-14,-170 0,-${f2(150 + Math.sin(lt * 14) * 4)} Z" fill="#ffa94d" stroke="${DK}" stroke-width="4"/>`);
+    for (let i = 0; i < 26; i++) { const x = (hash(i) * 1080 + lt * 30) % 1080, y = ((hash(i + 9) * 900 + lt * (180 + hash(i + 3) * 160)) % 1000) - 40; g += `<rect x="${f2(x)}" y="${f2(y)}" width="16" height="26" rx="3" fill="${['#ffd43b', '#ff6b9a', '#4dabf7', '#69db7c'][i % 4]}" stroke="${DK}" stroke-width="3" transform="rotate(${f2(lt * 200 + i * 40)} ${f2(x + 8)} ${f2(y + 13)})" opacity="${clamp(lt * 2)}"/>`; }
+    return g;
+  },
+  speed(lt, s) {
+    const grow = eo((lt - 0.3) / 0.9), top = 880 - 560 * grow;
+    let g = `<line x1="540" y1="${f2(top - 50)}" x2="540" y2="930" stroke="${DK}" stroke-width="16"/><line x1="540" y1="${f2(top - 50)}" x2="540" y2="930" stroke="#3ee0a1" stroke-width="7"/>`;
+    g += `<rect x="470" y="${f2(top)}" width="140" height="${f2(900 - top)}" rx="14" fill="#3ee0a1" stroke="${DK}" stroke-width="8"/><rect x="486" y="${f2(top + 14)}" width="24" height="${f2(Math.max(0, 860 - top))}" rx="8" fill="#fff" opacity=".35"/>`;
+    for (let k = 0; k < 3; k++) g += `<path d="M${470 + k * 46},930 Q${493 + k * 46},${f2(1010 + Math.sin(lt * 30 + k) * 25)} ${516 + k * 46},930" fill="${k === 1 ? '#ffd43b' : '#ff922b'}" stroke="${DK}" stroke-width="5" opacity="${clamp((lt - 0.3) * 4) * (grow < 0.98 ? 1 : 0.5)}"/>`;
+    g += sc(220, 520, pp(lt, 0.05, 0.4), stopwatch(lt), 1, -8);
+    g += sc(790, f2(top - 10), pp(lt, 1.0, 0.35), card(260, 110, GOLD, 24) + T(0, 26, '+18 $', 74, { font: 'Bangers', weight: 400, ls: 2 }), 1, 6);
+    g += benAdult({ x: 870, y: 1000, s: 0.95, mood: lt > 0.9 ? 'shock' : 'wow', armL: 35, armR: 35, look: -1 });
+    return g;
+  },
+  think(lt, s) {
+    let g = benAdult({ x: 540, y: 1000, s: 1.3, mood: 'sad', armR: 168, armLen: 0.74, armL: 8, look: 1, lookY: -1 });
+    [[300, 330, 0.2], [780, 300, 0.45], [860, 560, 0.7]].forEach(([x, y, a], k) => { g += sc(x, y + Math.sin(lt * 3 + k) * 12, pp(lt, a, 0.35), T(0, 40, '?', 150, { font: 'Bangers', fill: GOLD, weight: 400, stroke: DK, sw: 12 }), 1, (k - 1) * 14); });
+    return g;
+  },
+  weight(lt, s) {
+    const hitT = Math.max(0.35, lineStart(s, 1) - 0.05), fall = clamp((lt - hitT + 0.35) / 0.35), landed = lt >= hitT;
+    const wy = landed ? 700 : -300 + 1000 * fall * fall, squash = landed ? 0.42 + 0.1 * Math.exp(-(lt - hitT) * 6) * Math.cos((lt - hitT) * 30) : 1;
+    let g = G(`translate(540,960) scale(${f2((2 - squash) * 50) / 50},${f2(squash * 100) / 100})`, `<rect x="-170" y="-190" width="340" height="190" rx="30" fill="#2f9e44" stroke="${DK}" stroke-width="8"/><rect x="60" y="-130" width="110" height="70" rx="16" fill="#51cf66" stroke="${DK}" stroke-width="6"/>` + T(-40, -70, '600 €', 64, { font: 'Bangers', fill: '#fff', weight: 400, ls: 2 }));
+    g += sc(540, wy - (landed ? 0 : 0), 1, weight('5 LOT', 400));
+    if (landed) g += burst(830, 560, 170, GOLD, 'KRACH!', 72, 10, RED, pp(lt, hitT, 0.3), clamp(1.6 - (lt - hitT))) + benAdult({ x: 200, y: 1000, s: 0.95, mood: 'shock', armL: 40, armR: 40, look: 1 });
+    return g;
+  },
+  coins(lt, s) {
+    let g = T(540, 230, '600 € = 100 Münzen à 6 €', 46, { weight: 700, fill: '#fff7e6', stroke: DK, sw: 9, op: clamp(lt * 3) });
+    const lift = eo((lt - 1.1) / 0.6);
+    for (let r = 0; r < 10; r++) for (let c = 0; c < 10; c++) {
+      if (r === 0 && c === 9) continue;
+      const p = pp(lt, 0.05 + (r + c) * 0.035, 0.35); if (p <= 0.01) continue;
+      g += sc(333 + c * 46, 300 + r * 46, p, coin(0, 0, 20), 1);
+    }
+    const x = L(333 + 9 * 46, 880, lift), y = L(300, 540, lift), k = 1 + 1.6 * lift;
+    g += (lift > 0 ? glowC(f2(x), f2(y), 90 * lift, GOLD, 0.6) : '') + sc(x, y, pp(lt, 0.4, 0.35) * k, coin(0, 0, 20));
+    g += sc(880, 690, pp(lt, 1.6, 0.35), card(250, 92, GOLD, 22) + T(0, 22, '1 % = 6 €', 58, { font: 'Bangers', weight: 400, ls: 2 }), 1, 4);
+    return g;
+  },
+  never(lt, s) {
+    const p = pp(lt, 0.05, 0.4), x1 = eo((lt - 0.35) / 0.25), x2 = eo((lt - 0.55) / 0.25);
+    let g = sc(640, 640, p, weight('5 LOT', 380), 1, 4);
+    g += `<line x1="430" y1="450" x2="${f2(430 + 420 * x1)}" y2="${f2(450 + 400 * x1)}" stroke="${DK}" stroke-width="58" stroke-linecap="round" opacity="${x1 > 0 ? 1 : 0}"/><line x1="430" y1="450" x2="${f2(430 + 420 * x1)}" y2="${f2(450 + 400 * x1)}" stroke="${RED}" stroke-width="40" stroke-linecap="round" opacity="${x1 > 0 ? 1 : 0}"/>`;
+    g += `<line x1="850" y1="450" x2="${f2(850 - 420 * x2)}" y2="${f2(450 + 400 * x2)}" stroke="${DK}" stroke-width="58" stroke-linecap="round" opacity="${x2 > 0 ? 1 : 0}"/><line x1="850" y1="450" x2="${f2(850 - 420 * x2)}" y2="${f2(450 + 400 * x2)}" stroke="${RED}" stroke-width="40" stroke-linecap="round" opacity="${x2 > 0 ? 1 : 0}"/>`;
+    g += benAdult({ x: 210, y: 1000, s: 1.05, mood: 'det', armL: -45, armR: -45, armLen: 0.66 });
+    return g;
+  },
+  talk(lt, s) {
+    const d = lineStart(s, 2), on = lt > d, p = pp(lt, d, 0.5);
+    if (!on) {
+      let g = `<rect x="390" y="850" width="300" height="100" fill="#8d6e63" stroke="${DK}" stroke-width="7"/>`;
+      g += benAdult({ x: 540, y: 855, s: 1.05, mood: 'grin', armR: 95, armL: 10, holdR: G('rotate(-80) scale(.7) translate(90,0)', megaphone()) });
+      for (let k = 0; k < 3; k++) g += `<path d="M${780 + k * 40},${f2(470 - k * 30)} Q${820 + k * 50},560 ${780 + k * 40},${f2(650 + k * 30)}" stroke="#fff7e6" stroke-width="9" fill="none" stroke-linecap="round" opacity="${0.5 + 0.5 * Math.sin(lt * 9 - k)}"/>`;
+      g += T(250, 420, 'bla bla …', 56, { font: 'Patrick Hand', weight: 400, fill: '#fff7e6', op: clamp(lt * 2) });
+      return g;
+    }
+    let g = sc(540, 470, p, card(560, 360, '#151821', 26) + candles(-240, -130, 480, 240, 22, 4, 0.1, 1, 0) + `<rect x="-90" y="-60" width="180" height="70" fill="none" stroke="${GOLD}" stroke-width="7" stroke-dasharray="16 10"/>`);
+    [[170, 0], [350, 1], [730, 3], [910, 4]].forEach(([x, i], k) => { g += sc(x, 950, pp(lt, d + 0.1 + k * 0.08, 0.45), person(i, { s: 0.9, mood: 'grin', armR: k % 2 ? 165 + Math.sin(lt * 7 + k) * 8 : 20, armL: 15, look: x < 540 ? 1 : -1 })); });
+    g += benAdult({ x: 540, y: 950, s: 1.0, mood: 'smile', armR: 120, armL: 10 });
+    return g;
+  },
+  vote(lt, s) {
+    const b = Math.sin(lt * 5) * 14;
+    let g = rays(540, 560, lt * 10, GOLD, 0.08, 16, 1200);
+    g += sc(540, 560, pp(lt, 0.05, 0.5), `<path d="M-190,60 L-130,-60 L130,-60 L190,60 Z" fill="#f2b705" stroke="${DK}" stroke-width="9" stroke-linejoin="round"/><path d="M-120,-48 L120,-48 L105,-30 L-105,-30 Z" fill="#ffe680"/>` + T(0, 40, 'GOLD', 60, { font: 'Bangers', fill: DK, weight: 400, ls: 4 }), 1, -4);
+    g += sc(540, 330, pp(lt, 0.4, 0.4), T(0, 60, '?', 200, { font: 'Bangers', fill: '#fff7e6', weight: 400, stroke: DK, sw: 14 }));
+    g += sc(240, 520 - b, pp(lt, 0.6, 0.35), `<path d="M0,-110 L80,0 L35,0 L35,110 L-35,110 L-35,0 L-80,0 Z" fill="#40c057" stroke="${DK}" stroke-width="8" stroke-linejoin="round"/>`);
+    g += sc(840, 600 + b, pp(lt, 0.75, 0.35), `<path d="M0,110 L80,0 L35,0 L35,-110 L-35,-110 L-35,0 L-80,0 Z" fill="#fa5252" stroke="${DK}" stroke-width="8" stroke-linejoin="round"/>`);
+    [130, 300, 470, 640, 810, 960].forEach((x, k) => { const p = pp(lt, 0.9 + k * 0.1, 0.35), y = 1000 - p * (110 + 20 * Math.sin(lt * 6 + k)); g += `<line x1="${x}" y1="1100" x2="${x}" y2="${f2(y)}" stroke="${DK}" stroke-width="44" stroke-linecap="round"/><line x1="${x}" y1="1100" x2="${x}" y2="${f2(y)}" stroke="${CROWD[k % 5].skin}" stroke-width="30" stroke-linecap="round"/><circle cx="${x}" cy="${f2(y - 10)}" r="30" fill="${CROWD[k % 5].skin}" stroke="${DK}" stroke-width="6"/>`; });
+    return g;
+  },
+  back(lt, s) {
+    const p = pp(lt, 0.0, 0.7), hit = lineStart(s, 1);
+    let g = rays(540, 640, lt * 16, GOLD, 0.14, 20, 1500) + glowC(540, 640, 460, GOLD, 0.55 * p);
+    g += burst(540, 400, 260, GOLD, '', 10, lt * 20, RED, pp(lt, hit, 0.3) * 1.2, clamp(1.2 - (lt - hit)) * 0.8);
+    for (let k = 0; k < 6; k++) { const a = clamp(lt * 1.5), dx = (k - 2.5) * 120 * (0.6 + a); g += cloud(540 + dx, 1000 - 20 * a, 0.7 + 0.2 * (k % 2), '#dee2e6', clamp(1.3 - lt * 0.8)); }
+    g += G(`translate(0,${f2((1 - p) * 500)})`, benAdult({ x: 540, y: 1000, s: 1.5, mood: lt > hit ? 'det' : 'smirk', armL: lt > hit ? 150 : 28, armR: lt > hit ? 150 : 28, armLen: lt > hit ? 1 : 0.62, glow: GOLD }));
+    return g;
+  },
+  stay(lt, s) {
+    const p = pp(lt, 0.1, 0.5), dn = eo((lt - 0.2) / 0.35);
+    let g = `<ellipse cx="540" cy="1010" rx="420" ry="60" fill="#5c940d" stroke="${DK}" stroke-width="7"/>`;
+    const fy = L(-300, 300, dn), wave = (k) => Math.sin(lt * 6 - k * 0.9) * 22;
+    g += `<line x1="660" y1="${f2(fy)}" x2="660" y2="${f2(fy + 720)}" stroke="${DK}" stroke-width="26" stroke-linecap="round"/><line x1="660" y1="${f2(fy)}" x2="660" y2="${f2(fy + 720)}" stroke="#ced4da" stroke-width="12" stroke-linecap="round"/>`;
+    g += `<path d="M668,${f2(fy + 10)} Q760,${f2(fy + wave(1))} 850,${f2(fy + 10 + wave(2))} Q930,${f2(fy + 20 + wave(3))} 1000,${f2(fy + 10 + wave(4))} L1000,${f2(fy + 200 + wave(4))} Q930,${f2(fy + 210 + wave(3))} 850,${f2(fy + 200 + wave(2))} Q760,${f2(fy + 190 + wave(1))} 668,${f2(fy + 200)} Z" fill="${GOLD}" stroke="${DK}" stroke-width="8" stroke-linejoin="round"/>`;
+    g += T(835, f2(fy + 132 + wave(2) * 0.6), 'GTB', 96, { font: 'Bangers', weight: 400, ls: 4 });
+    if (dn > 0.95) g += burst(660, 1010, 110, '#fff7e6', '', 10, 0, RED, pp(lt, 0.55, 0.25), clamp(1.4 - lt)) ;
+    g += benAdult({ x: 440, y: 1000, s: 1.2 * Math.min(1, p), mood: 'det', armR: 70, armL: 10, look: 1 });
+    return g;
+  },
+  live(lt, s) {
+    let g = sc(540, 470, pp(lt, 0.05, 0.5), monitor(lt));
+    [[140, 0], [320, 1], [760, 3], [940, 4]].forEach(([x, i], k) => { g += sc(x, 1000, pp(lt, lineStart(s, 1) + k * 0.1, 0.45), person(i, { s: 0.72, mood: 'wow', armL: 10, armR: 10, look: x < 540 ? 1 : -1, lookY: -1 })); });
+    g += sc(540, 860, pp(lt, lineStart(s, 1) + 0.2, 0.4), `<ellipse rx="110" ry="62" fill="#fff" stroke="${DK}" stroke-width="8"/><circle r="40" fill="#4dabf7" stroke="${DK}" stroke-width="6"/><circle r="18" fill="${DK}"/><circle cx="12" cy="-12" r="7" fill="#fff"/>`);
+    return g;
+  },
+  oldnew(lt, s) {
+    const d = lineStart(s, 2), out = eo((lt - d) / 0.4);
+    let g = '';
+    if (out < 1) g += sc(540 - out * 800, 540, pp(lt, 0.05, 0.4), stickyNote('BUY GOLD', 'JETZT!!!') + xmark(130, -150, pp(lt, lineStart(s, 1) + 0.4, 0.3)), 1, -8 - out * 30);
+    if (lt > d) g += sc(540, 540, pp(lt, d + 0.05, 0.45), checklist(lt - d, ['Richtung', 'Entry-Zone', 'Stop-Loss', 'Ziele + R'], 'SIGNAL', [0.35, 0.55, 0.75, 0.95], 600), 1, 2);
+    return g;
+  },
+  tally(lt, s) {
+    const order = [1, 0, 0, 1, 0, 0, 1, 0, 1, 0];
+    let g = '';
+    order.forEach((w, i) => { g += G(`translate(${160 + (i % 5) * 190},${330 + Math.floor(i / 5) * 175})`, tradeBox(w, pp(lt, 0.2 + i * 0.13, 0.3))); });
+    [['+8R', GRN, 260, 1.8], ['−6R', RED, 540, 2.1], ['= +2R', GOLD, 820, 2.5]].forEach(([tx, col, x, a]) => {
+      g += sc(x, 760, pp(lt, a, 0.35), card(240, 110, col, 26) + T(0, 26, tx, 72, { font: 'Bangers', weight: 400, fill: col === GOLD ? DK : '#fff', ls: 2 }));
+    });
+    return g;
+  },
+  countdown(lt, s) {
+    return sc(150, 1000, pp(lt, 0.3, 0.45), benAdult({ s: 0.95, mood: 'grin', armR: 112 + Math.sin(lt * 4) * 5, armL: 10, look: 1 }));
+  },
+  stat89(lt, s) {
+    let g = '';
+    for (let i = 0; i < 10; i++) {
+      const lucky = i === 6, sad = lt > 1.5 && !lucky;
+      g += sc(95 + i * 99, 1600, pp(lt, 0.9 + i * 0.07, 0.35), person(i, { s: 0.4, mood: lucky ? (lt > 1.5 ? 'grin' : 'smile') : sad ? 'sad' : 'smile', flush: sad ? 0.7 : 0, armL: 8, armR: 8, shadow: false, ...(lucky ? { shirt: GOLD } : sad ? { shirt: '#868e96' } : {}) }));
+    }
+    return g;
+  },
+  end(lt, s) {
+    let g = rays(540, 650, lt * 12, GOLD, 0.12, 20, 1500) + glowC(540, 650, 380, GOLD, 0.5);
+    for (let i = 0; i < 18; i++) { const x = hash(i * 3) * 1080, y = ((hash(i * 7) * 1900 + lt * (220 + hash(i) * 200)) % 2100) - 150; g += G(`translate(${f2(x)},${f2(y)}) scale(${f2(0.6 + 0.4 * Math.abs(Math.sin(lt * 3 + i)) * 100) / 100},1)`, coin(0, 0, 22), 0.85); }
+    g += sc(125, 1010, pp(lt, 0.9, 0.45), benAdult({ s: 0.85, mood: 'grin', armR: 10, armL: 140 + Math.sin(lt * 9) * 22 }));
+    g += sc(915, 640 + Math.sin(lt * 2.2) * 18, pp(lt, 1.2, 0.4), `<circle r="78" fill="#4dabf7" stroke="${DK}" stroke-width="7"/><path d="M-42,-4 L44,-38 L28,40 L4,20 Z" fill="#fff" stroke="${DK}" stroke-width="5" stroke-linejoin="round"/><path d="M4,20 L-6,40 L-2,14 Z" fill="#ced4da" stroke="${DK}" stroke-width="4" stroke-linejoin="round"/>`, 1, -8);
+    return g;
+  },
+  chapter(lt, s) {
+    const p = pp(lt, 0.5, 0.5), i = parseInt(s.n, 10) || 0;
+    return glowC(540, 1430, 300, GOLD, 0.4 * p) + G(`translate(0,${f2((1 - Math.min(1, p)) * 400)})`, benAdult({ x: 540, y: 1660, s: 1.0, mood: ['grin', 'det', 'smile', 'smirk'][i % 4], armR: 150 + Math.sin(lt * 6) * 8, armL: i % 2 ? 150 : 12 }));
+  },
+  pointer(lt, s) {
+    return sc(160, 1720, pp(lt, 0.6, 0.45), benAdult({ s: 0.85, mood: 'grin', armR: 128 + Math.sin(lt * 3) * 6, armL: 10, look: 1, lookY: -1 }));
+  },
+  // ── So läuft ein Trade (Signal → Einstieg → TP1 → TP2) ──
+  trade(lt, s) {
+    const Y = (p) => f2(1330 - (p - 4134) * 15), X0 = 110, X1 = 790, N = 40, cw = (X1 - X0) / N;
+    const key = [[0, 4161], [7, 4151], [11, 4143.5], [14, 4152], [21, 4166], [24, 4160], [34, 4181], [39, 4178]];
+    const R = rng(21), closes = [];
+    for (let i = 0; i < N; i++) { let a = key[0], b = key[key.length - 1]; for (let k = 1; k < key.length; k++) if (i <= key[k][0]) { a = key[k - 1]; b = key[k]; break; } const f = (i - a[0]) / (b[0] - a[0] || 1); closes.push(a[1] + (b[1] - a[1]) * f + (R() - 0.5) * 2.2); }
+    [7, 11, 21, 34].forEach((i, k) => { closes[i] = [4150.5, 4143.5, 4166, 4181][k]; });
+    const t0 = 0.9, span = 7.6, tOf = (i) => t0 + (span * i) / N, vis = Math.max(0, Math.min(N, Math.floor(((lt - t0) / span) * N) + 1));
+    const tE = tOf(7), tD = tOf(11), tT1 = tOf(21), tT2 = tOf(34);
+    let g = `<g transform="translate(540,1000)">${card(940, 900, '#11131c', 34)}</g>`;
+    const slP = lt > tT1 + 0.3 ? L(4140, 4150, eo((lt - tT1 - 0.3) / 0.6)) : 4140;
+    const lvl = (p, col, label, dash, a = 1) => `<line x1="${X0}" x2="${X1 + 10}" y1="${Y(p)}" y2="${Y(p)}" stroke="${col}" stroke-width="5" stroke-dasharray="${dash}" opacity="${a}"/>` +
+      `<rect x="${X1 + 18}" y="${Y(p) - 26}" width="190" height="52" rx="14" fill="${col}" stroke="${DK}" stroke-width="5" opacity="${a}"/>` + T(X1 + 113, Y(p) + 12, label, label.length > 9 ? 27 : 34, { font: 'Bangers', fill: col === GOLD ? DK : '#fff', weight: 400, ls: 1, op: a });
+    const la = clamp((lt - 0.2) / 0.5);
+    g += `<rect x="${X0}" y="${Y(4153)}" width="${X1 - X0 + 10}" height="${f2(6 * 15)}" fill="${GOLD}" opacity="${0.16 * la}"/>`;
+    g += lvl(4180, '#2fb344', 'TP2 4180', '16 10', la) + lvl(4165, '#2fb344', 'TP1 4165', '16 10', la) + lvl(4150, GOLD, 'ENTRY', '4 0', la * 0.9);
+    g += lvl(slP, RED, slP > 4141 ? 'SL AUF ENTRY' : 'SL 4140', '16 10', la);
+    for (let i = 0; i < vis; i++) {
+      const o = i ? closes[i - 1] : 4162, c = closes[i], hi = Math.max(o, c) + 0.8 + hash(i) * 1.6, lo = Math.min(o, c) - 0.8 - hash(i + 50) * 1.6, x = X0 + cw * (i + 0.5), up = c >= o, col = up ? '#3ee0a1' : '#ff6b6b';
+      const grow = i === vis - 1 ? clamp((((lt - t0) / span) * N - i) * 1.0) : 1, cc = o + (c - o) * grow;
+      g += `<line x1="${f2(x)}" x2="${f2(x)}" y1="${Y(Math.max(o, cc) + (hi - Math.max(o, c)) * grow)}" y2="${Y(Math.min(o, cc) - (Math.min(o, c) - lo) * grow)}" stroke="${col}" stroke-width="3"/><rect x="${f2(x - cw * 0.33)}" y="${Y(Math.max(o, cc))}" width="${f2(cw * 0.66)}" height="${f2(Math.max(3, Math.abs(cc - o) * 15))}" fill="${col}"/>`;
+    }
+    if (vis > 0) { const p = closes[vis - 1]; g += `<line x1="${X0}" x2="${X1}" y1="${Y(p)}" y2="${Y(p)}" stroke="#fff" stroke-width="2" opacity=".35"/>`; }
+    const xi = (i) => f2(X0 + cw * (i + 0.5));
+    g += sc(xi(7), Y(4150) + 90, pp(lt, tE, 0.35), card(230, 74, GOLD, 18) + T(0, 16, 'EINSTIEG ✓', 40, { font: 'Bangers', weight: 400, ls: 1 }));
+    g += sc(xi(11) + 40, Y(4143.5) + 80, pp(lt, tD, 0.3) * clamp(1 + (tT1 - 1.2 - lt)), card(250, 74, '#fff7df', 18) + T(0, 16, 'STOP SCHÜTZT', 38, { font: 'Bangers', fill: RED, weight: 400, ls: 1 }));
+    g += burst(xi(21), Y(4166) - 120, 130, GOLD, '+150 PIPS', 46, -8, GRN, pp(lt, tT1, 0.3), clamp(2.2 - (lt - tT1)));
+    g += burst(xi(34) - 60, Y(4181) - 120, 150, GOLD, '+300 PIPS', 52, 6, GRN, pp(lt, tT2, 0.3), 1);
+    if (lt > tT2) for (let k = 0; k < 4; k++) g += sparkle(xi(34) - 200 + k * 90, Y(4181) - 220 + (k % 2) * 50, pp(lt, tT2 + 0.15 + k * 0.08, 0.3));
+    // Schritt-Erklärung unten
+    const steps = [[0.4, '1 · Preis kommt in die Entry-Zone'], [tE, '2 · Einstieg – der Stop schützt dich'], [tT1, '3 · TP1: Teilgewinn + Stop auf Entry'], [tT2, '4 · TP2 erreicht: +3R 🔥']];
+    let cur = -1; steps.forEach(([a], k) => { if (lt >= a) cur = k; });
+    if (cur >= 0) { const p = pp(lt, steps[cur][0], 0.35); g += sc(540, 1540, 0.92 + 0.08 * p, card(900, 120, CREAM, 30) + T(0, 17, steps[cur][1], 46, { weight: 700 }), clamp(p * 2)); }
+    return g;
+  },
+};
 
 const bar = (name, sub) => `<div class="bar"><img src="${LOGO}"><div><b>${name}</b><small>${sub}</small></div></div>`;
 const SCREENS = {
@@ -143,18 +500,20 @@ const root = document.getElementById('slides');
 C.slides.forEach((s, i) => {
   const d = document.createElement('div'); d.className = 'slide'; d.id = 'sl' + i;
   if (s.type === 'text') {
-    let y = s.y || 760, u = 0;
+    let y = s.y || 760, u = 0; s._lu = [];
     d.innerHTML = s.lines.map((l, k) => {
+      s._lu.push(u);
       const inner = l.sub ? l.text : l.text.split(' ').map((w) => `<span class="wm"><span class="wi${l.red ? ' red' : l.gold ? ' gold' : ''}" data-u="${u++}">${w}</span></span>`).join(' ');
-      const html = `<div class="abs ${l.sub ? 'sub' : 'h'}" data-k="${k}"${l.sub ? ` data-u="${u++}"` : ''} style="top:${y}px;font-size:${l.size || 120}px">${inner}</div>`; y += (l.size || 120) * (l.sub ? 1.5 : 1.12); return html; }).join('');
+      const html = `<div class="abs ${l.sub ? 'sub' : 'h'}" data-k="${k}"${l.sub ? ` data-u="${u++}"` : ''} style="top:${y}px;font-size:${l.size || 120}px;padding:0 40px">${inner}</div>`; y += (l.size || 120) * (l.sub ? 1.5 : 1.08); return html; }).join('');
+    s._ls = s._lu.map((u, k) => (s.wt ? s.wt[u] - s.t : (s.step || 0.35) * k));
   } else if (s.type === 'chapter') {
-    d.innerHTML = `<div class="abs chap-n gold k0" style="top:560px">${s.n}</div><div class="abs h k1" style="top:930px;font-size:120px">${s.title}</div><div class="abs sub k2" style="top:1085px;font-size:48px">${s.sub || ''}</div>`;
+    d.innerHTML = `<div class="abs chap-n gold k0" style="top:520px">${s.n}</div><div class="abs h k1" style="top:930px;font-size:130px">${s.title}</div><div class="abs sub k2" style="top:1090px;font-size:50px">${s.sub || ''}</div>`;
   } else if (s.type === 'bullets') {
-    d.innerHTML = `<div class="abs h k0" style="top:250px;font-size:${s.size || 100}px">${s.title}</div>${s.sub ? `<div class="abs sub k1" style="top:${265 + (s.size || 100) * 1.1}px;font-size:44px">${s.sub}</div>` : ''}<div class="items" style="top:${s.top || 560}px">${s.items.map(([ic, b, sp]) => `<div class="item"><div class="ic">${ic}</div><div><b>${b}</b>${sp ? `<span>${sp}</span>` : ''}</div></div>`).join('')}</div>`;
+    d.innerHTML = `<div class="abs h k0" style="top:230px;font-size:${(s.size || 100) * 1.1}px">${s.title}</div>${s.sub ? `<div class="abs sub k1" style="top:${255 + (s.size || 100) * 1.2}px;font-size:44px">${s.sub}</div>` : ''}<div class="items" style="top:${s.top || 520}px">${s.items.map(([ic, b, sp]) => `<div class="item"><div class="ic">${ic}</div><div><b>${b}</b>${sp ? `<span>${sp}</span>` : ''}</div></div>`).join('')}</div>`;
   } else if (s.type === 'count') {
-    d.innerHTML = `<div class="abs sub k0" style="top:${s.tip ? 300 : 420}px;font-size:56px">${s.pre || 'Noch'}</div><div class="abs count gold k1" style="top:${s.tip ? 420 : 540}px">${s.value}</div><div class="abs h k2" style="top:${s.tip ? 960 : 1080}px;font-size:110px">${s.label}</div><div class="abs sub k3" style="top:${s.tip ? 1100 : 1230}px;font-size:48px">${s.sub || ''}</div>${s.tip ? `<div class="abs k4" style="top:1260px"><div class="tip">💡 <b>Tipp:</b> ${s.tip}</div></div>` : ''}`;
+    d.innerHTML = `<div class="abs sub k0" style="top:${s.tip ? 290 : 410}px;font-size:60px">${s.pre || 'Noch'}</div><div class="abs count gold k1" style="top:${s.tip ? 390 : 510}px">${s.value}</div><div class="abs h k2" style="top:${s.tip ? 950 : 1070}px;font-size:120px">${s.label}</div><div class="abs sub k3" style="top:${s.tip ? 1095 : 1225}px;font-size:48px">${s.sub || ''}</div>${s.tip ? `<div class="abs k4" style="top:1250px"><div class="tip">💡 <b>Tipp:</b> ${s.tip}</div></div>` : ''}`;
   } else if (s.type === 'stat') {
-    d.innerHTML = `<div class="abs sub k0" style="top:470px;font-size:52px">${s.pre || ''}</div><div class="abs stat gold k1" style="top:580px">${s.value}</div><div class="abs h k2" style="top:900px;font-size:${s.size || 88}px;padding:0 70px">${s.label}</div><div class="abs src k3" style="top:${s.srcY || 1180}px;padding:0 90px">${s.src || ''}</div>`;
+    d.innerHTML = `<div class="abs sub k0" style="top:450px;font-size:56px">${s.pre || ''}</div><div class="abs stat gold k1" style="top:540px">${s.value}</div><div class="abs h k2" style="top:880px;font-size:${s.size || 92}px;padding:0 70px">${s.label}</div><div class="abs src k3" style="top:${s.srcY || 1150}px;padding:0 90px">${s.src || ''}</div>`;
   } else if (s.type === 'candles') {
     let seed = 5; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const N = 22, W = 860, H = 560, ks = []; let p = 300;
@@ -164,56 +523,101 @@ C.slides.forEach((s, i) => {
     const lo = Math.min(...ks.map((k) => k[3])), hi = Math.max(...ks.map((k) => k[2]));
     const Y = (v) => 40 + (hi - v) / (hi - lo) * (H - 80), step = W / N;
     const body = ks.map((k, i) => { const x = step * (i + 0.5), up = k[1] > k[0], col = up ? '#3ddc84' : '#ff5a5a', last = i === N - 1;
-      return `<g class="${last ? 'big' : 'ck'}" data-i="${i}"><line x1="${x}" x2="${x}" y1="${Y(k[2])}" y2="${Y(k[3])}" stroke="${col}" stroke-width="4"/><rect x="${x - step * 0.32}" y="${Y(Math.max(k[0], k[1]))}" width="${step * 0.64}" height="${Math.max(4, Math.abs(Y(k[0]) - Y(k[1])))}" rx="4" fill="${col}"/></g>`; }).join('');
+      return `<g class="${last ? 'big' : 'ck'}" data-i="${i}"><line x1="${x}" x2="${x}" y1="${Y(k[2])}" y2="${Y(k[3])}" stroke="${col}" stroke-width="4"/><rect x="${x - step * 0.32}" y="${Y(Math.max(k[0], k[1]))}" width="${step * 0.64}" height="${Math.max(4, Math.abs(Y(k[0]) - Y(k[1])))}" rx="4" fill="${col}" stroke="#1d1b26" stroke-width="3"/></g>`; }).join('');
     const mid = Y(p);
-    d.innerHTML = `<div class="abs h k0" style="top:230px;font-size:${s.size || 96}px;padding:0 60px">${s.title}</div><div class="abs sub k1" style="top:${250 + (s.size || 96) * 2.3}px;font-size:44px">${s.sub || ''}</div>
+    d.innerHTML = `<div class="abs h k0" style="top:200px;font-size:${(s.size || 96) * 1.1}px;padding:0 60px">${s.title}</div><div class="abs sub k1" style="top:${240 + (s.size || 96) * 2.3}px;font-size:44px">${s.sub || ''}</div>
+      <div class="abs k2" style="top:620px;left:90px;right:auto;width:900px;height:600px;border-radius:34px;background:#11131c;border:7px solid #1d1b26;box-shadow:14px 16px 0 #00000066"></div>
       <svg class="abs k2" style="top:640px;left:110px;width:${W}px;height:${H}px" viewBox="0 0 ${W} ${H}"><rect class="band" x="0" width="${W}" y="${mid - (avg / (hi - lo)) * (H - 80) / 2}" height="${(avg / (hi - lo)) * (H - 80)}" fill="#e8b84a14" stroke="#e8b84a55" stroke-dasharray="10 8"/>${body}</svg>
-      <div class="abs k3" style="top:1270px"><span class="h gold fxn" style="font-size:150px">2,4×</span><div class="sub" style="font-size:46px;margin-top:10px">${s.note || 'größer als eine normale Kerze'}</div></div>`;
+      <div class="abs k3" style="top:1270px"><span class="h gold fxn" style="font-size:170px">2,4×</span><div class="sub" style="font-size:46px;margin-top:10px">${s.note || 'größer als eine normale Kerze'}</div></div>`;
   } else if (s.type === 'phone') {
-    const heads = [{ title: s.title, sub: s.sub }, ...(s.focus || [])].map((f, k) => `<div class="abs head" data-h="${k}" style="top:170px"><div class="h" style="font-size:${f.size || 100}px">${f.title}</div><div class="sub" style="font-size:44px;margin-top:22px">${f.sub || ''}</div></div>`).join('');
+    const heads = [{ title: s.title, sub: s.sub }, ...(s.focus || [])].map((f, k) => `<div class="abs head" data-h="${k}" style="top:150px"><div class="h" style="font-size:${(f.size || 100) * 1.1}px">${f.title}</div><div class="sub" style="font-size:44px;margin-top:22px">${f.sub || ''}</div></div>`).join('');
     d.innerHTML = `${heads}<div class="phone"><div class="island"></div><div class="screen"><div class="scr">${SCREENS[s.screen]()}</div></div><div class="glare"></div></div>`;
+  } else if (s.type === 'trade') {
+    d.innerHTML = `<div class="abs h k0" style="top:200px;font-size:${s.size || 116}px">${s.title || 'So läuft der Trade.'}</div><div class="abs sub k1" style="top:${215 + (s.size || 116) * 1.1}px;font-size:44px">${s.sub || 'Ein Beispiel – Schritt für Schritt.'}</div>`;
   } else if (s.type === 'chart') {
-    d.innerHTML = `<div class="abs h k0" style="top:560px;font-size:136px">${s.title}</div><svg class="abs k1" style="top:790px;left:90px;width:900px;height:420px" viewBox="0 0 900 420"><defs><linearGradient id="lg${i}" x1="0" x2="1"><stop offset="0" stop-color="#b8811c"/><stop offset="1" stop-color="#ffe08a"/></linearGradient></defs><path class="cp" d="M20 330 L90 300 L150 335 L220 260 L290 285 L350 210 L420 240 L490 170 L560 200 L630 130 L700 150 L780 70 L880 40" fill="none" stroke="url(#lg${i})" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle class="cd" cx="880" cy="40" r="18" fill="#ffe08a"/></svg><div class="abs sub k2" style="top:1270px;font-size:52px;color:#d1d1d6">${s.sub || ''}</div>`;
+    d.innerHTML = `<div class="abs h k0" style="top:520px;font-size:170px">${s.title}</div><div class="abs k1" style="top:770px;left:70px;right:auto;width:940px;height:470px;border-radius:34px;background:#11131c;border:7px solid #1d1b26;box-shadow:14px 16px 0 #00000066"></div><svg class="abs k1" style="top:790px;left:90px;width:900px;height:420px" viewBox="0 0 900 420"><path class="cp" d="M20 330 L90 300 L150 335 L220 260 L290 285 L350 210 L420 240 L490 170 L560 200 L630 130 L700 150 L780 70 L880 40" fill="none" stroke="#1d1b26" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/><path class="cp" d="M20 330 L90 300 L150 335 L220 260 L290 285 L350 210 L420 240 L490 170 L560 200 L630 130 L700 150 L780 70 L880 40" fill="none" stroke="#ffd43b" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><circle class="cd" cx="880" cy="40" r="22" fill="#ffd43b" stroke="#1d1b26" stroke-width="6"/></svg><div class="abs sub k2" style="top:1290px;font-size:54px">${s.sub || ''}</div>`;
   } else if (s.type === 'end') {
-    d.innerHTML = `<div class="abs k0" style="top:430px"><img src="${LOGO}" style="width:440px;height:440px;border-radius:50%;box-shadow:0 0 0 2px #2c2c2e,0 0 140px #f2c14e40"></div><div class="abs h k1" style="top:960px;font-size:118px">GoldTraderBen</div><div class="abs sub k2" style="top:1110px;font-size:48px">${s.tagline || 'Gold-Trading. Ehrlich &amp; transparent.'}</div><div class="abs k3" style="top:1270px"><span style="display:inline-block;padding:34px 74px;border-radius:999px;background:linear-gradient(180deg,#ffd765,#e0a21c);color:#1a1200;font:800 54px Inter;letter-spacing:-0.01em;box-shadow:0 20px 80px #e8b84a55">${s.cta || 'Kostenlos beitreten'}</span></div><div class="abs sub k4" style="top:1440px;font-size:40px">${s.small || 'Telegram · Link in der Bio'}</div>`;
+    d.innerHTML = `<div class="abs k0" style="top:420px"><img src="${LOGO}" style="width:440px;height:440px;border-radius:50%;box-shadow:0 0 0 10px #1d1b26,0 0 0 20px #ffd43b,0 0 0 28px #1d1b26,18px 22px 0 28px #00000066"></div><div class="abs h k1" style="top:950px;font-size:140px">GoldTraderBen</div><div class="abs sub k2" style="top:1110px;font-size:48px">${s.tagline || 'Gold-Trading. Ehrlich &amp; transparent.'}</div><div class="abs k3" style="top:1250px"><span class="cta">${s.cta || 'Kostenlos beitreten'}</span></div><div class="abs sub k4" style="top:1440px;font-size:40px">${s.small || 'Telegram · Link in der Bio'}</div>`;
   }
   root.appendChild(d);
 });
+const ARTS = { stat: 'stat89', count: 'countdown', end: 'end', trade: 'trade', chapter: 'chapter' };
+C.slides.forEach((s) => { if (!s.art && ARTS[s.type]) s.art = ARTS[s.type]; if (!s.art && s.type === 'bullets' && s.items.length <= 5) s.art = 'pointer'; });
+
+// Hintergrund je Stimmung (rot bei Fehlern, warm am Ende, sonst Nacht-Violett)
+const MOODS = { night: ['#2d2360', '#07060f', '#f7d98b'], fail: ['#5a1630', '#0c0408', '#ff8787'], warm: ['#5a3a12', '#0d0804', '#ffd43b'] };
+const moodOf = (s) => s.mood || (s.type === 'end' ? 'warm' : s.type === 'text' && s.lines.some((l) => l.red) ? 'fail' : 'night');
+const STARS = Array.from({ length: 46 }, (_, i) => [hash(i * 3.1) * 1080, hash(i * 7.7) * 1920, 1.4 + hash(i) * 2.8, hash(i * 1.3) * 6]);
+function drawBg(t) {
+  let cur = C.slides[0]; for (const s of C.slides) if (t >= s.t - 0.1) cur = s;
+  const [a, b, rc] = MOODS[moodOf(cur)];
+  let g = `<defs><radialGradient id="bgG" cx=".5" cy=".4" r=".8"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient></defs><rect width="1080" height="1920" fill="url(#bgG)"/>`;
+  g += rays(540, 760, t * 5, rc, 0.055, 18, 1900);
+  g += STARS.map(([x, y, r, ph]) => `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(r)}" fill="#fff" opacity="${(0.15 + 0.5 * Math.abs(Math.sin(t * 1.7 + ph))).toFixed(2)}"/>`).join('');
+  document.getElementById('bg').innerHTML = g;
+}
+
+// Kamera, Lichtlecks, Speedlines, Gold-Wischer
+function overlay(t) {
+  let g = `<circle cx="${f2(140 + Math.sin(t * 0.37) * 140)}" cy="${f2(300 + Math.cos(t * 0.29) * 160)}" r="520" fill="url(#leakA)" opacity="${(0.13 + 0.06 * Math.sin(t * 0.8)).toFixed(3)}" style="mix-blend-mode:screen"/>` +
+    `<circle cx="${f2(960 + Math.cos(t * 0.31) * 120)}" cy="${f2(1580 + Math.sin(t * 0.41) * 180)}" r="560" fill="url(#leakB)" opacity="${(0.08 + 0.05 * Math.sin(t * 0.6 + 1)).toFixed(3)}" style="mix-blend-mode:screen"/>`;
+  HITS.forEach(([ht, kind, hy]) => {
+    const k = t - ht; if (kind === 'soft' || k < 0 || k > 0.55) return;
+    const a = 1 - k / 0.55, cy = hy || 950, red = kind === 'fail';
+    let lines = ''; for (let j = 0; j < 56; j++) { const ang = (j / 56) * Math.PI * 2 + hash(j + ht) * 0.08, r0 = 430 + hash(j * 3 + ht) * 260, w = 5 + hash(j * 5) * 14;
+      const x1 = 540 + Math.cos(ang) * r0, y1 = cy + Math.sin(ang) * r0, x2 = 540 + Math.cos(ang) * 1700, y2 = cy + Math.sin(ang) * 1700, nx = -Math.sin(ang) * w, ny = Math.cos(ang) * w;
+      lines += `<polygon points="${f2(x1)},${f2(y1)} ${f2(x2 + nx)},${f2(y2 + ny)} ${f2(x2 - nx)},${f2(y2 - ny)}"/>`; }
+    g += `<g fill="${red ? '#ff8a8a' : '#fff7df'}" opacity="${(0.6 * a).toFixed(3)}">${lines}</g>`;
+  });
+  C.slides.forEach((s, i) => {   // Gold-Wischer beim Folienwechsel
+    if (!i) return; const p = (t - s.t + 0.18) / 0.5; if (p <= 0 || p >= 1) return;
+    const x = -500 + eio(p) * 2100, dir = i % 2 ? 1 : -1, w = 120;
+    const P = (dx) => dir > 0 ? `${f2(x + dx)},-100 ${f2(x + dx + w)},-100 ${f2(x + dx + w - 900)},2020 ${f2(x + dx - 900)},2020` : `${f2(1080 - x - dx)},-100 ${f2(1080 - x - dx - w)},-100 ${f2(1080 - x - dx - w + 900)},2020 ${f2(1080 - x - dx + 900)},2020`;
+    g += `<polygon points="${P(-14)}" fill="${O}"/><polygon points="${P(0)}" fill="#ffd43b"/><polygon points="${P(24).split(' ').map((q, k) => { const [a, b] = q.split(','); return `${f2(+a + (dir > 0 ? (k === 1 || k === 2 ? -80 : 0) : (k === 1 || k === 2 ? 80 : 0)))},${b}`; }).join(' ')}" fill="#fff7df" opacity=".85"/>`;
+  });
+  document.getElementById('ovdyn').innerHTML = g;
+}
 
 window.renderAt = function (t) {
+  UID = 0;
+  let art = '';
   C.slides.forEach((s, i) => {
     const d = document.getElementById('sl' + i), q = (sel) => d.querySelectorAll(sel);
     const active = t >= s.t - 0.1 && t <= s.end + 0.8;
     d.style.display = active ? 'block' : 'none';
     if (!active) return;
-    if (AURA && s.type !== 'end') d.style.transform = `scale(${1 + 0.045 * eio((t - s.t) / Math.max(1.5, s.end - s.t + 0.8))})`;
+    if (s.art && ART[s.art]) {
+      const lt = t - s.t, out = s.end < 90 ? eio((t - s.end) / 0.5) : 0;
+      if (lt > -0.1 && out < 1) art += G(`translate(540,960) scale(${f2((1 - 0.06 * out) * 1000) / 1000}) translate(-540,-960)`, ART[s.art](Math.max(0, lt), s), 1 - out);
+    }
+    if (s.type !== 'end') d.style.transform = `scale(${1 + 0.035 * eio((t - s.t) / Math.max(1.5, s.end - s.t + 0.8))})`;
     if (s.type === 'text') q('[data-k]').forEach((el) => {
-      const t0 = s.t + 0.35 * el.dataset.k;
+      const t0 = s.t + (s.step || 0.35) * el.dataset.k;
       if (el.classList.contains('sub')) return reveal(el, t, s.wt ? s.wt[+el.dataset.u] : t0, s.end, 30);
-      const out = eio((t - s.end) / 0.6);
-      el.style.opacity = t < s.end ? 1 : 1 - out; el.style.filter = `blur(${out * 24}px)`; el.style.transform = `translateY(${-out * 36}px)`;
+      const out = eio((t - s.end) / 0.5);
+      el.style.opacity = t < s.end ? 1 : 1 - out; el.style.filter = out > 0 ? `blur(${out * 20}px)` : 'none'; el.style.transform = `translateY(${-out * 36}px)`;
       el.querySelectorAll('.wi').forEach((w, j) => {
-        if (s.wt) {  // genau dann, wenn das Wort gesprochen wird – schnell und mit Überschwinger
-          const p = clamp((t - s.wt[+w.dataset.u]) / 0.42), a = eo(p), pop = Math.sin(Math.PI * Math.min(1, p * 1.3)) * 0.14 * (1 - p);
-          w.style.transform = `translateY(${(1 - a) * 105}%) scale(${1 + pop})`; w.style.filter = `blur(${(1 - a) * 12}px)`; return;
-        }
-        const a = eo((t - t0 - j * WSTEP) / WDUR); w.style.transform = `translateY(${(1 - a) * 110}%) rotate(${(1 - a) * 4}deg)`; w.style.filter = AURA ? `blur(${(1 - a) * 10}px)` : ''; });
+        const st = s.wt ? s.wt[+w.dataset.u] : t0 + j * WSTEP;
+        const p = clamp((t - st) / 0.4), a = eo(p), pop = Math.sin(Math.PI * Math.min(1, p * 1.3)) * 0.16 * (1 - p);
+        w.style.transform = `translateY(${(1 - a) * 130}%) scale(${1 + pop}) rotate(${(1 - a) * 6}deg)`; w.style.filter = a > 0.99 ? 'none' : `blur(${(1 - a) * 10}px)`;
+      });
     });
     if (s.type === 'chapter') {
-      const n = q('.k0')[0], a = eo((t - s.t) / 1.0);
-      n.style.opacity = t < s.end ? a : 1 - eio((t - s.end) / 0.6); n.style.transform = `scale(${1.15 - 0.15 * a})`; n.style.filter = `blur(${(1 - a) * 30}px)`;
-      reveal(q('.k1')[0], t, s.t + 0.35, s.end); reveal(q('.k2')[0], t, s.t + 0.7, s.end, 30);
+      const n = q('.k0')[0], a = eo((t - s.t) / 0.8), pop = 1 + Math.sin(Math.PI * Math.min(1, a * 1.15)) * 0.08 * (1 - a);
+      n.style.opacity = t < s.end ? a : 1 - eio((t - s.end) / 0.5); n.style.transform = `scale(${(1.3 - 0.3 * a) * pop}) rotate(${(1 - a) * -8 - 3}deg)`; n.style.filter = a > 0.99 ? 'none' : `blur(${(1 - a) * 24}px)`;
+      reveal(q('.k1')[0], t, s.t + 0.3, s.end); reveal(q('.k2')[0], t, s.t + 0.6, s.end, 30);
     }
     if (s.type === 'bullets') {
       reveal(q('.k0')[0], t, s.t, s.end); if (q('.k1')[0]) reveal(q('.k1')[0], t, s.t + 0.3, s.end, 30);
-      q('.item').forEach((el, k) => reveal(el, t, s.t + 0.8 + k * (s.step || 0.55), s.end, 40));
+      q('.item').forEach((el, k) => { reveal(el, t, s.t + 0.8 + k * (s.step || 0.55), s.end, 40); const a = eo((t - s.t - 0.8 - k * (s.step || 0.55)) / 0.5); if (t < s.end) el.style.transform += ` translateX(${(1 - a) * (k % 2 ? 160 : -160)}px) rotate(${(1 - a) * (k % 2 ? 3 : -3)}deg)`; });
     }
     if (s.type === 'stat') {
       reveal(q('.k0')[0], t, s.t, s.end, 30); reveal(q('.k1')[0], t, s.t + 0.2, s.end, 120); reveal(q('.k2')[0], t, s.t + 0.9, s.end); reveal(q('.k3')[0], t, s.t + 1.5, s.end, 20);
     }
+    if (s.type === 'trade') { reveal(q('.k0')[0], t, s.t, s.end); reveal(q('.k1')[0], t, s.t + 0.3, s.end, 30); }
     if (s.type === 'candles') {
       reveal(q('.k0')[0], t, s.t, s.end); reveal(q('.k1')[0], t, s.t + 0.3, s.end, 30);
-      const svg = q('.k2')[0]; svg.style.opacity = t < s.end ? clamp((t - s.t - 0.3) / 0.4) : 1 - eio((t - s.end) / 0.6);
+      q('.k2').forEach((el) => { el.style.opacity = t < s.end ? clamp((t - s.t - 0.3) / 0.4) : 1 - eio((t - s.end) / 0.6); });
       q('.ck').forEach((g) => { const a = eo((t - s.t - 0.5 - g.dataset.i * 0.06) / 0.4); g.style.opacity = a; g.style.transform = `translateY(${(1 - a) * 30}px)`; });
       const bigA = eio((t - s.t - 2.2) / 0.9), big = q('.big')[0];
       big.style.opacity = bigA > 0 ? 1 : 0; big.style.transformOrigin = 'center bottom'; big.style.transformBox = 'fill-box'; big.style.transform = `scaleY(${Math.max(0.02, bigA)})`;
@@ -235,14 +639,15 @@ window.renderAt = function (t) {
       q('.row').forEach((row) => {
         const on = cur >= 0 && row.classList.contains(fs[cur].row);
         const a = cur >= 0 ? eo((t - s.t - fs[cur].at) / 0.4) : 0;
-        row.style.background = on ? `rgba(232,184,74,${0.18 * a})` : 'transparent';
-        row.style.boxShadow = on ? `0 0 0 ${3 * a}px #e8b84a` : 'none';
+        row.style.background = on ? `rgba(255,212,59,${0.22 * a})` : 'transparent';
+        row.style.boxShadow = on ? `0 0 0 ${4 * a}px #ffd43b` : 'none';
         row.style.opacity = cur >= 0 && !on ? 1 - 0.6 * a : 1;
       });
       const gl = q('.glare')[0]; gl.style.backgroundPosition = `${100 - eio((t - s.t - 0.3) / 1.6) * 100}% 0`;
-      const ph = q('.phone')[0], pin = eo((t - s.t) / 1.2), pout = eio((t - s.end) / 0.8);
+      const ph = q('.phone')[0], pin = eo((t - s.t) / 1.0), pout = eio((t - s.end) / 0.7);
+      const bob = Math.sin((t - s.t) * 1.4) * 8;
       ph.style.opacity = t < s.end ? pin : 1 - pout;
-      ph.style.transform = `translateY(${(1 - pin) * 700 + pout * 400}px) perspective(2400px) rotateX(${(1 - pin) * 22}deg) scale(${0.92 + 0.08 * pin})`;
+      ph.style.transform = `translateY(${(1 - pin) * 700 + pout * 400 + bob}px) perspective(2400px) rotateX(${(1 - pin) * 22}deg) rotate(${(1 - pin) * -6 + Math.sin((t - s.t) * 0.9) * 0.6}deg) scale(${0.92 + 0.08 * pin})`;
       q('.late').forEach((el) => { const v = eo((t - s.t - (el.dataset.d ? Number(el.dataset.d) + 0.6 : 1.8)) / 0.5); el.style.opacity = v; el.style.transform = `translateY(${(1 - v) * 40}px)`; });
       q('.fx').forEach((el) => { el.textContent = (1 + 1.4 * eo((t - s.t - 1.3) / 1.6)).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '×'; });
       q('.fill').forEach((el) => { el.style.width = eo((t - s.t - 1.6) / 1.4) * el.dataset.p + '%'; });
@@ -250,44 +655,42 @@ window.renderAt = function (t) {
     }
     if (s.type === 'chart') {
       reveal(q('.k0')[0], t, s.t, s.end); reveal(q('.k2')[0], t, s.t + 1.4, s.end, 30);
-      const cp = q('.cp')[0], len = cp.getTotalLength(), dr = eio((t - s.t - 0.4) / 2.0);
-      cp.style.strokeDasharray = len; cp.style.strokeDashoffset = len * (1 - dr);
-      q('.k1')[0].style.opacity = t < s.end ? clamp((t - s.t - 0.2) / 0.4) : 1 - eio((t - s.end) / 0.6);
+      const dr = eio((t - s.t - 0.4) / 2.0);
+      q('.cp').forEach((cp) => { const len = cp.getTotalLength(); cp.style.strokeDasharray = len; cp.style.strokeDashoffset = len * (1 - dr); });
+      q('.k1').forEach((el) => { el.style.opacity = t < s.end ? clamp((t - s.t - 0.2) / 0.4) : 1 - eio((t - s.end) / 0.6); });
       q('.cd')[0].style.opacity = dr > 0.98 ? 1 : 0;
     }
     if (s.type === 'end') {
-      const lin = eo((t - s.t) / 1.4), e0 = q('.k0')[0];
-      e0.style.opacity = lin; e0.style.transform = `scale(${0.82 + 0.18 * lin})`; e0.style.filter = `blur(${(1 - lin) * 20}px)`;
-      reveal(q('.k1')[0], t, s.t + 0.6, 99); reveal(q('.k2')[0], t, s.t + 1.1, 99, 30); reveal(q('.k3')[0], t, s.t + 1.7, 99, 40); reveal(q('.k4')[0], t, s.t + 2.2, 99, 20);
+      const lin = eo((t - s.t) / 1.1), e0 = q('.k0')[0], pop = Math.sin(Math.PI * Math.min(1, lin * 1.2)) * 0.08 * (1 - lin);
+      e0.style.opacity = lin; e0.style.transform = `scale(${0.7 + 0.3 * lin + pop}) rotate(${(1 - lin) * -12}deg)`; e0.style.filter = lin > 0.99 ? 'none' : `blur(${(1 - lin) * 16}px)`;
+      reveal(q('.k1')[0], t, s.t + 0.5, 99); reveal(q('.k2')[0], t, s.t + 0.9, 99, 30); reveal(q('.k3')[0], t, s.t + 1.4, 99, 40); reveal(q('.k4')[0], t, s.t + 1.9, 99, 20);
+      const cta = q('.cta')[0]; if (cta) cta.style.transform = `scale(${1 + 0.035 * Math.max(0, Math.sin((t - s.t - 2) * 4))})`;
     }
   });
-  drawFx(t);
-  let shx = 0, shy = 0, punch = 0, fl = 0, ca = 0, gl = 0, st = 0, sts = 1, fcol = '255,228,170';
+  document.getElementById('art').innerHTML = art;
+  drawBg(t); drawFx(t); overlay(t);
+  // Kamera: Handkamera-Wackeln + Schläge bei Treffern
+  let shx = Math.sin(t * 0.53) * 5 + Math.sin(t * 1.31) * 2, shy = Math.cos(t * 0.41) * 4, rot = Math.sin(t * 0.37) * 0.35, punch = 0, fl = 0, ca = 0, gl = 0, st = 0, sts = 1, fcol = '255,228,170';
   let sty = 950;
   HITS.forEach(([ht, kind, hy]) => {
     const k = t - ht; if (k < -0.02 || k > 1.4) return; if (kind !== 'soft') sty = hy || 950; const q = Math.max(0, k);
-    if (kind === 'soft') { punch = Math.max(punch, 0.018 * Math.exp(-q * 7)); return; }
+    if (kind === 'soft') { punch = Math.max(punch, 0.025 * Math.exp(-q * 7)); return; }
     const amp = kind === 'fail' ? 30 : kind === 'end' ? 16 : 22, dec = Math.exp(-q * 8);
-    shx += amp * dec * Math.sin(q * 95 + ht * 7); shy += amp * 0.7 * dec * Math.cos(q * 81 + ht * 3);
-    punch = Math.max(punch, 0.075 * Math.exp(-q * 6));
-    fl = Math.max(fl, (kind === 'end' ? 0.6 : 0.38) * Math.exp(-q * 11)); ca = Math.max(ca, (kind === 'fail' ? 18 : 10) * Math.exp(-q * 6));
+    shx += amp * dec * Math.sin(q * 95 + ht * 7); shy += amp * 0.7 * dec * Math.cos(q * 81 + ht * 3); rot += 1.2 * dec * Math.sin(q * 60);
+    punch = Math.max(punch, 0.1 * Math.exp(-q * 5));
+    fl = Math.max(fl, (kind === 'end' ? 0.6 : 0.45) * Math.exp(-q * 11)); ca = Math.max(ca, (kind === 'fail' ? 18 : 10) * Math.exp(-q * 6));
     if (kind !== 'fail') { st = Math.max(st, Math.exp(-q * 3.5)); sts = 0.2 + 1.4 * (1 - Math.exp(-q * 7)); }
     if (kind === 'fail') { fcol = '255,40,40'; gl = Math.max(gl, Math.exp(-q * 3.2)); }
   });
   if (gl > 0.05) { const f = Math.floor(t * 30); if (f % 3) { shx += (hash(f) - 0.5) * 90 * gl; ca += hash(f + 7) * 14 * gl; } }
-  const SL = document.getElementById('slides');
-  SL.style.transform = `translate(${shx}px,${shy}px) scale(${1 + punch})`;
-  SL.style.filter = ca > 0.4 ? `drop-shadow(${ca}px 0 0 rgba(255,0,70,.55)) drop-shadow(${-ca}px 0 0 rgba(0,210,255,.5))` : 'none';
+  const CAM = document.getElementById('cam');
+  CAM.style.transform = `translate(${shx}px,${shy}px) rotate(${rot}deg) scale(${1.02 + punch})`;
+  CAM.style.filter = ca > 0.4 ? `drop-shadow(${ca}px 0 0 rgba(255,0,70,.55)) drop-shadow(${-ca}px 0 0 rgba(0,210,255,.5))` : 'none';
   const FL = document.getElementById('flash'); FL.style.opacity = fl;
   FL.style.background = `radial-gradient(circle at 50% 50%, rgba(${fcol},0.95), rgba(${fcol},0.25) 55%, transparent 80%)`;
   const ST = document.getElementById('streak'); ST.style.top = sty + 'px'; ST.style.opacity = st; ST.style.transform = `scaleX(${sts}) scaleY(${0.6 + st})`;
-  document.querySelectorAll('.red').forEach((el, k) => { el.style.backgroundPosition = `${((t * 28 + k * 17) % 160) - 30}% 0`; });
-  document.querySelectorAll('.gold').forEach((el, k) => { el.style.backgroundPosition = `${((t * 28 + k * 17) % 160) - 30}% 0`; });
-  const glow = document.getElementById('glow');
-  glow.style.opacity = AURA ? 0.85 + 0.15 * Math.sin(t * 1.3) : 0.6 + 0.4 * Math.sin(t * 0.8);
-  if (AURA) { glow.style.background = 'radial-gradient(circle, #f2c14e55 0%, #f2c14e18 35%, transparent 65%)'; document.getElementById('lbt').hidden = false; document.getElementById('lbb').hidden = false; }
-  glow.style.transform = `translateY(${Math.sin(t * 0.3) * 120}px) scale(${1 + 0.05 * Math.sin(t * 0.5)})`;
 };
-window.READY = Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => {}))]).then(() => true);
+window.READY = Promise.all([document.fonts.load('400 100px Bangers'), document.fonts.load('600 40px Fredoka'), document.fonts.load('400 40px "Patrick Hand"'), document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => {}))]).then(() => true);
+})();
 </script>
 </body></html>

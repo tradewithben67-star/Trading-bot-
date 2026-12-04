@@ -1,12 +1,14 @@
 {
- "duration": 23,
+ "duration": 34.4,
  "aura": true,
  "slides": [
   {
    "type": "text",
    "t": 0.15,
-   "end": 3.0,
-   "y": 720,
+   "end": 4.4,
+   "step": 1.0,
+   "y": 1020,
+   "art": "oldnew",
    "lines": [
     {
      "text": "Früher:",
@@ -40,8 +42,8 @@
   },
   {
    "type": "phone",
-   "t": 3.4,
-   "end": 15.8,
+   "t": 4.8,
+   "end": 17.2,
    "screen": "signal",
    "title": "So sieht ein Signal aus.",
    "sub": "Gold · XAU/USD",
@@ -73,8 +75,15 @@
    ]
   },
   {
+   "type": "trade",
+   "t": 17.6,
+   "end": 27.6,
+   "title": "So läuft der Trade.",
+   "sub": "Ein Beispiel – Schritt für Schritt."
+  },
+  {
    "type": "end",
-   "t": 16.3,
+   "t": 28.0,
    "end": 99,
    "cta": "Sei dabei",
    "small": "Signale ab 8. April · Link in der Bio",
@@ -87,11 +96,25 @@
    "soft"
   ],
   [
-   3.45,
+   4.85,
    "soft"
   ],
   [
-   16.3,
+   17.65,
+   "soft"
+  ],
+  [
+   22.49,
+   "big",
+   700
+  ],
+  [
+   24.96,
+   "big",
+   560
+  ],
+  [
+   28.0,
    "end",
    650
   ]

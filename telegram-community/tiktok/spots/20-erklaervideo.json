@@ -1,5 +1,5 @@
 {
- "duration": 220.1,
+ "duration": 230.6,
  "aura": true,
  "slides": [
   {
@@ -13,7 +13,8 @@
   },
   {
    "type": "text",
-   "y": 700,
+   "y": 1040,
+   "art": "glow",
    "lines": [
     {
      "text": "Das Comeback.",
@@ -172,6 +173,13 @@
    "end": 58.05
   },
   {
+   "type": "trade",
+   "title": "So läuft der Trade.",
+   "sub": "Ein Beispiel – Schritt für Schritt.",
+   "t": 58.95,
+   "end": 68.95
+  },
+  {
    "type": "bullets",
    "title": "Das bedeutet es",
    "sub": "",
@@ -210,24 +218,24 @@
    ],
    "step": 0.6,
    "top": 520,
-   "t": 58.95,
-   "end": 67.95
+   "t": 69.4,
+   "end": 78.4
   },
   {
    "type": "chapter",
    "n": "04",
    "title": "Updates",
    "sub": "Direkt unter dem Signal.",
-   "t": 68.4,
-   "end": 71.0
+   "t": 78.85,
+   "end": 81.45
   },
   {
    "type": "phone",
    "screen": "updates",
    "title": "Du verpasst nichts.",
    "sub": "Jedes Update als Antwort aufs Signal.",
-   "t": 71.45,
-   "end": 77.85
+   "t": 81.9,
+   "end": 88.3
   },
   {
    "type": "bullets",
@@ -273,16 +281,16 @@
    ],
    "step": 0.55,
    "top": 520,
-   "t": 78.75,
-   "end": 88.0
+   "t": 89.2,
+   "end": 98.45
   },
   {
    "type": "chapter",
    "n": "05",
    "title": "Risiko-Regeln",
    "sub": "Das Wichtigste überhaupt.",
-   "t": 88.45,
-   "end": 91.05
+   "t": 98.9,
+   "end": 101.5
   },
   {
    "type": "bullets",
@@ -313,12 +321,13 @@
    ],
    "step": 0.6,
    "top": 520,
-   "t": 91.5,
-   "end": 98.9
+   "t": 101.95,
+   "end": 109.35
   },
   {
    "type": "text",
-   "y": 620,
+   "y": 960,
+   "art": "tally",
    "lines": [
     {
      "text": "40 % Treffer",
@@ -340,24 +349,24 @@
      "sub": true
     }
    ],
-   "t": 99.35,
-   "end": 104.75
+   "t": 109.8,
+   "end": 115.2
   },
   {
    "type": "chapter",
    "n": "06",
    "title": "Lot-Rechner",
    "sub": "Wie groß darf deine Position sein?",
-   "t": 105.2,
-   "end": 107.8
+   "t": 115.65,
+   "end": 118.25
   },
   {
    "type": "phone",
    "screen": "calc",
    "title": "In Sekunden.",
    "sub": "Öffnet sich direkt in Telegram – nur für dich.",
-   "t": 108.25,
-   "end": 114.05
+   "t": 118.7,
+   "end": 124.5
   },
   {
    "type": "bullets",
@@ -388,16 +397,16 @@
    ],
    "step": 0.6,
    "top": 520,
-   "t": 114.95,
-   "end": 122.15
+   "t": 125.4,
+   "end": 132.6
   },
   {
    "type": "chapter",
    "n": "07",
    "title": "Gold-Briefing",
    "sub": "Jeden Werktag am Morgen.",
-   "t": 122.6,
-   "end": 125.2
+   "t": 133.05,
+   "end": 135.65
   },
   {
    "type": "bullets",
@@ -423,31 +432,31 @@
    ],
    "step": 0.6,
    "top": 520,
-   "t": 125.65,
-   "end": 132.05
+   "t": 136.1,
+   "end": 142.5
   },
   {
    "type": "chapter",
    "n": "08",
    "title": "Live-Alarm",
    "sub": "Wenn Gold verrückt spielt.",
-   "t": 132.5,
-   "end": 135.1
+   "t": 142.95,
+   "end": 145.55
   },
   {
    "type": "candles",
    "title": "Der Bot misst jede Kerze.",
    "sub": "Alle 15 Minuten · Vergleich mit den letzten 24 h",
-   "t": 135.55,
-   "end": 140.95
+   "t": 146.0,
+   "end": 151.4
   },
   {
    "type": "phone",
    "screen": "alert",
    "title": "Du weißt es zuerst.",
    "sub": "Mit möglichen Gründen.",
-   "t": 141.4,
-   "end": 147.4
+   "t": 151.85,
+   "end": 157.85
   },
   {
    "type": "bullets",
@@ -478,24 +487,24 @@
    ],
    "step": 0.6,
    "top": 520,
-   "t": 148.3,
-   "end": 155.5
+   "t": 158.75,
+   "end": 165.95
   },
   {
    "type": "chapter",
    "n": "09",
    "title": "Recaps & Statistik",
    "sub": "Ehrlich. Auch die Verluste.",
-   "t": 155.95,
-   "end": 158.55
+   "t": 166.4,
+   "end": 169.0
   },
   {
    "type": "phone",
    "screen": "recap",
    "title": "Jeden Abend.",
    "sub": "Tages-Recap im Signals-Kanal.",
-   "t": 159.0,
-   "end": 164.6
+   "t": 169.45,
+   "end": 175.05
   },
   {
    "type": "bullets",
@@ -526,24 +535,24 @@
    ],
    "step": 0.6,
    "top": 520,
-   "t": 165.5,
-   "end": 172.7
+   "t": 175.95,
+   "end": 183.15
   },
   {
    "type": "chapter",
    "n": "10",
    "title": "Challenges",
    "sub": "Jede Woche besser.",
-   "t": 173.15,
-   "end": 175.75
+   "t": 183.6,
+   "end": 186.2
   },
   {
    "type": "phone",
    "screen": "challenge",
    "title": "Mitmachen lohnt sich.",
    "sub": "Prognose, Quiz und Aufgaben.",
-   "t": 176.2,
-   "end": 182.2
+   "t": 186.65,
+   "end": 192.65
   },
   {
    "type": "bullets",
@@ -569,16 +578,16 @@
    ],
    "step": 0.6,
    "top": 520,
-   "t": 183.1,
-   "end": 189.3
+   "t": 193.55,
+   "end": 199.75
   },
   {
    "type": "chapter",
    "n": "11",
    "title": "Die Community",
    "sub": "Respekt. Wissen. Austausch.",
-   "t": 189.75,
-   "end": 192.35
+   "t": 200.2,
+   "end": 202.8
   },
   {
    "type": "bullets",
@@ -609,20 +618,21 @@
    ],
    "step": 0.6,
    "top": 520,
-   "t": 192.8,
-   "end": 200.2
+   "t": 203.25,
+   "end": 210.65
   },
   {
    "type": "chapter",
    "n": "12",
    "title": "Road to …",
    "sub": "Der Start.",
-   "t": 200.65,
-   "end": 203.25
+   "t": 211.1,
+   "end": 213.7
   },
   {
    "type": "text",
-   "y": 650,
+   "y": 1060,
+   "art": "live",
    "lines": [
     {
      "text": "8. April 2027.",
@@ -639,8 +649,8 @@
      "sub": true
     }
    ],
-   "t": 203.7,
-   "end": 208.3
+   "t": 214.15,
+   "end": 218.75
   },
   {
    "type": "text",
@@ -672,16 +682,187 @@
      "sub": true
     }
    ],
-   "t": 208.75,
-   "end": 213.95
+   "t": 219.2,
+   "end": 224.4
   },
   {
    "type": "end",
-   "t": 214.6,
+   "t": 225.05,
    "end": 99,
    "cta": "Sei dabei",
    "small": "Kostenlos · Telegram · Link in der Bio",
    "tagline": "Das Comeback. Ehrlich &amp; transparent."
   }
+ ],
+ "hits": [
+  [
+   1.2,
+   "big",
+   760
+  ],
+  [
+   4.4,
+   "soft"
+  ],
+  [
+   9.05,
+   "soft"
+  ],
+  [
+   12.1,
+   "soft"
+  ],
+  [
+   20.55,
+   "soft"
+  ],
+  [
+   27.45,
+   "soft"
+  ],
+  [
+   30.5,
+   "soft"
+  ],
+  [
+   37.15,
+   "soft"
+  ],
+  [
+   43.85,
+   "soft"
+  ],
+  [
+   46.9,
+   "soft"
+  ],
+  [
+   59.0,
+   "soft"
+  ],
+  [
+   63.84,
+   "big",
+   700
+  ],
+  [
+   66.31,
+   "big",
+   560
+  ],
+  [
+   69.45,
+   "soft"
+  ],
+  [
+   78.9,
+   "soft"
+  ],
+  [
+   81.95,
+   "soft"
+  ],
+  [
+   89.25,
+   "soft"
+  ],
+  [
+   98.95,
+   "soft"
+  ],
+  [
+   102.0,
+   "soft"
+  ],
+  [
+   110.1,
+   "big",
+   1042
+  ],
+  [
+   115.7,
+   "soft"
+  ],
+  [
+   118.75,
+   "soft"
+  ],
+  [
+   125.45,
+   "soft"
+  ],
+  [
+   133.1,
+   "soft"
+  ],
+  [
+   136.15,
+   "soft"
+  ],
+  [
+   143.0,
+   "soft"
+  ],
+  [
+   146.05,
+   "soft"
+  ],
+  [
+   151.9,
+   "soft"
+  ],
+  [
+   158.8,
+   "soft"
+  ],
+  [
+   166.45,
+   "soft"
+  ],
+  [
+   169.5,
+   "soft"
+  ],
+  [
+   176.0,
+   "soft"
+  ],
+  [
+   183.65,
+   "soft"
+  ],
+  [
+   186.7,
+   "soft"
+  ],
+  [
+   193.6,
+   "soft"
+  ],
+  [
+   200.25,
+   "soft"
+  ],
+  [
+   203.3,
+   "soft"
+  ],
+  [
+   211.15,
+   "soft"
+  ],
+  [
+   214.2,
+   "soft"
+  ],
+  [
+   219.25,
+   "soft"
+  ],
+  [
+   225.05,
+   "end",
+   650
+  ]
  ]
 }

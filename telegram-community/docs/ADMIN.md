@@ -2,6 +2,25 @@
 
 Alles passiert im privaten Chat mit deinem Bot. Tippe auf **/** im Eingabefeld, dann siehst du alle Befehle.
 
+## 🖥 Control Center (alles auf einen Blick)
+
+Tippe im Bot **/dashboard**. Du bekommst zwei Knöpfe:
+
+- **🖥 Control Center öffnen** – öffnet direkt in Telegram (empfohlen, keine Anmeldung nötig).
+- **🌐 Im Browser öffnen** – derselbe Überblick in Safari, z. B. auf dem iPad. Der Link gilt 14 Tage und ist dein persönlicher Schlüssel: **nicht weitergeben**. Neuer Link = einfach wieder /dashboard.
+
+Was drin ist:
+
+| Bereich | Was du siehst | Was du steuern kannst |
+|---|---|---|
+| Übersicht | Goldpreis + 24-h-Kurve, Volatilität, Mitglieder je Chat (mit +/− 7 Tage), Wachstumskurve, Trefferquote, R, Bot-Status | Tippen auf Anfragen / Laufend springt direkt hin |
+| Signale | Live-Vorschau, laufende Trades, Kapitalkurve, Verlauf | BUY/SELL + Preis posten, TP1–4, 🏃 Running, Partials, SL → BE, BE, SL, Schließen, Text-Update, Re-Entry, Storno |
+| Mitglieder | Offene Anfragen mit Warnhinweisen, Einladungslinks | Annehmen / Ablehnen / Sperren, alle Unauffälligen auf einmal, 👮 Manuell ↔ ⚡ Auto |
+| Posten | Vorschau | Text an News / Signals / Community, Vorlagen, anheften |
+| Automatik | Zeitplan aller Auto-Posts, Einstellungen | Briefing, Recap, Wochenrückblick, Challenge, Quiz sofort senden, Vola-Check |
+
+Nur Admins kommen rein. Die Mitgliederkurve füllt sich ab jetzt täglich von selbst.
+
 ## Signal posten
 
 ### ⚡ Kurzform (Standard)

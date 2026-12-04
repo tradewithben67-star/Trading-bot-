@@ -112,6 +112,9 @@ Du möchtest <b>{chat}</b> beitreten. Bitte lies kurz unsere Regeln und bestäti
 
   adminHelp: `🛠 <b>Admin-Befehle</b>
 
+<b>Control Center</b>
+/dashboard – Überblick & Steuerung als Website (in Telegram oder im Browser)
+
 <b>Signal posten</b>
 ⚡ Kurz: <code>/signal buy 4150</code> oder <code>/signale sell 4150</code>
 ➜ Stop automatisch 100 Pips weg, Ziele 1:1 · 1:2 · 1:3 · 1:4
@@ -155,6 +158,8 @@ const LINE = '━━━━━━━━━━━━━━━';
 //  CLOUDFLARE EINSTIEG
 // ─────────────────────────────────────────────────────────────────────
 
+import DASHBOARD_HTML from './dashboard.html';
+
 export default {
   async fetch(request, env, ctx) {
     const c = await loadConfig(env);
@@ -165,6 +170,14 @@ export default {
       if (!keyOk) return html(page('🔒 Falscher Schlüssel', '<p>Bitte den vollständigen Link verwenden.</p>'), 403);
       if (request.method === 'POST') return html(await connectBot(c, request, url.origin));
       return html(connectPage(c, url));
+    }
+
+    if (url.pathname === '/admin' || url.pathname === '/admin/') {
+      return new Response(DASHBOARD_HTML, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
+    }
+    if (url.pathname === '/admin/api' && request.method === 'POST') {
+      if (c.role === 'door') return Response.json({ error: 'Das Control Center läuft über den Haupt-Bot.' }, { status: 404 });
+      return dashboardApi(c, request, ctx);
     }
 
     if (url.pathname === '/info') {
@@ -226,7 +239,7 @@ export default {
       '0 7 * * MON': () => sendMondayChallenge(c),
       '0 16 * * FRI': () => sendFridayChallenge(c),
       '0 17 * * FRI': () => sendWeeklyRecap(c),
-      '12,27,42,57 * * * *': () => Promise.all([checkVolatility(c), maybeDailyRecap(c)]),
+      '12,27,42,57 * * * *': () => Promise.all([checkVolatility(c), maybeDailyRecap(c), recordGrowth(c)]),
     };
     const job = jobs[event.cron];
     if (job) ctx.waitUntil(job());
@@ -234,6 +247,249 @@ export default {
     else ctx.waitUntil(sendBriefing(c));
   },
 };
+
+// ─────────────────────────────────────────────────────────────────────
+//  CONTROL CENTER  (/admin)  – Überblick & Steuerung, nur für Admins
+//  Anmeldung: als Telegram-Mini-App (signierte initData) oder per Browser-Link aus /dashboard (Sitzung im KV)
+// ─────────────────────────────────────────────────────────────────────
+
+const enc = new TextEncoder();
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+async function hmac(key, data) {
+  const k = await crypto.subtle.importKey('raw', typeof key === 'string' ? enc.encode(key) : key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return crypto.subtle.sign('HMAC', k, enc.encode(data));
+}
+
+// Telegram-Mini-App: initData prüfen (https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app)
+async function webAppUser(c, initData) {
+  if (!initData || !c.token) return null;
+  const params = new URLSearchParams(initData);
+  const hash = params.get('hash');
+  if (!hash) return null;
+  params.delete('hash');
+  const check = [...params.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => `${k}=${v}`).join('\n');
+  const secret = await hmac('WebAppData', c.token);
+  if (hex(await hmac(secret, check)) !== hash) return null;
+  if (Date.now() / 1000 - Number(params.get('auth_date') || 0) > 7 * 86400) return null;
+  try { return JSON.parse(params.get('user') || 'null'); } catch { return null; }
+}
+
+async function dashboardAuth(c, request) {
+  const init = request.headers.get('x-init');
+  if (init) {
+    const u = await webAppUser(c, init);
+    if (u && isAdmin(c, u.id)) return { id: u.id, name: u.first_name || 'Admin' };
+  }
+  const sess = request.headers.get('x-session');
+  if (sess && c.kv && /^[\w-]{20,}$/.test(sess)) {
+    const v = await c.kv.get('sess:' + sess, 'json');
+    if (v && isAdmin(c, v.id)) return v;
+  }
+  return null;
+}
+
+async function dashboardCommand(c, msg) {
+  if (!c.kv) return send(c, msg.chat.id, '⚠️ Das Control Center braucht den KV-Speicher.');
+  const tok = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(36).padStart(2, '0')).join('').slice(0, 32);
+  await c.kv.put('sess:' + tok, JSON.stringify({ id: msg.from.id, name: msg.from.first_name || 'Admin' }), { expirationTtl: 14 * 86400 });
+  const base = new URL('/admin', c.publicUrl || 'https://bot.goldtraderben.workers.dev').href;
+  return send(c, msg.chat.id, `🖥 <b>Control Center</b>\n\nAlles auf einen Blick: Mitglieder, Signale, Anfragen, Gold-Kurs – und alles steuerbar.\n\n• <b>In Telegram</b>: öffnet sich direkt hier.\n• <b>Im Browser</b>: z. B. am iPad. Der Link gilt 14 Tage und nur für dich – <b>nicht teilen</b>.`, {
+    reply_markup: { inline_keyboard: [
+      [{ text: '🖥 Control Center öffnen', web_app: { url: base } }],
+      [{ text: '🌐 Im Browser öffnen', url: `${base}#s=${tok}` }],
+    ] },
+  });
+}
+
+// Mitgliederzahlen
+async function memberCounts(c) {
+  const chats = [['community', c.groupId], ['signals', c.signalsId], ['news', c.newsId], ['challenge', c.challengeId]];
+  const out = {};
+  await Promise.all(chats.map(async ([k, id]) => {
+    if (!id) return;
+    const r = await tg(c, 'getChatMemberCount', { chat_id: id });
+    if (r.ok) out[k] = r.result;
+  }));
+  return out;
+}
+
+// Einmal pro Tag (deutsche Zeit) die Mitgliederzahlen speichern ➜ Wachstumskurve
+async function recordGrowth(c, counts) {
+  if (!c.kv) return;
+  const day = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+  const g = (await c.kv.get('growth', 'json')) || [];
+  if (g.length && g[g.length - 1].d === day && !counts) return g;
+  const n = counts || (await memberCounts(c));
+  if (!Object.keys(n).length) return g;
+  const row = { d: day, ...n };
+  if (g.length && g[g.length - 1].d === day) g[g.length - 1] = row; else g.push(row);
+  while (g.length > 400) g.shift();
+  await c.kv.put('growth', JSON.stringify(g));
+  return g;
+}
+
+function signalView(sg) {
+  const m = metrics(sg);
+  return {
+    id: sg.id, pair: sg.pair, dir: dirLabel(sg), entry: sg.entry, sl: sg.sl, tps: sg.tps, created: sg.created,
+    status: sg.status, r: sg.r || 0, hits: sg.hits || [], done: !!sg.done, run: typeof sg.run === 'number' ? sg.run : null,
+    slDist: m.sl, tpDist: m.tps.map((t) => t.dist), tpR: m.tps.map((t) => Math.round(t.r * 10) / 10), reentryOf: sg.reentryOf || null,
+  };
+}
+
+async function dashboardOverview(c) {
+  const [me, wh, counts, gold, candles, all, joins, mode, door] = await Promise.all([
+    tg(c, 'getMe'),
+    tg(c, 'getWebhookInfo'),
+    memberCounts(c),
+    goldPrice().catch(() => ({})),
+    goldCandles15m().catch(() => []),
+    loadSignals(c),
+    pendingJoins(c),
+    joinMode(c),
+    c.kv ? c.kv.get('door') : null,
+  ]);
+  const growth = await recordGrowth(c, counts);
+  const list = Object.values(all).sort((a, b) => b.created - a.created);
+  const now = new Date();
+  const month = list.filter((x) => { const d = new Date(x.created); return d.getUTCFullYear() === now.getUTCFullYear() && d.getUTCMonth() === now.getUTCMonth(); });
+  const week = list.filter((x) => Date.now() - x.created < 7 * 864e5);
+  // Volatilität der letzten Kerze
+  const doneK = candles.filter((k) => k.t + 15 * 60e3 <= Date.now());
+  let vola = null;
+  if (doneK.length > 40) {
+    const last = doneK[doneK.length - 1], prev = doneK.slice(-97, -1);
+    const avg = prev.reduce((a, k) => a + (k.h - k.l), 0) / prev.length;
+    vola = { factor: (last.h - last.l) / avg, avgPips: Math.round(avg * 10), lastPips: Math.round((last.h - last.l) * 10), t: last.t, alertAt: c.volFactor };
+  }
+  const volState = c.kv ? (await c.kv.get('vol', 'json')) : null;
+  return {
+    brand: c.brand,
+    bots: {
+      main: me.ok ? me.result.username : null,
+      door: door || null,
+      webhook: wh.ok ? { ok: !wh.result.last_error_message, pending: wh.result.pending_update_count || 0, lastError: wh.result.last_error_message || null, lastErrorAt: wh.result.last_error_date ? wh.result.last_error_date * 1000 : null } : null,
+    },
+    counts,
+    growth: (growth || []).slice(-120),
+    gold: { price: gold.price || null, change: gold.change ?? null, candles: candles.slice(-96).map((k) => [k.t, Math.round(k.c * 100) / 100]) },
+    vola, lastAlert: volState && volState.lastAlert ? volState.lastAlert : null,
+    stats: { all: summarize(list), month: summarize(month), week: summarize(week) },
+    open: list.filter((x) => !x.done).map(signalView),
+    recent: list.slice(0, 40).map(signalView),
+    equity: list.filter((x) => x.status !== 'cancel' && x.status !== 'open').sort((a, b) => a.created - b.created).map((x) => [x.created, Math.round((x.r || 0) * 100) / 100]),
+    joins: joins.map((j) => ({ chatId: j.chat.id, chatTitle: j.chat.title, userId: j.from.id, name: `${j.from.first_name || ''} ${j.from.last_name || ''}`.trim(), username: j.from.username || null, lang: j.from.language_code || null, premium: !!j.from.is_premium, bio: j.bio || '', rules: !!j.rules, flags: j.flags || null, date: j.date })),
+    joinMode: mode,
+    settings: { zonePips: c.zonePips, quickSlPips: c.quickSlPips, quickRR: c.quickRR, volFactor: c.volFactor, links: c.links, website: c.website, targets: Object.entries(TARGETS).filter(([, t]) => t.chat(c)).map(([k, t]) => ({ key: k, label: t.label })) },
+  };
+}
+
+// Beitritte: wenn der Einlass-Bot aktiv ist, mit seinem Token handeln (dann schreibt er den Leuten, nicht der Haupt-Bot)
+async function joinCtx(c) {
+  if (!c.kv || !(await c.kv.get('door'))) return c;
+  const token = await c.kv.get('door_token');
+  return token ? { ...c, token, role: 'door', mainBot: (await botUsername(c)) || c.mainBot } : c;
+}
+
+async function dashboardApi(c, request, ctx) {
+  const who = await dashboardAuth(c, request);
+  if (!who) return Response.json({ error: 'auth' }, { status: 401 });
+  const body = await request.json().catch(() => ({}));
+  const a = body.action;
+  const J = (x) => Response.json(x);
+  try {
+    if (a === 'overview') return J({ me: who, ...(await dashboardOverview(c)) });
+
+    if (a === 'preview') {
+      const sg = parseSignal(String(body.text || ''), sigOpts(c));
+      if (sg.error) return J({ error: sg.error.replace(/<[^>]+>/g, '') });
+      const m = metrics(sg);
+      return J({ sig: { dir: dirLabel(sg), pair: sg.pair, entryStr: sg.entryStr, slStr: sg.slStr, slDist: m.sl, tps: sg.tpStrs.map((t, i) => ({ price: t, dist: m.tps[i].dist, r: Math.round(m.tps[i].r * 10) / 10 })), note: sg.note || '' } });
+    }
+    if (a === 'post_signal') {
+      const text = String(body.text || '');
+      const sg = parseSignal(text, sigOpts(c));
+      if (sg.error) return J({ error: sg.error.replace(/<[^>]+>/g, '') });
+      const r = await send(c, c.signalsId, renderSignal(c, sg), { reply_markup: signalButtons(c) });
+      if (!r.ok) return J({ error: r.description });
+      const id = r.result.message_id;
+      const cmd = text.startsWith('/') ? text : `/signal ${text}`;
+      if (c.kv) { const all = await loadSignals(c); all[id] = newRecord(id, sg, cmd); await saveSignals(c, all); }
+      // Karte mit Buttons auch im Bot-Chat, damit du unterwegs per Telegram weitermachen kannst
+      await send(c, who.id, adminCard(c, sg, id), { reply_markup: quickKb(id, sg.tps.length, '') });
+      return J({ ok: true, id });
+    }
+    if (a === 'update') {
+      const id = Number(body.id), act = String(body.act || '');
+      if (act === 'reentry') {
+        const rec = (await loadSignals(c))[id];
+        const sg = rec && rec.cmd ? parseSignal(rec.cmd, sigOpts(c)) : null;
+        if (!sg || sg.error) return J({ error: 'Signal nicht gefunden.' });
+        const re = await postReentry(c, id, sg, rec.cmd);
+        return J(re.ok ? { ok: true, id: re.id } : { error: re.error });
+      }
+      if (!/^(tp[1-5]|sl|slbe|be|cancel|close|partial|running|text)$/.test(act)) return J({ error: 'Unbekannte Aktion' });
+      const num = body.value === '' || body.value == null ? null : Number(String(body.value).replace(',', '.').replace('−', '-'));
+      if ((act === 'running') && !Number.isFinite(num)) return J({ error: 'Bitte die Pips als Zahl eingeben.' });
+      if (act === 'text' && !String(body.extra || '').trim()) return J({ error: 'Bitte einen Text eingeben.' });
+      const rec = (await loadSignals(c))[id];
+      const r = await publishUpdate(c, id, act, String(body.extra || ''), null, act === 'running' || act === 'close' ? num : null, rec && rec.status === 'win');
+      return J(r.ok ? { ok: true } : { error: r.error });
+    }
+    if (a === 'join') {
+      const kind = { approve: 'ja', decline: 'jn', ban: 'jb' }[body.kind];
+      if (!kind) return J({ error: 'Unbekannt' });
+      const jc = await joinCtx(c);
+      const rec = c.kv ? await c.kv.get(jrKey(body.chatId, body.userId), 'json') : null;
+      const r = await joinAct(jc, kind, String(body.chatId), String(body.userId), rec ? rec.chat.title : c.brand);
+      return J(r.ok ? { ok: true } : { error: 'Anfrage nicht mehr offen (schon erledigt oder zurückgezogen).' });
+    }
+    if (a === 'join_bulk') {
+      const jc = await joinCtx(c);
+      const ready = (await pendingJoins(c)).filter((r) => r.rules && r.flags && !r.flags.length).slice(0, 20);
+      let n = 0;
+      for (const r of ready) if ((await joinAct(jc, 'ja', r.chat.id, r.from.id, r.chat.title)).ok) n++;
+      return J({ ok: true, n });
+    }
+    if (a === 'join_mode') {
+      const mode = body.mode === 'auto' ? 'auto' : 'manual';
+      if (c.kv) await c.kv.put('joinMode', mode);
+      return J({ ok: true, mode });
+    }
+    if (a === 'post') {
+      const t = TARGETS[body.target];
+      const raw = String(body.text || '').trim();
+      if (!t || !t.chat(c)) return J({ error: 'Ziel nicht eingestellt.' });
+      if (!raw) return J({ error: 'Bitte einen Text eingeben.' });
+      // **fett** und __kursiv__ erlauben, sonst alles als Text
+      const html = esc(raw).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/__(.+?)__/g, '<i>$1</i>');
+      const extra = {};
+      const topic = t.topic && t.topic(c);
+      if (topic) extra.message_thread_id = topic;
+      if (body.pin === true) extra.disable_notification = false;
+      const r = await send(c, t.chat(c), html, extra);
+      if (r.ok && body.pin) await tg(c, 'pinChatMessage', { chat_id: t.chat(c), message_id: r.result.message_id, disable_notification: true });
+      return J(r.ok ? { ok: true } : { error: r.description });
+    }
+    if (a === 'run') {
+      const jobs = {
+        briefing: async () => ((await sendBriefing(c, true)) ? '✅ Briefing gesendet.' : '⚠️ Kein Ziel eingestellt.'),
+        recap: async () => ((await sendDailyRecap(c)) ? '✅ Tages-Recap gepostet.' : '⚠️ Kein Signals-Kanal oder keine Signale heute.'),
+        weekly: async () => ((await sendWeeklyRecap(c)) ? '✅ Wochenrückblick gesendet.' : 'ℹ️ Keine abgeschlossenen Signale in den letzten 7 Tagen.'),
+        challenge: async () => ((await sendMondayChallenge(c)) ? '✅ Challenge + Prognose gesendet.' : '⚠️ Kein Challenge-Kanal eingestellt.'),
+        quiz: async () => ((await sendFridayChallenge(c)) ? '✅ Auflösung + Quiz gesendet.' : '⚠️ Kein Challenge-Kanal eingestellt.'),
+        vola: async () => { const r = await checkVolatility(c, { dry: true }); return r.text ? r.text.replace(/<[^>]+>/g, '') : `⚠️ ${r.error || 'Keine Daten'}`; },
+      };
+      const job = jobs[body.job];
+      if (!job) return J({ error: 'Unbekannt' });
+      return J({ ok: true, text: await job() });
+    }
+    return J({ error: 'Unbekannte Aktion' });
+  } catch (e) {
+    console.error('dashboard', e && e.stack ? e.stack : e);
+    return J({ error: 'Fehler: ' + (e && e.message ? e.message : e) });
+  }
+}
 
 // ─────────────────────────────────────────────────────────────────────
 //  KONFIGURATION
@@ -429,6 +685,9 @@ async function onPrivate(c, msg) {
       return previewSignal(c, msg);
     case 'update':
       return updateCommand(c, msg, cmd.args);
+    case 'dashboard':
+    case 'cc':
+      return dashboardCommand(c, msg);
     case 'anfragen':
       return joinsCommand(c, msg);
     case 'annahme':
@@ -2002,6 +2261,7 @@ async function runSetup(c, origin) {
   ok('Befehlsmenü für Mitglieder', r1.ok && r2.ok);
 
   const adminCmds = [
+    { command: 'dashboard', description: '🖥 Control Center öffnen' },
     { command: 'signal', description: '📈 Neues Signal – z. B. /signal buy 3652' },
     { command: 'offen', description: '⏳ Laufende Signale' },
     { command: 'update', description: '🔄 Update zu einem Signal' },

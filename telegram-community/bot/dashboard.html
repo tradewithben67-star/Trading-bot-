@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#09090b">
+<title>GTB Control Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: #09090b; --bg2: #0f0f12; --card: #141418; --card2: #1a1a20; --line: #26262e; --line2: #32323c;
+    --text: #f4f4f5; --muted: #a1a1aa; --dim: #71717a;
+    --gold: #e8b84a; --gold2: #f5d27a; --goldbg: #e8b84a1a;
+    --green: #34d399; --greenbg: #34d3991a; --red: #f87171; --redbg: #f871711a; --blue: #60a5fa; --amber: #fbbf24;
+    --r: 18px; --safe-b: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 Inter, -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  body { min-height: 100vh; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: -20% -10% auto; height: 70vh; pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse at 50% 0%, #e8b84a22, transparent 60%); }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; }
+  a { color: var(--gold2); }
+  .wrap { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 18px 16px calc(96px + var(--safe-b)); }
+
+  /* Kopf */
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .logo { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; letter-spacing: -.04em; font-size: 15px;
+    color: #1a1200; background: linear-gradient(145deg, #f8dd8e, #c8931f); box-shadow: 0 6px 24px #e8b84a40; }
+  .title b { display: block; font-size: 17px; letter-spacing: -.02em; }
+  .title span { color: var(--muted); font-size: 13px; }
+  .live { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 0 #34d39980; animation: pulse 2s infinite; }
+  .dot.off { background: var(--dim); animation: none; }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 8px #34d39900; } 100% { box-shadow: 0 0 0 0 #34d39900; } }
+  .iconbtn { width: 38px; height: 38px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); display: grid; place-items: center; color: var(--muted); }
+  .iconbtn:active { transform: scale(.96); }
+  .spin { animation: spin 0.8s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Navigation */
+  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 8px 10px calc(8px + var(--safe-b)); background: #09090bcc; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-top: 1px solid var(--line); display: flex; justify-content: space-around; }
+  nav button { flex: 1; max-width: 120px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; color: var(--dim); font-size: 11px; font-weight: 600; border-radius: 12px; position: relative; }
+  nav button svg { width: 22px; height: 22px; }
+  nav button.on { color: var(--gold); }
+  nav .badge { position: absolute; top: 0; right: calc(50% - 22px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--red); color: #fff; font-size: 11px; display: grid; place-items: center; }
+  @media (min-width: 900px) {
+    nav { top: 0; bottom: 0; right: auto; width: 92px; flex-direction: column; justify-content: flex-start; gap: 6px; padding: 96px 8px 20px; border-top: 0; border-right: 1px solid var(--line); }
+    nav button { flex: none; max-width: none; padding: 12px 0; }
+    .wrap { padding-left: 120px; padding-bottom: 40px; }
+  }
+
+  /* Bausteine */
+  section.tab { display: none; animation: fade .35s ease; } section.tab.on { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  h2 { font-size: 22px; letter-spacing: -.03em; margin: 6px 0 14px; }
+  h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 26px 0 10px; font-weight: 600; }
+  .grid { display: grid; gap: 12px; }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (min-width: 700px) { .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .gsplit { grid-template-columns: 1.4fr 1fr; } }
+  @media (max-width: 699px) { .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .card { background: linear-gradient(180deg, var(--card), var(--bg2)); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; position: relative; overflow: hidden; min-width: 0; }
+  .card.gold { border-color: #e8b84a40; background: linear-gradient(160deg, #1d1810, var(--bg2) 60%); }
+  .kpi .lbl { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .kpi .val { font-size: 28px; font-weight: 800; letter-spacing: -.03em; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .kpi .sub { font-size: 12px; color: var(--dim); margin-top: 2px; }
+  .up { color: var(--green); } .down { color: var(--red); }
+  .kpi.click { cursor: pointer; } .kpi.click:active { transform: scale(.98); }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--card2); border: 1px solid var(--line); color: var(--muted); }
+  .chip.buy { background: var(--greenbg); color: var(--green); border-color: #34d39940; }
+  .chip.sell { background: var(--redbg); color: var(--red); border-color: #f8717140; }
+  .chip.gold { background: var(--goldbg); color: var(--gold2); border-color: #e8b84a40; }
+  .muted { color: var(--muted); } .dim { color: var(--dim); } .small { font-size: 13px; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .between { justify-content: space-between; }
+  .mono { font-variant-numeric: tabular-nums; }
+
+  /* Buttons & Formulare */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 16px; border-radius: 12px; font-weight: 600; font-size: 14px; background: var(--card2); border: 1px solid var(--line2); color: var(--text); transition: transform .1s, background .2s; }
+  .btn:active { transform: scale(.97); }
+  .btn.primary { background: linear-gradient(180deg, #f5d27a, #d9a12c); color: #1a1200; border: 0; box-shadow: 0 8px 24px #e8b84a30; }
+  .btn.ok { background: var(--greenbg); color: var(--green); border-color: #34d39940; }
+  .btn.bad { background: var(--redbg); color: var(--red); border-color: #f8717140; }
+  .btn.ghost { background: transparent; }
+  .btn.sm { padding: 8px 12px; font-size: 13px; border-radius: 10px; }
+  .btn[disabled] { opacity: .4; pointer-events: none; }
+  .btn.block { width: 100%; }
+  .seg { display: inline-flex; padding: 4px; border-radius: 14px; background: var(--card2); border: 1px solid var(--line); gap: 4px; }
+  .seg button { padding: 9px 16px; border-radius: 10px; font-weight: 700; color: var(--muted); font-size: 14px; }
+  .seg button.on { background: var(--text); color: var(--bg); }
+  .seg button.on.buy { background: var(--green); color: #052e1c; } .seg button.on.sell { background: var(--red); color: #3b0909; }
+  input.f, textarea.f { width: 100%; padding: 13px 14px; border-radius: 12px; background: #0b0b0e; border: 1px solid var(--line2); outline: none; font-size: 16px; }
+  input.f:focus, textarea.f:focus { border-color: #e8b84a80; box-shadow: 0 0 0 3px #e8b84a20; }
+  textarea.f { min-height: 160px; resize: vertical; line-height: 1.5; }
+  label.l { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 6px; font-weight: 500; }
+  .big-input { font-size: 30px !important; font-weight: 800; letter-spacing: -.02em; text-align: center; }
+
+  /* Charts */
+  .chart { position: relative; height: 170px; margin: 10px -4px 0; }
+  .chart svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .tip { position: absolute; pointer-events: none; transform: translate(-50%, -110%); background: #000d; border: 1px solid var(--line2); padding: 6px 9px; border-radius: 9px; font-size: 12px; white-space: nowrap; opacity: 0; transition: opacity .15s; }
+  .tip b { font-size: 13px; }
+  .empty { color: var(--dim); font-size: 13px; padding: 18px 0; text-align: center; }
+
+  /* Signale */
+  .sig { padding: 16px; }
+  .sig .lv { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; margin: 12px 0; font-size: 14px; }
+  .sig .lv span:nth-child(3n+1) { color: var(--muted); }
+  .sig .lv .hit { color: var(--green); }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .preview { background: #0b0b0e; border: 1px dashed var(--line2); border-radius: 14px; padding: 14px; font-size: 14px; }
+  .preview .err { color: var(--red); }
+  .hist { display: grid; gap: 8px; }
+  .hist .it { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+  .st { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+  .st.win { background: var(--greenbg); color: var(--green); } .st.loss { background: var(--redbg); color: var(--red); } .st.be, .st.cancel { background: var(--card2); color: var(--muted); } .st.open { background: var(--goldbg); color: var(--gold2); }
+
+  /* Mitglieder */
+  .req { display: grid; gap: 10px; }
+  .avatar { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: linear-gradient(145deg, #2a2a33, #1a1a20); color: var(--gold2); flex: none; }
+  .flags { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: #f871710f; border: 1px solid #f8717133; font-size: 13px; color: #fecaca; }
+  .flags.okf { background: #34d3990f; border-color: #34d39933; color: #bbf7d0; }
+
+  /* Gauge */
+  .gauge { height: 10px; border-radius: 6px; background: var(--card2); position: relative; overflow: visible; margin: 14px 0 6px; }
+  .gauge i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: linear-gradient(90deg, #34d399, #e8b84a, #f87171); }
+  .gauge em { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--text); border-radius: 1px; }
+
+  /* Overlay */
+  .toast { position: fixed; left: 50%; bottom: calc(92px + var(--safe-b)); transform: translateX(-50%) translateY(20px); opacity: 0; z-index: 50; background: #18181b; border: 1px solid var(--line2); padding: 12px 16px; border-radius: 14px; font-weight: 600; font-size: 14px; transition: all .3s; max-width: calc(100% - 32px); box-shadow: 0 12px 40px #000a; }
+  .toast.on { opacity: 1; transform: translateX(-50%); }
+  .sheet-bg { position: fixed; inset: 0; background: #000a; backdrop-filter: blur(4px); z-index: 40; display: none; align-items: flex-end; justify-content: center; }
+  .sheet-bg.on { display: flex; animation: fade .2s; }
+  .sheet { width: 100%; max-width: 520px; background: #141418; border: 1px solid var(--line2); border-radius: 24px 24px 0 0; padding: 22px 18px calc(22px + var(--safe-b)); }
+  @media (min-width: 700px) { .sheet-bg { align-items: center; } .sheet { border-radius: 24px; } }
+  .sheet h4 { margin: 0 0 6px; font-size: 19px; letter-spacing: -.02em; }
+  .sheet p { margin: 0 0 16px; color: var(--muted); white-space: pre-line; }
+  .skeleton { background: linear-gradient(90deg, var(--card) 0%, var(--card2) 50%, var(--card) 100%); background-size: 200% 100%; animation: sk 1.2s infinite; border-radius: var(--r); height: 110px; }
+  @keyframes sk { to { background-position: -200% 0; } }
+  .login { max-width: 420px; margin: 18vh auto 0; text-align: center; }
+  .login .logo { width: 64px; height: 64px; font-size: 22px; margin: 0 auto 18px; border-radius: 18px; }
+  pre.out { white-space: pre-wrap; background: #0b0b0e; border: 1px solid var(--line); border-radius: 12px; padding: 12px; font: 13px/1.5 ui-monospace, Menlo, monospace; color: var(--muted); margin: 10px 0 0; }
+  .linkrow { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .linkrow:last-child { border-bottom: 0; }
+  .linkrow code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="grid g4" style="margin-top:60px"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+</div>
+<nav id="nav" hidden></nav>
+<div class="toast" id="toast"></div>
+<div class="sheet-bg" id="sheet"><div class="sheet" id="sheetBox"></div></div>
+
+<script>
+'use strict';
+const TG = window.Telegram && window.Telegram.WebApp;
+if (TG && TG.initData) { TG.ready(); TG.expand(); try { TG.setHeaderColor('#09090b'); TG.setBackgroundColor('#09090b'); } catch (e) {} }
+
+// ── Anmeldung: Mini-App (initData) oder Browser-Link (#s=…) ──
+let SESSION = null;
+try {
+  const m = /[#&]s=([\w-]+)/.exec(location.hash);
+  if (m) { localStorage.setItem('gtb_s', m[1]); history.replaceState(null, '', location.pathname); }
+  SESSION = localStorage.getItem('gtb_s');
+} catch (e) {}
+
+async function api(action, data = {}) {
+  const headers = { 'content-type': 'application/json' };
+  if (TG && TG.initData) headers['x-init'] = TG.initData;
+  if (SESSION) headers['x-session'] = SESSION;
+  const r = await fetch('/admin/api', { method: 'POST', headers, body: JSON.stringify({ action, ...data }) });
+  if (r.status === 401) { showLogin(); throw new Error('auth'); }
+  const j = await r.json();
+  if (j.error) throw new Error(j.error);
+  return j;
+}
+
+// ── Helfer ──
+const $ = (s, el = document) => el.querySelector(s);
+const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = (n, d = 0) => Number(n).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+const px = (v) => String(+Number(v).toFixed(2)); // Preis wie im Kanal: 4192.5
+const rr = (n) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${nf(Math.abs(n), 1)}R`;
+const ago = (ms) => { const m = Math.round((Date.now() - ms) / 60000); if (m < 1) return 'gerade eben'; if (m < 60) return `vor ${m} Min.`; const hh = Math.round(m / 60); if (hh < 24) return `vor ${hh} Std.`; return `vor ${Math.round(hh / 24)} T.`; };
+const dt = (ms) => new Date(ms).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
+const haptic = (t = 'light') => { try { TG && TG.HapticFeedback && TG.HapticFeedback.impactOccurred(t); } catch (e) {} };
+function toast(msg, ok = true) {
+  const t = $('#toast'); t.textContent = msg; t.style.borderColor = ok ? '#34d39955' : '#f8717155'; t.classList.add('on');
+  try { TG && TG.HapticFeedback && TG.HapticFeedback.notificationOccurred(ok ? 'success' : 'error'); } catch (e) {}
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2800);
+}
+function sheet(html) { $('#sheetBox').innerHTML = html; $('#sheet').classList.add('on'); }
+function closeSheet() { $('#sheet').classList.remove('on'); }
+$('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
+function confirmBox(title, text, okLabel = 'Bestätigen', danger = false) {
+  return new Promise((res) => {
+    sheet(`<h4>${h(title)}</h4><p>${h(text)}</p><div class="grid g2"><button class="btn" data-x="0">Abbrechen</button><button class="btn ${danger ? 'bad' : 'primary'}" data-x="1">${h(okLabel)}</button></div>`);
+    $('#sheetBox').querySelectorAll('[data-x]').forEach((b) => b.onclick = () => { closeSheet(); res(b.dataset.x === '1'); });
+  });
+}
+function promptBox(title, text, placeholder, mode = 'decimal') {
+  return new Promise((res) => {
+    sheet(`<h4>${h(title)}</h4><p>${h(text)}</p><input class="f big-input" id="pIn" inputmode="${mode}" placeholder="${h(placeholder)}" autocomplete="off"><div class="grid g2" style="margin-top:14px"><button class="btn" data-x="0">Abbrechen</button><button class="btn primary" data-x="1">Posten</button></div>`);
+    const inp = $('#pIn'); setTimeout(() => inp.focus(), 80);
+    const done = (ok) => { closeSheet(); res(ok ? inp.value.trim() : null); };
+    $('#sheetBox').querySelectorAll('[data-x]').forEach((b) => b.onclick = () => done(b.dataset.x === '1'));
+    inp.onkeydown = (e) => { if (e.key === 'Enter') done(true); };
+  });
+}
+async function act(btn, fn, okMsg) {
+  if (btn) { btn.disabled = true; btn.dataset.t = btn.innerHTML; btn.innerHTML = '…'; }
+  try { const r = await fn(); if (okMsg) toast(typeof okMsg === 'function' ? okMsg(r) : okMsg); haptic('medium'); await load(true); return r; }
+  catch (e) { if (e.message !== 'auth') toast(e.message, false); }
+  finally { if (btn) { btn.disabled = false; btn.innerHTML = btn.dataset.t; } }
+}
+
+// ── Liniendiagramm (eine Reihe, Hover/Touch mit Fadenkreuz) ──
+function lineChart(el, pts, { fmtY = (v) => nf(v), fmtX = (x) => dt(x), color = '#e8b84a', zero = false } = {}) {
+  if (!pts || pts.length < 2) { el.innerHTML = `<div class="empty">${pts && pts.length === 1 ? 'Erster Wert gespeichert – die Kurve wächst ab jetzt täglich.' : 'Noch keine Daten.'}</div>`; return; }
+  const W = 600, H = 170, P = { l: 4, r: 4, t: 12, b: 18 };
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  let lo = Math.min(...ys), hi = Math.max(...ys); if (zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+  if (hi === lo) { hi += 1; lo -= 1; } const pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
+  const X = (i) => P.l + (i / (pts.length - 1)) * (W - P.l - P.r), Y = (v) => P.t + (1 - (v - lo) / (hi - lo)) * (H - P.t - P.b);
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+  const id = 'g' + Math.random().toString(36).slice(2, 7);
+  const zeroLine = zero && lo < 0 && hi > 0 ? `<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#3f3f46" stroke-dasharray="4 5"/>` : '';
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".28"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+    ${[0.25, 0.5, 0.75].map((f) => `<line x1="0" x2="${W}" y1="${P.t + f * (H - P.t - P.b)}" y2="${P.t + f * (H - P.t - P.b)}" stroke="#ffffff0d"/>`).join('')}${zeroLine}
+    <path d="${d}L${X(pts.length - 1)},${H - P.b}L${X(0)},${H - P.b}Z" fill="url(#${id})"/>
+    <path d="${d}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>
+    <line class="cx" x1="0" x2="0" y1="${P.t}" y2="${H - P.b}" stroke="#ffffff40" stroke-width="1" vector-effect="non-scaling-stroke" opacity="0"/>
+    </svg><svg style="position:absolute;inset:0;pointer-events:none" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"></svg>
+    <div class="dotm" style="position:absolute;width:10px;height:10px;border-radius:50%;background:${color};border:2px solid #09090b;transform:translate(-50%,-50%);opacity:0;pointer-events:none"></div><div class="tip"></div>`;
+  const tip = $('.tip', el), cx = $('.cx', el), dot = $('.dotm', el);
+  const move = (ev) => {
+    const r = el.getBoundingClientRect(); const px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
+    const i = Math.max(0, Math.min(pts.length - 1, Math.round(((px / r.width) * W - P.l) / (W - P.l - P.r) * (pts.length - 1))));
+    const x = (X(i) / W) * r.width, y = (Y(pts[i][1]) / H) * r.height;
+    cx.setAttribute('x1', X(i)); cx.setAttribute('x2', X(i)); cx.setAttribute('opacity', 1);
+    dot.style.left = x + 'px'; dot.style.top = y + 'px'; dot.style.opacity = 1;
+    tip.innerHTML = `<b>${fmtY(pts[i][1])}</b><br><span class="dim">${fmtX(pts[i][0])}</span>`; tip.style.left = Math.max(50, Math.min(r.width - 50, x)) + 'px'; tip.style.top = y + 'px'; tip.style.opacity = 1;
+  };
+  const out = () => { tip.style.opacity = 0; cx.setAttribute('opacity', 0); dot.style.opacity = 0; };
+  el.onpointermove = move; el.onpointerdown = move; el.onpointerleave = out; el.ontouchmove = (e) => move(e); el.ontouchend = out;
+}
+
+// ── Icons ──
+const I = {
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+  sig: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>',
+  users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3"/></svg>',
+  post: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>',
+  auto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  refresh: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>',
+};
+const TABS = [['home', 'Übersicht', I.home], ['sig', 'Signale', I.sig], ['users', 'Mitglieder', I.users], ['post', 'Posten', I.post], ['auto', 'Automatik', I.auto]];
+let TAB = 'home';
+try { TAB = sessionStorage.getItem('gtb_tab') || 'home'; } catch (e) {}
+let D = null;              // letzte Daten
+let draft = { dir: 'buy', price: '', note: '' };
+let postDraft = { target: 'news', text: '', pin: false };
+
+function showLogin() {
+  $('#nav').hidden = true;
+  $('#app').innerHTML = `<div class="login"><div class="logo">GTB</div><h2>Control Center</h2><p class="muted">Nur für Admins. Öffne das Control Center über deinen Bot: tippe dort <b>/dashboard</b>.</p>${D ? '' : ''}</div>`;
+}
+
+// ── Laden & Aufbau ──
+let loading = false;
+async function load(silent) {
+  if (loading) return; loading = true;
+  const rb = $('#rb'); if (rb) rb.firstElementChild && rb.firstElementChild.classList.add('spin');
+  try { D = await api('overview'); render(); }
+  catch (e) { if (e.message !== 'auth' && !silent) toast(e.message, false); }
+  finally { loading = false; const rb2 = $('#rb'); if (rb2 && rb2.firstElementChild) rb2.firstElementChild.classList.remove('spin'); }
+}
+
+function render() {
+  const nav = $('#nav'); nav.hidden = false;
+  const jn = D.joins.filter((j) => j.rules).length;
+  nav.innerHTML = TABS.map(([k, l, ic]) => `<button class="${TAB === k ? 'on' : ''}" data-tab="${k}">${ic}<span>${l}</span>${k === 'users' && jn ? `<i class="badge">${jn}</i>` : ''}</button>`).join('');
+  nav.querySelectorAll('button').forEach((b) => b.onclick = () => { TAB = b.dataset.tab; try { sessionStorage.setItem('gtb_tab', TAB); } catch (e) {} haptic(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  const hour = Number(new Date().toLocaleString('de-DE', { hour: 'numeric', hour12: false, timeZone: 'Europe/Berlin' }));
+  const hi = hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Hey' : 'Guten Abend';
+  $('#app').innerHTML = `
+    <header><div class="logo">GTB</div><div class="title"><b>Control Center</b><span>${hi}, ${h(D.me.name)} 👋</span></div>
+      <div class="live"><span class="dot ${D.bots.webhook && D.bots.webhook.ok ? '' : 'off'}"></span><span class="hide-sm">Live</span><button class="iconbtn" id="rb" title="Aktualisieren">${I.refresh}</button></div></header>
+    <section class="tab ${TAB === 'home' ? 'on' : ''}" id="t-home">${TAB === 'home' ? viewHome() : ''}</section>
+    <section class="tab ${TAB === 'sig' ? 'on' : ''}" id="t-sig">${TAB === 'sig' ? viewSignals() : ''}</section>
+    <section class="tab ${TAB === 'users' ? 'on' : ''}" id="t-users">${TAB === 'users' ? viewUsers() : ''}</section>
+    <section class="tab ${TAB === 'post' ? 'on' : ''}" id="t-post">${TAB === 'post' ? viewPost() : ''}</section>
+    <section class="tab ${TAB === 'auto' ? 'on' : ''}" id="t-auto">${TAB === 'auto' ? viewAuto() : ''}</section>`;
+  $('#rb').onclick = () => load();
+  ({ home: bindHome, sig: bindSignals, users: bindUsers, post: bindPost, auto: bindAuto })[TAB]();
+}
+
+// ── Übersicht ──
+function growthDelta(key) {
+  const g = D.growth.filter((x) => typeof x[key] === 'number'); if (g.length < 2) return null;
+  const now = g[g.length - 1][key]; const ref = g.find((x) => (Date.parse(g[g.length - 1].d) - Date.parse(x.d)) <= 7 * 864e5) || g[0];
+  return now - ref[key];
+}
+function kpi(label, val, sub, cls = '', attrs = '') { return `<div class="card kpi ${cls}" ${attrs}><div class="lbl">${label}</div><div class="val">${val}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`; }
+function memberKpi(key, label, icon) {
+  const v = D.counts[key]; if (v == null) return '';
+  const dlt = growthDelta(key);
+  return kpi(`${icon} ${label}`, nf(v), dlt == null ? 'Mitglieder' : `<span class="${dlt > 0 ? 'up' : dlt < 0 ? 'down' : ''}">${dlt > 0 ? '▲ +' : dlt < 0 ? '▼ ' : '± '}${nf(dlt)}</span> in 7 Tagen`);
+}
+function viewHome() {
+  const g = D.gold, st = D.stats, v = D.vola;
+  const chg = g.change == null ? '' : `<span class="chip ${g.change >= 0 ? 'buy' : 'sell'}">${g.change >= 0 ? '▲' : '▼'} ${nf(Math.abs(g.change), 2)} % · 24 h</span>`;
+  const pend = D.joins.filter((j) => j.rules).length;
+  const w = D.bots.webhook;
+  const vf = v ? Math.min(1, v.factor / Math.max(v.alertAt * 1.5, 3)) : 0;
+  return `
+    <div class="grid gsplit">
+      <div class="card gold">
+        <div class="row between"><div><div class="muted small">🥇 Gold · XAU/USD</div><div style="font-size:38px;font-weight:800;letter-spacing:-.03em" class="mono">${g.price ? '$' + nf(g.price, 2) : '–'}</div></div>${chg}</div>
+        <div class="chart" id="cGold"></div>
+        <div class="dim small">Letzte 24 Stunden · 15-Minuten-Schlusskurse</div>
+      </div>
+      <div class="card">
+        <div class="row between"><div class="muted small">⚡ Volatilität (letzte 15-Min-Kerze)</div>${v && v.factor >= v.alertAt ? '<span class="chip sell">Alarm-Niveau</span>' : '<span class="chip">ruhig</span>'}</div>
+        <div style="font-size:38px;font-weight:800;letter-spacing:-.03em" class="mono">${v ? nf(v.factor, 1) + '×' : '–'}</div>
+        <div class="gauge"><i style="width:${(vf * 100).toFixed(0)}%"></i>${v ? `<em style="left:${Math.min(100, (v.alertAt / Math.max(v.alertAt * 1.5, 3)) * 100)}%" title="Alarm ab ${nf(v.alertAt, 1)}×"></em>` : ''}</div>
+        <div class="dim small">${v ? `Kerze ${nf(v.lastPips)} Pips · Ø ${nf(v.avgPips)} Pips · Alarm ab ${nf(v.alertAt, 1)}×` : 'Markt geschlossen oder keine Daten.'}</div>
+        <div class="dim small" style="margin-top:4px">Letzter Alarm: ${D.lastAlert ? ago(D.lastAlert) : 'noch keiner'}</div>
+      </div>
+    </div>
+    <h3>Community</h3>
+    <div class="grid g4">
+      ${memberKpi('community', 'Community', '💬')}${memberKpi('signals', 'Signals', '📈')}${memberKpi('news', 'News', '📣')}${memberKpi('challenge', 'Challenges', '🏆')}
+      ${kpi('🚪 Anfragen', nf(pend), pend ? 'warten auf dich →' : 'alles erledigt', 'click', 'data-go="users"')}
+    </div>
+    <div class="card" style="margin-top:12px"><div class="row between"><div class="muted small">📈 Wachstum · Community-Mitglieder</div><span class="dim small">täglich</span></div><div class="chart" id="cGrowth"></div></div>
+    <h3>Performance</h3>
+    <div class="grid g4">
+      ${kpi('🎯 Trefferquote', st.month.rate == null ? '–' : st.month.rate + ' %', 'diesen Monat')}
+      ${kpi('💰 Ergebnis Monat', `<span class="${st.month.sumR >= 0 ? 'up' : 'down'}">${rr(st.month.sumR)}</span>`, `${st.month.total} Signale`)}
+      ${kpi('📊 Gesamt', `<span class="${st.all.sumR >= 0 ? 'up' : 'down'}">${rr(st.all.sumR)}</span>`, `${st.all.win} ✅ · ${st.all.loss} ❌ · ${st.all.be} ⚖️`)}
+      ${kpi('⏳ Laufend', nf(D.open.length), D.open.length ? 'Trades offen →' : 'keine offenen Trades', 'click', 'data-go="sig"')}
+    </div>
+    <h3>System</h3>
+    <div class="grid g2">
+      <div class="card"><div class="muted small">🤖 Bots</div>
+        <div class="row" style="margin-top:10px"><span class="chip ${D.bots.main ? 'buy' : 'sell'}">${D.bots.main ? '● @' + h(D.bots.main) : 'Haupt-Bot offline'}</span><span class="chip ${D.bots.door ? 'buy' : ''}">${D.bots.door ? '● @' + h(D.bots.door) : 'Kein Einlass-Bot'}</span></div></div>
+      <div class="card"><div class="muted small">🔌 Verbindung</div>
+        <div class="row" style="margin-top:10px"><span class="chip ${w && w.ok ? 'buy' : 'sell'}">${w && w.ok ? '● Webhook ok' : '● Webhook-Fehler'}</span>${w && w.pending ? `<span class="chip gold">${w.pending} wartend</span>` : ''}</div>
+        ${w && w.lastError ? `<div class="dim small" style="margin-top:8px">Letzter Fehler ${w.lastErrorAt ? ago(w.lastErrorAt) : ''}: ${h(w.lastError)}</div>` : ''}</div>
+    </div>`;
+}
+function bindHome() {
+  lineChart($('#cGold'), D.gold.candles, { fmtY: (v) => '$' + nf(v, 2) });
+  const g = D.growth.filter((x) => typeof x.community === 'number').map((x) => [Date.parse(x.d), x.community]);
+  lineChart($('#cGrowth'), g, { fmtY: (v) => nf(v) + ' Mitglieder', fmtX: (x) => new Date(x).toLocaleDateString('de-DE', { day: '2-digit', month: 'short' }) });
+  document.querySelectorAll('[data-go]').forEach((el) => el.onclick = () => { TAB = el.dataset.go; render(); });
+}
+
+// ── Signale ──
+const STATUS = { win: 'Gewinn', loss: 'Verlust', be: 'Break-Even', cancel: 'Storno', open: 'Offen' };
+function signalCard(s) {
+  const lv = [['Entry', px(s.entry), ''], ['Stop', px(s.sl), `<span class="dim">${h(s.slDist)}</span>`]]
+    .concat(s.tps.map((t, i) => [`TP${i + 1}`, px(t), `<span class="${s.hits.includes(i + 1) ? 'hit' : 'dim'}">${s.hits.includes(i + 1) ? '✔ ' : ''}${h(s.tpDist[i])} · ${nf(s.tpR[i], 1)}R</span>`]));
+  const tpBtns = s.tps.map((_, i) => `<button class="btn sm ${s.hits.includes(i + 1) ? '' : 'ok'}" data-u="tp${i + 1}" ${s.hits.includes(i + 1) ? 'disabled' : ''}>🎯 TP${i + 1}</button>`).join('');
+  return `<div class="card sig" data-id="${s.id}">
+    <div class="row between"><div class="row"><span class="chip ${s.dir === 'BUY' || s.dir === 'LONG' ? 'buy' : 'sell'}">${s.dir}</span><b>${h(s.pair)}</b>${s.reentryOf ? '<span class="chip">🔁 Re-Entry</span>' : ''}</div><span class="dim small">ID ${s.id} · ${ago(s.created)}</span></div>
+    ${s.run != null ? `<div style="margin-top:10px"><span class="chip gold">🏃 Running ${s.run > 0 ? '+' : ''}${nf(s.run, 1).replace(/,0$/, '')} Pips</span></div>` : ''}
+    <div class="lv mono">${lv.map((r) => `<span>${r[0]}</span><b>${r[1]}</b>${r[2] || '<span></span>'}`).join('')}</div>
+    <div class="acts">${tpBtns}<button class="btn sm primary" data-u="running">🏃 Running</button></div>
+    <div class="acts" style="margin-top:8px"><button class="btn sm" data-u="partial">💰 Partials</button><button class="btn sm" data-u="slbe">🛡 SL → BE</button><button class="btn sm" data-u="be">⚖️ BE erreicht</button><button class="btn sm bad" data-u="sl">🛑 SL</button></div>
+    <div class="acts" style="margin-top:8px"><button class="btn sm ghost" data-u="close">✅ Schließen (R)</button><button class="btn sm ghost" data-u="text">📌 Text-Update</button><button class="btn sm ghost" data-u="reentry">🔁 Re-Entry</button><button class="btn sm ghost" data-u="cancel">❌ Storno</button></div>
+  </div>`;
+}
+function viewSignals() {
+  const st = D.stats;
+  return `
+    <h2>Signale</h2>
+    <div class="grid gsplit">
+      <div class="card gold">
+        <div class="row between"><b>⚡ Neues Signal</b><span class="dim small">Stop ${D.settings.quickSlPips} Pips · Ziele 1:${D.settings.quickRR.join(' · 1:')}</span></div>
+        <div class="row" style="margin-top:14px"><div class="seg" id="dirSeg"><button data-d="buy" class="${draft.dir === 'buy' ? 'on buy' : ''}">BUY</button><button data-d="sell" class="${draft.dir === 'sell' ? 'on sell' : ''}">SELL</button></div><span class="chip">🥇 XAU/USD</span></div>
+        <label class="l">Entry-Preis</label><input class="f big-input" id="sPrice" inputmode="decimal" placeholder="z. B. 3652" value="${h(draft.price)}" autocomplete="off">
+        <label class="l">Notiz (optional)</label><input class="f" id="sNote" placeholder="z. B. Breakout am Tageshoch" value="${h(draft.note)}">
+      </div>
+      <div class="card"><div class="muted small" style="margin-bottom:10px">👀 Vorschau – so erscheint es im Kanal</div><div class="preview" id="sPrev"><span class="dim">Preis eingeben …</span></div>
+        <button class="btn primary block" id="sPost" style="margin-top:14px" disabled>📤 Signal posten</button></div>
+    </div>
+    <h3>Laufende Trades · ${D.open.length}</h3>
+    ${D.open.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${D.open.map(signalCard).join('')}</div>` : '<div class="card empty">Keine laufenden Trades.</div>'}
+    <h3>Performance</h3>
+    <div class="grid g4">
+      ${kpi('Woche', `<span class="${st.week.sumR >= 0 ? 'up' : 'down'}">${rr(st.week.sumR)}</span>`, `${st.week.total} Signale`)}
+      ${kpi('Monat', `<span class="${st.month.sumR >= 0 ? 'up' : 'down'}">${rr(st.month.sumR)}</span>`, st.month.rate == null ? '–' : st.month.rate + ' % Treffer')}
+      ${kpi('Gesamt', `<span class="${st.all.sumR >= 0 ? 'up' : 'down'}">${rr(st.all.sumR)}</span>`, st.all.rate == null ? '–' : st.all.rate + ' % Treffer')}
+      ${kpi('Bilanz', `${st.all.win}<span class="dim">/</span>${st.all.loss}<span class="dim">/</span>${st.all.be}`, 'Gewinn / Verlust / BE')}
+    </div>
+    <div class="card" style="margin-top:12px"><div class="muted small">📈 Kapitalkurve in R (kumuliert)</div><div class="chart" id="cEq"></div></div>
+    <h3>Verlauf</h3>
+    <div class="hist">${D.recent.length ? D.recent.map((s) => `<div class="it"><span class="chip ${s.dir === 'BUY' || s.dir === 'LONG' ? 'buy' : 'sell'}">${s.dir}</span><div><b class="mono">${px(s.entry)}</b> <span class="dim small">· ${h(s.pair)} · ${dt(s.created)}${s.hits.length ? ' · TP' + Math.max(...s.hits) + ' ✔' : ''}</span></div><div class="row"><span class="st ${s.status}">${STATUS[s.status] || s.status}</span>${s.status !== 'open' && s.status !== 'cancel' ? `<b class="mono ${s.r >= 0 ? 'up' : 'down'}">${rr(s.r)}</b>` : ''}</div></div>`).join('') : '<div class="card empty">Noch keine Signale.</div>'}</div>`;
+}
+let prevTimer = null, prevOk = false;
+function bindSignals() {
+  let cum = 0; lineChart($('#cEq'), D.equity.map(([t, r]) => [t, (cum += r)]), { fmtY: (v) => rr(v), zero: true });
+  document.querySelectorAll('#dirSeg button').forEach((b) => b.onclick = () => { draft.dir = b.dataset.d; haptic(); render(); });
+  const pr = $('#sPrice'), no = $('#sNote');
+  const upd = () => { draft.price = pr.value.trim(); draft.note = no.value.trim(); clearTimeout(prevTimer); prevTimer = setTimeout(preview, 250); };
+  pr.oninput = upd; no.oninput = upd; if (draft.price) preview();
+  $('#sPost').onclick = async (e) => {
+    const ok = await confirmBox('Signal posten?', `${draft.dir.toUpperCase()} Gold @ ${draft.price}\nGeht sofort in den Signals-Kanal.`, 'Jetzt posten');
+    if (!ok) return;
+    await act(e.currentTarget, () => api('post_signal', { text: sigText() }), (r) => `✅ Signal gepostet (ID ${r.id})`);
+    draft = { dir: draft.dir, price: '', note: '' }; render();
+  };
+  document.querySelectorAll('.sig').forEach((card) => card.querySelectorAll('[data-u]').forEach((b) => b.onclick = () => signalAction(Number(card.dataset.id), b.dataset.u, b)));
+}
+const sigText = () => `${draft.dir} ${draft.price}${draft.note ? ' | ' + draft.note : ''}`;
+async function preview() {
+  const box = $('#sPrev'), btn = $('#sPost'); if (!box) return;
+  if (!draft.price) { box.innerHTML = '<span class="dim">Preis eingeben …</span>'; btn.disabled = true; return; }
+  try {
+    const { sig } = await api('preview', { text: sigText() });
+    box.innerHTML = `<div class="row"><span class="chip ${sig.dir === 'BUY' ? 'buy' : 'sell'}">${sig.dir === 'BUY' ? '🟢' : '🔴'} ${sig.dir}</span><b>${h(sig.pair)}</b></div>
+      <div class="lv mono sig" style="padding:0"><div class="lv" style="margin:12px 0 0"><span>📍 Zone</span><b>${h(sig.entryStr)}</b><span></span><span>🛑 Stop</span><b>${h(sig.slStr)}</b><span class="dim">${h(sig.slDist)} · −1R</span>${sig.tps.map((t, i) => `<span>🎯 TP${i + 1}</span><b>${h(t.price)}</b><span class="up">${h(t.dist)} · ${nf(t.r, 1)}R</span>`).join('')}</div></div>${sig.note ? `<div class="muted small" style="margin-top:8px">💬 ${h(sig.note)}</div>` : ''}`;
+    btn.disabled = false;
+  } catch (e) { if (e.message !== 'auth') { box.innerHTML = `<span class="err">${h(e.message)}</span>`; btn.disabled = true; } }
+}
+const LABELS = { tp1: 'TP1 erreicht', tp2: 'TP2 erreicht', tp3: 'TP3 erreicht', tp4: 'TP4 erreicht', tp5: 'TP5 erreicht', sl: 'Stop-Loss erreicht', slbe: 'SL auf Break-Even ziehen', be: 'Break-Even erreicht', cancel: 'Signal stornieren', partial: 'Partials nehmen', reentry: 'Re-Entry posten' };
+async function signalAction(id, u, btn) {
+  if (u === 'running') {
+    const v = await promptBox('🏃 Running', `Signal ${id} – wie viele Pips läuft der Trade gerade?\nAuch negativ möglich, z. B. -20.`, 'z. B. 85');
+    if (v == null || v === '') return;
+    return act(btn, () => api('update', { id, act: 'running', value: v }), '🏃 Running gepostet');
+  }
+  if (u === 'close') {
+    const v = await promptBox('✅ Trade schließen', 'Mit welchem Ergebnis in R? (z. B. 1.5 oder -0.5, leer = ohne Zahl)', 'z. B. 1.5');
+    if (v == null) return;
+    return act(btn, () => api('update', { id, act: 'close', value: v }), '✅ Geschlossen');
+  }
+  if (u === 'text') {
+    const v = await promptBox('📌 Text-Update', 'Erscheint als Antwort unter dem Signal.', 'Dein Text', 'text');
+    if (!v) return;
+    return act(btn, () => api('update', { id, act: 'text', extra: v }), '📌 Update gepostet');
+  }
+  const ok = await confirmBox(LABELS[u] + '?', `Signal ${id} – das Update erscheint sofort im Signals-Kanal.`, 'Posten', u === 'sl' || u === 'cancel');
+  if (!ok) return;
+  return act(btn, () => api('update', { id, act: u }), `✅ ${LABELS[u]} gepostet`);
+}
+
+// ── Mitglieder ──
+function viewUsers() {
+  const ready = D.joins.filter((j) => j.rules && j.flags && !j.flags.length).length;
+  const links = [['💬 Community', D.settings.links.community], ['📈 Signals', D.settings.links.signals], ['📣 News', D.settings.links.news]].filter((x) => x[1]);
+  return `
+    <h2>Mitglieder</h2>
+    <div class="grid g4">${memberKpi('community', 'Community', '💬')}${memberKpi('signals', 'Signals', '📈')}${memberKpi('news', 'News', '📣')}${memberKpi('challenge', 'Challenges', '🏆')}</div>
+    <h3>Beitritte</h3>
+    <div class="card"><div class="row between"><div><b>Annahme</b><div class="dim small">${D.joinMode === 'manual' ? 'Du bestätigst jede Anfrage selbst.' : 'Wer die Regeln bestätigt, ist sofort drin.'}${D.bots.door ? ` · läuft über @${h(D.bots.door)}` : ''}</div></div>
+      <div class="seg" id="modeSeg"><button data-m="manual" class="${D.joinMode === 'manual' ? 'on' : ''}">👮 Manuell</button><button data-m="auto" class="${D.joinMode === 'auto' ? 'on' : ''}">⚡ Auto</button></div></div></div>
+    <div class="row between" style="margin:22px 0 10px"><h3 style="margin:0">Offene Anfragen · ${D.joins.length}</h3>${ready ? `<button class="btn sm ok" id="bulk">✅ Alle unauffälligen annehmen (${ready})</button>` : ''}</div>
+    <div class="req">${D.joins.length ? D.joins.map((j) => `
+      <div class="card" data-c="${h(j.chatId)}" data-u="${h(j.userId)}">
+        <div class="row"><div class="avatar">${h((j.name || '?').slice(0, 1).toUpperCase())}</div><div style="flex:1;min-width:0"><b>${h(j.name || 'Ohne Namen')}</b> ${j.username ? `<span class="muted">@${h(j.username)}</span>` : '<span class="dim small">kein Username</span>'}${j.premium ? ' <span class="chip gold">⭐</span>' : ''}
+          <div class="dim small">${h(j.chatTitle)} · ${ago(j.date)}${j.lang ? ' · ' + h(j.lang) : ''}</div></div>
+          <span class="chip ${j.rules ? 'buy' : ''}">${j.rules ? '✓ Regeln' : '⏳ Regeln offen'}</span></div>
+        ${j.bio ? `<div class="muted small" style="margin-top:10px">📝 ${h(j.bio)}</div>` : ''}
+        ${j.flags ? (j.flags.length ? `<div class="flags">⚠️ <b>Auffällig</b><br>${j.flags.map((f) => '• ' + h(f.replace(/<[^>]+>/g, ''))).join('<br>')}</div>` : '<div class="flags okf">🟢 Nichts Auffälliges</div>') : ''}
+        <div class="acts" style="margin-top:12px"><button class="btn sm ok" data-k="approve">✅ Annehmen</button><button class="btn sm" data-k="decline">❌ Ablehnen</button><button class="btn sm bad" data-k="ban">🚫 Sperren</button></div>
+      </div>`).join('') : '<div class="card empty">Keine offenen Anfragen. 🎉</div>'}</div>
+    <h3>Einladungslinks</h3>
+    <div class="card">${links.map(([l, u]) => `<div class="linkrow"><b style="width:120px">${l}</b><code>${h(u)}</code><button class="btn sm" data-copy="${h(u)}">Kopieren</button></div>`).join('') || '<div class="empty">Keine Links eingestellt.</div>'}</div>`;
+}
+function bindUsers() {
+  document.querySelectorAll('#modeSeg button').forEach((b) => b.onclick = () => act(null, () => api('join_mode', { mode: b.dataset.m }), b.dataset.m === 'manual' ? '👮 Manuell aktiv' : '⚡ Automatisch aktiv'));
+  const bulk = $('#bulk'); if (bulk) bulk.onclick = async () => { if (await confirmBox('Alle unauffälligen annehmen?', 'Alle grün markierten Anfragen werden freigeschaltet und bekommen eine Willkommensnachricht.', 'Annehmen')) act(bulk, () => api('join_bulk'), (r) => `✅ ${r.n} angenommen`); };
+  document.querySelectorAll('.req .card[data-u]').forEach((card) => card.querySelectorAll('[data-k]').forEach((b) => b.onclick = async () => {
+    const k = b.dataset.k;
+    if (k === 'ban' && !(await confirmBox('Ablehnen & sperren?', 'Die Person wird abgelehnt und kann nicht erneut anfragen.', 'Sperren', true))) return;
+    act(b, () => api('join', { kind: k, chatId: card.dataset.c, userId: card.dataset.u }), k === 'approve' ? '✅ Angenommen' : k === 'ban' ? '🚫 Gesperrt' : '❌ Abgelehnt');
+  }));
+  document.querySelectorAll('[data-copy]').forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('📋 Kopiert'); } catch (e) { toast('Kopieren nicht möglich', false); } });
+}
+
+// ── Posten ──
+const TEMPLATES = {
+  'Wochenausblick': '🗓 **Gold-Wochenausblick**\n\n💰 Gold steht bei ca. ____ $\n📊 Wichtige Zonen: ____ / ____ / ____\n\n📅 Termine diese Woche:\n• \n\n🧭 Mein Plan: ____\n\nRund um wichtige Termine: keine neuen Trades.',
+  'Wochenfazit': '📋 **Wochenfazit**\n\n✅ Gewinner: _\n🛑 Verlierer: _\n⚖️ Break-Even: _\n📈 Ergebnis: _R\n\nWas gut lief: ____\nWas ich besser mache: ____\n\nKeine geschönten Zahlen. Das ist das Versprechen. 🤝',
+  'Comeback': 'Warum ich damals gescheitert bin 👇\n\n❌ Zu große Positionen\n❌ Signale ohne Statistik\n❌ Zu viel versprochen\n\nWas diesmal anders ist:\n✅ Max. 1–2 % Risiko pro Trade\n✅ Jedes Signal wird gezählt\n✅ Ihr seht alles – auch die Verluste\n\n**8. April. Das Comeback.** 🥇',
+  'Countdown': '⏳ **Noch __ Tage bis zum Comeback.**\n\n💡 Tipp des Tages: ____\n\n📅 8. April 2027 · Live mit 600 €',
+};
+function viewPost() {
+  const tg = D.settings.targets;
+  if (!tg.find((t) => t.key === postDraft.target) && tg[0]) postDraft.target = tg[0].key;
+  return `
+    <h2>Posten</h2>
+    <div class="grid gsplit">
+      <div class="card">
+        <div class="seg" id="tSeg">${tg.map((t) => `<button data-t="${t.key}" class="${postDraft.target === t.key ? 'on' : ''}">${h(t.label)}</button>`).join('')}</div>
+        <label class="l">Vorlagen</label><div class="row">${Object.keys(TEMPLATES).map((k) => `<button class="chip" data-tpl="${h(k)}">＋ ${h(k)}</button>`).join('')}</div>
+        <label class="l">Text · <span class="dim">**fett** · __kursiv__</span></label>
+        <textarea class="f" id="pText" placeholder="Was möchtest du posten?">${h(postDraft.text)}</textarea>
+        <label class="row" style="margin-top:12px;gap:8px;color:var(--muted);font-size:14px"><input type="checkbox" id="pPin" ${postDraft.pin ? 'checked' : ''} style="width:18px;height:18px;accent-color:#e8b84a"> Nach dem Posten anheften</label>
+      </div>
+      <div class="card"><div class="muted small" style="margin-bottom:10px">👀 Vorschau</div><div class="preview" id="pPrev" style="white-space:pre-wrap;min-height:120px"></div>
+        <button class="btn primary block" id="pSend" style="margin-top:14px">📤 Jetzt posten</button></div>
+    </div>`;
+}
+function fmtPreview(t) { return h(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/__(.+?)__/g, '<i>$1</i>') || '<span class="dim">Noch leer …</span>'; }
+function bindPost() {
+  const ta = $('#pText'), pv = $('#pPrev'); const up = () => { postDraft.text = ta.value; pv.innerHTML = fmtPreview(ta.value); }; ta.oninput = up; up();
+  $('#pPin').onchange = (e) => { postDraft.pin = e.target.checked; };
+  document.querySelectorAll('#tSeg button').forEach((b) => b.onclick = () => { postDraft.target = b.dataset.t; haptic(); render(); });
+  document.querySelectorAll('[data-tpl]').forEach((b) => b.onclick = () => { ta.value = TEMPLATES[b.dataset.tpl]; up(); ta.focus(); });
+  $('#pSend').onclick = async (e) => {
+    if (!postDraft.text.trim()) return toast('Bitte erst einen Text schreiben.', false);
+    const label = (D.settings.targets.find((t) => t.key === postDraft.target) || {}).label || '';
+    if (!(await confirmBox('Jetzt posten?', `Ziel: ${label.replace(/<[^>]+>/g, '')}${postDraft.pin ? ' · wird angeheftet' : ''}`, 'Posten'))) return;
+    const r = await act(e.currentTarget, () => api('post', { target: postDraft.target, text: postDraft.text, pin: postDraft.pin }), '📤 Gepostet');
+    if (r) { postDraft.text = ''; render(); }
+  };
+}
+
+// ── Automatik ──
+const JOBS = [
+  ['briefing', '☀️ Gold-Briefing', 'Mo–Fr · 07:30', 'Preis, Termine und Sessions in die Community'],
+  ['vola', '⚡ Volatilitäts-Check', 'alle 15 Min.', `Alarm ab ${'{vf}'}× der Durchschnittskerze – der Test postet nichts`],
+  ['recap', '📋 Tages-Recap', 'Mo–Fr · ~22:00', 'Alle Signale des Tages im Signals-Kanal'],
+  ['challenge', '🏆 Wochen-Challenge', 'Mo · 08:00', 'Aufgabe + Gold-Prognose (Umfrage)'],
+  ['quiz', '🧠 Auflösung + Quiz', 'Fr · 17:00', 'Prognose auflösen + Gold-Quiz'],
+  ['weekly', '🗓 Wochenrückblick', 'Fr · 18:00', 'Ergebnis der Woche mit Top-Trade'],
+];
+function viewAuto() {
+  const s = D.settings;
+  return `
+    <h2>Automatik</h2>
+    <p class="muted" style="margin-top:-6px">Läuft alles von selbst. Hier kannst du jeden Post sofort auslösen.</p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">${JOBS.map(([k, t, when, d]) => `
+      <div class="card"><div class="row between"><b>${t}</b><span class="chip">${when}</span></div><div class="dim small" style="margin:8px 0 14px">${h(d.replace('{vf}', nf(s.volFactor, 1)))}</div>
+      <button class="btn sm ${k === 'vola' ? '' : 'primary'}" data-job="${k}">${k === 'vola' ? '🔍 Jetzt prüfen' : '▶︎ Jetzt senden'}</button><pre class="out" id="o-${k}" hidden></pre></div>`).join('')}</div>
+    <h3>Einstellungen</h3>
+    <div class="card">
+      <div class="linkrow"><b style="flex:1">Entry-Zone</b><span class="muted">±${nf(s.zonePips / 20, 1).replace(/,0$/, '')} $ um den Preis</span></div>
+      <div class="linkrow"><b style="flex:1">Kurzform-Stop</b><span class="muted">${s.quickSlPips} Pips</span></div>
+      <div class="linkrow"><b style="flex:1">Kurzform-Ziele</b><span class="muted">1:${s.quickRR.join(' · 1:')}</span></div>
+      <div class="linkrow"><b style="flex:1">Vola-Alarm</b><span class="muted">ab ${nf(s.volFactor, 1)}×</span></div>
+      <div class="linkrow"><b style="flex:1">Website</b><a href="${h(s.website)}" target="_blank" rel="noopener">${h(s.website.replace(/^https?:\/\//, ''))}</a></div>
+    </div>`;
+}
+function bindAuto() {
+  document.querySelectorAll('[data-job]').forEach((b) => b.onclick = async () => {
+    const k = b.dataset.job, name = JOBS.find((j) => j[0] === k)[1];
+    if (k !== 'vola' && !(await confirmBox(`${name} jetzt senden?`, 'Wird sofort gepostet.', 'Senden'))) return;
+    b.disabled = true; const old = b.innerHTML; b.innerHTML = '…';
+    try { const r = await api('run', { job: k }); const o = $('#o-' + k); o.hidden = false; o.textContent = r.text; toast(r.text.split('\n')[0]); }
+    catch (e) { if (e.message !== 'auth') toast(e.message, false); }
+    finally { b.disabled = false; b.innerHTML = old; }
+  });
+}
+
+// ── Start ──
+if (!(TG && TG.initData) && !SESSION) showLogin(); else load();
+setInterval(() => { if (document.visibilityState === 'visible' && D && !$('#sheet').classList.contains('on') && !['sig', 'post'].includes(TAB)) load(true); }, 30000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && D) load(true); });
+</script>
+</body>
+</html>

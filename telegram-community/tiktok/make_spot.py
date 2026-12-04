@@ -91,6 +91,12 @@ def pad(dur):
     return s * (0.35 + 0.15 * np.sin(2 * np.pi * 0.07 * t)) / np.abs(s).max()
 
 
+def movavg(x, k):
+    """Gleitender Mittelwert (wie np.convolve(x, ones(k)/k, 'same'), aber in O(n))."""
+    c = np.concatenate([[0.0], np.cumsum(np.pad(x, (k // 2, k - 1 - k // 2)))])
+    return (c[k:] - c[:-k]) / k
+
+
 def add_voice(vc, bg):
     """Sprecher (z. B. ElevenLabs-MP3) satzweise an die Folien legen; Musik/Effekte darunter absenken (Ducking)."""
     pcm = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(HERE, vc['file']), '-f', 's16le', '-ac', '1', '-ar', str(SR), '-'],
@@ -109,8 +115,8 @@ def add_voice(vc, bg):
     wet = np.fft.irfft(np.fft.rfft(v, L) * np.fft.rfft(ir, L))[: len(v)]
     v = v + wet / (np.abs(wet).max() + 1e-9) * vc.get('room', 0.14)
     v = np.tanh(v * 1.6) / np.tanh(1.6) * 0.92
-    k = int(SR * 0.25); env = np.convolve(np.abs(v), np.ones(k) / k, 'same')
-    env = np.convolve(np.clip(env / (env.max() * 0.35 + 1e-9), 0, 1), np.ones(k) / k, 'same')
+    k = int(SR * 0.25); env = movavg(np.abs(v), k)
+    env = movavg(np.clip(env / (env.max() * 0.35 + 1e-9), 0, 1), k)
     duck = 1 - vc.get('duck', 0.6) * env
     out = bg * (duck * vc.get('bed', 0.7))[:, None] + v[:, None] * vc.get('gain', 1.0)
     return out / (np.abs(out).max() + 1e-9) * 0.97

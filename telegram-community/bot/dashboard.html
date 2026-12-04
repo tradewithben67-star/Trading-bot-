@@ -8,145 +8,216 @@
 <title>GTB Control Center</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root {
-    --bg: #09090b; --bg2: #0f0f12; --card: #141418; --card2: #1a1a20; --line: #26262e; --line2: #32323c;
-    --text: #f4f4f5; --muted: #a1a1aa; --dim: #71717a;
-    --gold: #e8b84a; --gold2: #f5d27a; --goldbg: #e8b84a1a;
-    --green: #34d399; --greenbg: #34d3991a; --red: #f87171; --redbg: #f871711a; --blue: #60a5fa; --amber: #fbbf24;
-    --r: 18px; --safe-b: env(safe-area-inset-bottom, 0px);
+    --bg: #07070a; --card2: #1b1b22; --line: #ffffff12; --line2: #ffffff1f;
+    --text: #f6f5f2; --muted: #a8a6a0; --dim: #6f6d68;
+    --gold: #e9b949; --gold2: #f7d98b; --goldbg: #e9b9491a;
+    --green: #3ee0a1; --greenbg: #3ee0a114; --red: #ff6b6b; --redbg: #ff6b6b14;
+    --r: 22px; --safe-b: env(safe-area-inset-bottom, 0px);
+    --num: 'Space Grotesk', Inter, system-ui, sans-serif;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 Inter, -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   body { min-height: 100vh; overflow-x: hidden; }
-  body::before { content: ''; position: fixed; inset: -20% -10% auto; height: 70vh; pointer-events: none; z-index: 0;
-    background: radial-gradient(ellipse at 50% 0%, #e8b84a22, transparent 60%); }
+  /* Hintergrund: wanderndes Goldlicht + feines Korn */
+  body::before { content: ''; position: fixed; inset: -10%; z-index: 0; pointer-events: none;
+    background: radial-gradient(38vmax 38vmax at 12% 0%, #e9b9492e, transparent 62%), radial-gradient(34vmax 34vmax at 100% 35%, #c8901f1f, transparent 62%), radial-gradient(30vmax 30vmax at 35% 105%, #3ee0a10f, transparent 62%);
+    animation: drift 22s ease-in-out infinite alternate; }
+  body::after { content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .06; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  @keyframes drift { 50% { transform: translate3d(3%, 2%, 0) scale(1.05); } 100% { transform: translate3d(-2%, -3%, 0) scale(1.1); } }
   button, input, textarea, select { font: inherit; color: inherit; }
   button { cursor: pointer; border: 0; background: none; }
   a { color: var(--gold2); }
-  .wrap { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 18px 16px calc(96px + var(--safe-b)); }
+  .wrap { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 18px 16px calc(120px + var(--safe-b)); }
 
   /* Kopf */
-  header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
-  .logo { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; letter-spacing: -.04em; font-size: 15px;
-    color: #1a1200; background: linear-gradient(145deg, #f8dd8e, #c8931f); box-shadow: 0 6px 24px #e8b84a40; }
-  .title b { display: block; font-size: 17px; letter-spacing: -.02em; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .logo { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font: 700 15px var(--num); letter-spacing: -.02em; position: relative; overflow: hidden; flex: none;
+    color: #1a1200; background: linear-gradient(145deg, #fde7a6, #e3ad3a 55%, #a8740f); box-shadow: 0 8px 28px -4px #e9b94966, inset 0 1px 0 #fff8; }
+  .logo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, #ffffffa0 50%, transparent 70%); transform: translateX(-130%); animation: sheen 5s ease-in-out infinite 1s; }
+  .title { min-width: 0; }
+  .title b { display: block; font: 700 18px var(--num); letter-spacing: -.02em; }
   .title span { color: var(--muted); font-size: 13px; }
   .live { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 0 #34d39980; animation: pulse 2s infinite; }
+  .livepill { display: flex; align-items: center; gap: 7px; padding: 7px 11px; border-radius: 999px; background: #3ee0a10f; border: 1px solid #3ee0a12e; color: var(--green); font-weight: 600; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 0 #3ee0a180; animation: pulse 2s infinite; }
   .dot.off { background: var(--dim); animation: none; }
-  @keyframes pulse { 70% { box-shadow: 0 0 0 8px #34d39900; } 100% { box-shadow: 0 0 0 0 #34d39900; } }
-  .iconbtn { width: 38px; height: 38px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); display: grid; place-items: center; color: var(--muted); }
-  .iconbtn:active { transform: scale(.96); }
+  .livepill.off { color: var(--dim); background: var(--card2); border-color: var(--line); }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 8px #3ee0a100; } 100% { box-shadow: 0 0 0 0 #3ee0a100; } }
+  .iconbtn { width: 40px; height: 40px; border-radius: 13px; background: #ffffff08; border: 1px solid var(--line2); display: grid; place-items: center; color: var(--muted); transition: color .2s, border-color .2s; }
+  .iconbtn:hover { color: var(--gold2); border-color: #e9b94955; }
+  .iconbtn:active { transform: scale(.94); }
   .spin { animation: spin 0.8s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
+  @media (max-width: 480px) { .hide-sm { display: none; } }
 
-  /* Navigation */
-  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 8px 10px calc(8px + var(--safe-b)); background: #09090bcc; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-top: 1px solid var(--line); display: flex; justify-content: space-around; }
-  nav button { flex: 1; max-width: 120px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; color: var(--dim); font-size: 11px; font-weight: 600; border-radius: 12px; position: relative; }
-  nav button svg { width: 22px; height: 22px; }
-  nav button.on { color: var(--gold); }
-  nav .badge { position: absolute; top: 0; right: calc(50% - 22px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--red); color: #fff; font-size: 11px; display: grid; place-items: center; }
+  /* Navigation: schwebendes Dock (Handy) / Seitenleiste (iPad quer, Desktop) */
+  nav { position: fixed; left: 12px; right: 12px; bottom: calc(10px + var(--safe-b)); z-index: 20; max-width: 520px; margin: 0 auto; padding: 6px; border-radius: 26px;
+    background: #111116d9; backdrop-filter: blur(22px) saturate(1.5); -webkit-backdrop-filter: blur(22px) saturate(1.5); border: 1px solid var(--line2);
+    box-shadow: 0 24px 60px -12px #000, inset 0 1px 0 #ffffff12; display: flex; gap: 4px; }
+  nav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0 7px; color: var(--dim); font-size: 10.5px; font-weight: 600; border-radius: 20px; position: relative; transition: color .25s, background .25s; }
+  nav button svg { width: 21px; height: 21px; }
+  nav button.on { color: #1a1200; background: linear-gradient(180deg, #fbe09a, #dba534); box-shadow: 0 8px 22px -6px #e9b949aa, inset 0 1px 0 #fff8; }
+  nav .badge { position: absolute; top: 2px; right: calc(50% - 22px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--red); color: #fff; font-size: 11px; display: grid; place-items: center; font-style: normal; box-shadow: 0 0 0 2px #111116; }
   @media (min-width: 900px) {
-    nav { top: 0; bottom: 0; right: auto; width: 92px; flex-direction: column; justify-content: flex-start; gap: 6px; padding: 96px 8px 20px; border-top: 0; border-right: 1px solid var(--line); }
-    nav button { flex: none; max-width: none; padding: 12px 0; }
-    .wrap { padding-left: 120px; padding-bottom: 40px; }
+    nav { top: 16px; bottom: 16px; left: 16px; right: auto; width: 84px; max-width: none; margin: 0; flex-direction: column; justify-content: flex-start; gap: 6px; padding: 84px 7px 8px; }
+    nav button { flex: none; padding: 12px 0; font-size: 11px; }
+    .wrap { padding-left: 124px; padding-bottom: 40px; }
   }
 
   /* Bausteine */
-  section.tab { display: none; animation: fade .35s ease; } section.tab.on { display: block; }
-  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-  h2 { font-size: 22px; letter-spacing: -.03em; margin: 6px 0 14px; }
-  h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 26px 0 10px; font-weight: 600; }
+  section.tab { display: none; } section.tab.on { display: block; }
+  .anim section.tab.on > h2, .anim section.tab.on > p { animation: rise .5s cubic-bezier(.2, .8, .2, 1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  h2 { font: 700 26px var(--num); letter-spacing: -.03em; margin: 4px 0 16px; }
+  h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); margin: 30px 0 12px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+  h3::before { content: ''; width: 16px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--gold), transparent); }
   .grid { display: grid; gap: 12px; }
   .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  @media (min-width: 700px) { .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .gsplit { grid-template-columns: 1.4fr 1fr; } }
+  @media (min-width: 700px) { .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .gsplit { grid-template-columns: 1.45fr 1fr; } }
   @media (max-width: 699px) { .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .card { background: linear-gradient(180deg, var(--card), var(--bg2)); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; position: relative; overflow: hidden; min-width: 0; }
-  .card.gold { border-color: #e8b84a40; background: linear-gradient(160deg, #1d1810, var(--bg2) 60%); }
+  .card { background: linear-gradient(180deg, #17171dcc, #0d0d11d9); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; position: relative; overflow: hidden; min-width: 0;
+    box-shadow: inset 0 1px 0 #ffffff0b, 0 18px 40px -22px #000; transition: transform .3s cubic-bezier(.2, .8, .2, 1), border-color .3s, box-shadow .3s; }
+  .card::before { content: ''; position: absolute; left: 10%; right: 10%; top: 0; height: 1px; background: linear-gradient(90deg, transparent, #ffffff30, transparent); pointer-events: none; }
+  .anim .card { animation: rise .55s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+  @media (hover: hover) { .card:hover { border-color: #e9b94938; box-shadow: inset 0 1px 0 #ffffff0b, 0 24px 50px -24px #000, 0 0 0 1px #e9b94914; } .kpi.click:hover { transform: translateY(-3px); } }
+  /* Gold-Karte mit umlaufendem Lichtrand */
+  @property --a { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+  .card.gold { border-color: #e9b94933; background: radial-gradient(120% 100% at 0% 0%, #2b2213e6, #100e0be6 55%, #0b0b0ee6); isolation: isolate; }
+  .card.gold::after { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: conic-gradient(from var(--a), transparent 0 55%, #f7d98b 72%, #fff3 76%, transparent 88%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: orbit 7s linear infinite; }
+  @keyframes orbit { to { --a: 360deg; } }
   .kpi .lbl { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 6px; }
-  .kpi .val { font-size: 28px; font-weight: 800; letter-spacing: -.03em; margin-top: 6px; font-variant-numeric: tabular-nums; }
-  .kpi .sub { font-size: 12px; color: var(--dim); margin-top: 2px; }
+  .kpi .vrow { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: 8px; }
+  .kpi .val { font: 700 30px/1.1 var(--num); letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .kpi .sub { font-size: 12px; color: var(--dim); margin-top: 4px; }
+  .hero-num { font: 700 44px/1.05 var(--num); letter-spacing: -.035em; font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .goldtxt { background: linear-gradient(180deg, #fffaf0 10%, #f7d98b 55%, #d29a25); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 18px #e9b94933); }
   .up { color: var(--green); } .down { color: var(--red); }
   .kpi.click { cursor: pointer; } .kpi.click:active { transform: scale(.98); }
-  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--card2); border: 1px solid var(--line); color: var(--muted); }
-  .chip.buy { background: var(--greenbg); color: var(--green); border-color: #34d39940; }
-  .chip.sell { background: var(--redbg); color: var(--red); border-color: #f8717140; }
-  .chip.gold { background: var(--goldbg); color: var(--gold2); border-color: #e8b84a40; }
+  .spark { width: 64px; height: 28px; flex: none; margin-bottom: 4px; overflow: visible; }
+  .spark polyline { fill: none; stroke: var(--gold); stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 4px #e9b94988); }
+  .ring { width: 58px; height: 58px; transform: rotate(-90deg); flex: none; overflow: visible; }
+  .ring circle { fill: none; stroke-width: 5; }
+  .ring .rt { stroke: #ffffff10; }
+  .ring .rv { stroke: var(--gold); stroke-linecap: round; filter: drop-shadow(0 0 5px #e9b94999); }
+  .anim .ring .rv { animation: ring 1.3s cubic-bezier(.2, .8, .2, 1) both .2s; }
+  @keyframes ring { from { stroke-dasharray: 0 100; } }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #ffffff08; border: 1px solid var(--line2); color: var(--muted); }
+  .chip.buy { background: var(--greenbg); color: var(--green); border-color: #3ee0a140; }
+  .chip.sell { background: var(--redbg); color: var(--red); border-color: #ff6b6b40; }
+  .chip.gold { background: var(--goldbg); color: var(--gold2); border-color: #e9b94945; }
+  button.chip { transition: border-color .2s, color .2s; } button.chip:hover { border-color: #e9b94966; color: var(--gold2); }
   .muted { color: var(--muted); } .dim { color: var(--dim); } .small { font-size: 13px; }
   .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .between { justify-content: space-between; }
   .mono { font-variant-numeric: tabular-nums; }
 
   /* Buttons & Formulare */
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 16px; border-radius: 12px; font-weight: 600; font-size: 14px; background: var(--card2); border: 1px solid var(--line2); color: var(--text); transition: transform .1s, background .2s; }
-  .btn:active { transform: scale(.97); }
-  .btn.primary { background: linear-gradient(180deg, #f5d27a, #d9a12c); color: #1a1200; border: 0; box-shadow: 0 8px 24px #e8b84a30; }
-  .btn.ok { background: var(--greenbg); color: var(--green); border-color: #34d39940; }
-  .btn.bad { background: var(--redbg); color: var(--red); border-color: #f8717140; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 16px; border-radius: 13px; font-weight: 600; font-size: 14px; background: #ffffff0a; border: 1px solid var(--line2); color: var(--text); transition: transform .12s, background .2s, border-color .2s; position: relative; overflow: hidden; }
+  .btn:hover { border-color: #ffffff38; }
+  .btn:active { transform: scale(.96); }
+  .btn.primary { background: linear-gradient(180deg, #fbe09a, #dca431); color: #1a1200; border: 0; box-shadow: 0 12px 30px -10px #e9b949b0, inset 0 1px 0 #fff9; }
+  .btn.primary::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, #ffffff8c 50%, transparent 65%); transform: translateX(-130%); animation: sheen 4s ease-in-out infinite; pointer-events: none; }
+  @keyframes sheen { 55%, 100% { transform: translateX(130%); } }
+  .btn.ok { background: var(--greenbg); color: var(--green); border-color: #3ee0a140; }
+  .btn.bad { background: var(--redbg); color: var(--red); border-color: #ff6b6b40; }
   .btn.ghost { background: transparent; }
-  .btn.sm { padding: 8px 12px; font-size: 13px; border-radius: 10px; }
-  .btn[disabled] { opacity: .4; pointer-events: none; }
+  .btn.sm { padding: 8px 12px; font-size: 13px; border-radius: 11px; }
+  .btn[disabled] { opacity: .35; pointer-events: none; }
   .btn.block { width: 100%; }
-  .seg { display: inline-flex; padding: 4px; border-radius: 14px; background: var(--card2); border: 1px solid var(--line); gap: 4px; }
-  .seg button { padding: 9px 16px; border-radius: 10px; font-weight: 700; color: var(--muted); font-size: 14px; }
-  .seg button.on { background: var(--text); color: var(--bg); }
-  .seg button.on.buy { background: var(--green); color: #052e1c; } .seg button.on.sell { background: var(--red); color: #3b0909; }
-  input.f, textarea.f { width: 100%; padding: 13px 14px; border-radius: 12px; background: #0b0b0e; border: 1px solid var(--line2); outline: none; font-size: 16px; }
-  input.f:focus, textarea.f:focus { border-color: #e8b84a80; box-shadow: 0 0 0 3px #e8b84a20; }
-  textarea.f { min-height: 160px; resize: vertical; line-height: 1.5; }
-  label.l { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 6px; font-weight: 500; }
-  .big-input { font-size: 30px !important; font-weight: 800; letter-spacing: -.02em; text-align: center; }
+  .btn.block.primary { padding: 15px; font-size: 15px; border-radius: 15px; }
+  .seg { display: inline-flex; padding: 4px; border-radius: 15px; background: #00000059; border: 1px solid var(--line2); gap: 4px; }
+  .seg button { padding: 9px 16px; border-radius: 11px; font-weight: 700; color: var(--muted); font-size: 14px; transition: all .25s; }
+  .seg button.on { background: var(--text); color: var(--bg); box-shadow: 0 4px 14px -4px #0008; }
+  .seg button.on.buy { background: linear-gradient(180deg, #5ff0b6, #23c486); color: #032a1a; box-shadow: 0 8px 22px -6px #3ee0a1aa; }
+  .seg button.on.sell { background: linear-gradient(180deg, #ff8a8a, #e84d4d); color: #380606; box-shadow: 0 8px 22px -6px #ff6b6baa; }
+  #dirSeg button { padding: 12px 30px; font-size: 16px; letter-spacing: .04em; }
+  input.f, textarea.f { width: 100%; padding: 13px 14px; border-radius: 14px; background: #00000066; border: 1px solid var(--line2); outline: none; font-size: 16px; transition: border-color .2s, box-shadow .2s; }
+  input.f:focus, textarea.f:focus { border-color: #e9b94988; box-shadow: 0 0 0 4px #e9b9491f; }
+  textarea.f { min-height: 170px; resize: vertical; line-height: 1.5; }
+  label.l { display: block; font-size: 13px; color: var(--muted); margin: 16px 0 7px; font-weight: 500; }
+  .big-input { font: 700 34px var(--num) !important; letter-spacing: -.02em; text-align: center; padding: 16px !important; }
 
   /* Charts */
-  .chart { position: relative; height: 170px; margin: 10px -4px 0; }
+  .chart { position: relative; height: 170px; margin: 12px -4px 0; touch-action: pan-y; }
+  .chart.tall { height: 210px; }
   .chart svg { width: 100%; height: 100%; display: block; overflow: visible; }
-  .tip { position: absolute; pointer-events: none; transform: translate(-50%, -110%); background: #000d; border: 1px solid var(--line2); padding: 6px 9px; border-radius: 9px; font-size: 12px; white-space: nowrap; opacity: 0; transition: opacity .15s; }
-  .tip b { font-size: 13px; }
-  .empty { color: var(--dim); font-size: 13px; padding: 18px 0; text-align: center; }
+  .chart .ln { filter: drop-shadow(0 0 6px #e9b949aa); }
+  .chart.draw > svg:first-child { animation: wipe 1.4s cubic-bezier(.3, .7, .2, 1) both .15s; }
+  @keyframes wipe { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% -2% -20% 0); } }
+  .endpt { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--c); transform: translate(-50%, -50%); box-shadow: 0 0 14px var(--c); pointer-events: none; }
+  .endpt::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 1.5px solid var(--c); animation: ping 2.2s ease-out infinite; }
+  .chart.draw .endpt { animation: fade .4s both 1.4s; }
+  @keyframes ping { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+  .tip { position: absolute; pointer-events: none; transform: translate(-50%, -120%); background: #0a0a0de6; backdrop-filter: blur(8px); border: 1px solid #e9b94944; padding: 7px 10px; border-radius: 10px; font-size: 12px; white-space: nowrap; opacity: 0; transition: opacity .15s; box-shadow: 0 10px 30px -8px #000; z-index: 2; }
+  .tip b { font: 700 14px var(--num); }
+  .empty { color: var(--dim); font-size: 13px; padding: 20px 0; text-align: center; }
 
   /* Signale */
-  .sig { padding: 16px; }
-  .sig .lv { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; margin: 12px 0; font-size: 14px; }
+  .sig { padding: 18px; }
+  .sig.is-buy { box-shadow: inset 3px 0 0 var(--green), inset 0 1px 0 #ffffff0b, 0 18px 40px -22px #000; }
+  .sig.is-sell { box-shadow: inset 3px 0 0 var(--red), inset 0 1px 0 #ffffff0b, 0 18px 40px -22px #000; }
+  .tpbar { display: flex; gap: 4px; margin: 14px 0 0; }
+  .tpbar i { flex: 1; height: 5px; border-radius: 3px; background: #ffffff12; }
+  .tpbar i.on { background: linear-gradient(90deg, #3ee0a1, #9cf5cf); box-shadow: 0 0 10px #3ee0a166; }
+  .sig .lv { display: grid; grid-template-columns: auto 1fr auto; gap: 5px 14px; margin: 14px 0; font-size: 14px; }
   .sig .lv span:nth-child(3n+1) { color: var(--muted); }
+  .sig .lv b { font-family: var(--num); }
   .sig .lv .hit { color: var(--green); }
   .acts { display: flex; gap: 8px; flex-wrap: wrap; }
-  .preview { background: #0b0b0e; border: 1px dashed var(--line2); border-radius: 14px; padding: 14px; font-size: 14px; }
+  .preview { background: #00000059; border: 1px dashed var(--line2); border-radius: 16px; padding: 16px; font-size: 14px; }
   .preview .err { color: var(--red); }
   .hist { display: grid; gap: 8px; }
-  .hist .it { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
-  .st { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
-  .st.win { background: var(--greenbg); color: var(--green); } .st.loss { background: var(--redbg); color: var(--red); } .st.be, .st.cancel { background: var(--card2); color: var(--muted); } .st.open { background: var(--goldbg); color: var(--gold2); }
+  .hist .it { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 13px 15px; border-radius: 16px; background: #14141acc; border: 1px solid var(--line); transition: border-color .2s; }
+  .hist .it:hover { border-color: #ffffff26; }
+  .hist .it b.mono { font-family: var(--num); }
+  .st { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 7px; letter-spacing: .02em; }
+  .st.win { background: var(--greenbg); color: var(--green); } .st.loss { background: var(--redbg); color: var(--red); } .st.be, .st.cancel { background: #ffffff0d; color: var(--muted); } .st.open { background: var(--goldbg); color: var(--gold2); }
 
   /* Mitglieder */
   .req { display: grid; gap: 10px; }
-  .avatar { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: linear-gradient(145deg, #2a2a33, #1a1a20); color: var(--gold2); flex: none; }
-  .flags { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: #f871710f; border: 1px solid #f8717133; font-size: 13px; color: #fecaca; }
-  .flags.okf { background: #34d3990f; border-color: #34d39933; color: #bbf7d0; }
+  .avatar { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font: 700 17px var(--num); background: linear-gradient(145deg, #3a2f18, #17130b); color: var(--gold2); flex: none; box-shadow: inset 0 0 0 1px #e9b94940; }
+  .flags { margin: 12px 0 0; padding: 11px 13px; border-radius: 13px; background: #ff6b6b0f; border: 1px solid #ff6b6b33; font-size: 13px; color: #fecaca; }
+  .flags.okf { background: #3ee0a10d; border-color: #3ee0a133; color: #bbf7d0; }
 
-  /* Gauge */
-  .gauge { height: 10px; border-radius: 6px; background: var(--card2); position: relative; overflow: visible; margin: 14px 0 6px; }
-  .gauge i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: linear-gradient(90deg, #34d399, #e8b84a, #f87171); }
-  .gauge em { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--text); border-radius: 1px; }
+  /* Vola-Anzeige */
+  .gauge { height: 10px; border-radius: 6px; background: #ffffff0d; position: relative; overflow: visible; margin: 16px 0 8px; }
+  .gauge i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: linear-gradient(90deg, #3ee0a1, #e9b949, #ff6b6b); background-size: var(--full, 100%) 100%; box-shadow: 0 0 14px #e9b94955; }
+  .anim .gauge i { animation: grow 1.2s cubic-bezier(.2, .8, .2, 1) both .2s; transform-origin: left; }
+  @keyframes grow { from { transform: scaleX(0); } }
+  .gauge em { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--text); border-radius: 1px; box-shadow: 0 0 8px #fff8; }
 
   /* Overlay */
-  .toast { position: fixed; left: 50%; bottom: calc(92px + var(--safe-b)); transform: translateX(-50%) translateY(20px); opacity: 0; z-index: 50; background: #18181b; border: 1px solid var(--line2); padding: 12px 16px; border-radius: 14px; font-weight: 600; font-size: 14px; transition: all .3s; max-width: calc(100% - 32px); box-shadow: 0 12px 40px #000a; }
+  .toast { position: fixed; left: 50%; bottom: calc(100px + var(--safe-b)); transform: translateX(-50%) translateY(20px) scale(.96); opacity: 0; z-index: 50; background: #17171ce6; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--line2); padding: 13px 18px; border-radius: 16px; font-weight: 600; font-size: 14px; transition: all .35s cubic-bezier(.2, .8, .2, 1); max-width: calc(100% - 32px); box-shadow: 0 16px 50px #000b; pointer-events: none; }
   .toast.on { opacity: 1; transform: translateX(-50%); }
-  .sheet-bg { position: fixed; inset: 0; background: #000a; backdrop-filter: blur(4px); z-index: 40; display: none; align-items: flex-end; justify-content: center; }
+  .sheet-bg { position: fixed; inset: 0; background: #000000a6; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 40; display: none; align-items: flex-end; justify-content: center; }
   .sheet-bg.on { display: flex; animation: fade .2s; }
-  .sheet { width: 100%; max-width: 520px; background: #141418; border: 1px solid var(--line2); border-radius: 24px 24px 0 0; padding: 22px 18px calc(22px + var(--safe-b)); }
-  @media (min-width: 700px) { .sheet-bg { align-items: center; } .sheet { border-radius: 24px; } }
-  .sheet h4 { margin: 0 0 6px; font-size: 19px; letter-spacing: -.02em; }
-  .sheet p { margin: 0 0 16px; color: var(--muted); white-space: pre-line; }
-  .skeleton { background: linear-gradient(90deg, var(--card) 0%, var(--card2) 50%, var(--card) 100%); background-size: 200% 100%; animation: sk 1.2s infinite; border-radius: var(--r); height: 110px; }
+  .sheet { width: 100%; max-width: 520px; background: linear-gradient(180deg, #1a1a20, #111115); border: 1px solid var(--line2); border-radius: 28px 28px 0 0; padding: 24px 20px calc(22px + var(--safe-b)); box-shadow: 0 -20px 60px #000a; animation: up .35s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes up { from { transform: translateY(40px); opacity: 0; } }
+  @media (min-width: 700px) { .sheet-bg { align-items: center; } .sheet { border-radius: 28px; } }
+  .sheet h4 { margin: 0 0 6px; font: 700 21px var(--num); letter-spacing: -.02em; }
+  .sheet p { margin: 0 0 18px; color: var(--muted); white-space: pre-line; }
+  .skeleton { background: linear-gradient(90deg, #ffffff06 0%, #ffffff10 50%, #ffffff06 100%); background-size: 200% 100%; animation: sk 1.2s infinite; border-radius: var(--r); height: 120px; }
   @keyframes sk { to { background-position: -200% 0; } }
   .login { max-width: 420px; margin: 18vh auto 0; text-align: center; }
-  .login .logo { width: 64px; height: 64px; font-size: 22px; margin: 0 auto 18px; border-radius: 18px; }
-  pre.out { white-space: pre-wrap; background: #0b0b0e; border: 1px solid var(--line); border-radius: 12px; padding: 12px; font: 13px/1.5 ui-monospace, Menlo, monospace; color: var(--muted); margin: 10px 0 0; }
-  .linkrow { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .login .logo { width: 72px; height: 72px; font-size: 24px; margin: 0 auto 20px; border-radius: 22px; }
+  pre.out { white-space: pre-wrap; background: #00000059; border: 1px solid var(--line); border-radius: 13px; padding: 12px; font: 13px/1.5 ui-monospace, Menlo, monospace; color: var(--muted); margin: 12px 0 0; }
+  .linkrow { display: flex; align-items: center; gap: 10px; padding: 13px 0; border-bottom: 1px solid var(--line); }
   .linkrow:last-child { border-bottom: 0; }
   .linkrow code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13px; }
+  .alert { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; margin-top: 12px; padding: 14px 16px; border-color: #ff6b6b40; background: linear-gradient(100deg, #2a1414e6, #141016e6 60%); color: var(--text); font-size: 14px; }
+  .alert-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #ff6b6b1f; font-size: 19px; flex: none; position: relative; }
+  .alert-ic::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1.5px solid #ff6b6b88; animation: ping 2.2s ease-out infinite; }
+  .alert-tx { flex: 1; min-width: 0; color: var(--muted); } .alert-tx b { color: var(--text); }
+  .alert-go { color: var(--gold2); font-weight: 600; white-space: nowrap; }
+  @media (max-width: 699px) { .sys { grid-template-columns: 1fr; } .ring { width: 50px; height: 50px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
@@ -223,7 +294,7 @@ async function act(btn, fn, okMsg) {
 // ── Liniendiagramm (eine Reihe, Hover/Touch mit Fadenkreuz) ──
 function lineChart(el, pts, { fmtY = (v) => nf(v), fmtX = (x) => dt(x), color = '#e8b84a', zero = false } = {}) {
   if (!pts || pts.length < 2) { el.innerHTML = `<div class="empty">${pts && pts.length === 1 ? 'Erster Wert gespeichert – die Kurve wächst ab jetzt täglich.' : 'Noch keine Daten.'}</div>`; return; }
-  const W = 600, H = 170, P = { l: 4, r: 4, t: 12, b: 18 };
+  const W = 600, H = 170, P = { l: 4, r: 12, t: 16, b: 16 };
   const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
   let lo = Math.min(...ys), hi = Math.max(...ys); if (zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
   if (hi === lo) { hi += 1; lo -= 1; } const pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
@@ -234,10 +305,12 @@ function lineChart(el, pts, { fmtY = (v) => nf(v), fmtX = (x) => dt(x), color = 
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".28"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
     ${[0.25, 0.5, 0.75].map((f) => `<line x1="0" x2="${W}" y1="${P.t + f * (H - P.t - P.b)}" y2="${P.t + f * (H - P.t - P.b)}" stroke="#ffffff0d"/>`).join('')}${zeroLine}
     <path d="${d}L${X(pts.length - 1)},${H - P.b}L${X(0)},${H - P.b}Z" fill="url(#${id})"/>
-    <path d="${d}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>
+    <path class="ln" d="${d}" fill="none" stroke="${color}" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>
     <line class="cx" x1="0" x2="0" y1="${P.t}" y2="${H - P.b}" stroke="#ffffff40" stroke-width="1" vector-effect="non-scaling-stroke" opacity="0"/>
     </svg><svg style="position:absolute;inset:0;pointer-events:none" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"></svg>
     <div class="dotm" style="position:absolute;width:10px;height:10px;border-radius:50%;background:${color};border:2px solid #09090b;transform:translate(-50%,-50%);opacity:0;pointer-events:none"></div><div class="tip"></div>`;
+  el.classList.toggle('draw', ANIM);
+  el.insertAdjacentHTML('beforeend', `<div class="endpt" style="left:${(X(pts.length - 1) / W) * 100}%;top:${(Y(pts[pts.length - 1][1]) / H) * 100}%;--c:${color}"></div>`);
   const tip = $('.tip', el), cx = $('.cx', el), dot = $('.dotm', el);
   const move = (ev) => {
     const r = el.getBoundingClientRect(); const px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
@@ -264,6 +337,8 @@ const TABS = [['home', 'Übersicht', I.home], ['sig', 'Signale', I.sig], ['users
 let TAB = 'home';
 try { TAB = sessionStorage.getItem('gtb_tab') || 'home'; } catch (e) {}
 let D = null;              // letzte Daten
+let ANIM = true;           // Einblend-Animationen nur beim Öffnen / Tab-Wechsel, nicht beim Auto-Refresh
+const PREV = {};           // letzte Zahlen fürs Hochzählen
 let draft = { dir: 'buy', price: '', note: '' };
 let postDraft = { target: 'news', text: '', pin: false };
 
@@ -286,19 +361,23 @@ function render() {
   const nav = $('#nav'); nav.hidden = false;
   const jn = D.joins.filter((j) => j.rules).length;
   nav.innerHTML = TABS.map(([k, l, ic]) => `<button class="${TAB === k ? 'on' : ''}" data-tab="${k}">${ic}<span>${l}</span>${k === 'users' && jn ? `<i class="badge">${jn}</i>` : ''}</button>`).join('');
-  nav.querySelectorAll('button').forEach((b) => b.onclick = () => { TAB = b.dataset.tab; try { sessionStorage.setItem('gtb_tab', TAB); } catch (e) {} haptic(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  nav.querySelectorAll('button').forEach((b) => b.onclick = () => { TAB = b.dataset.tab; ANIM = true; try { sessionStorage.setItem('gtb_tab', TAB); } catch (e) {} haptic(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
   const hour = Number(new Date().toLocaleString('de-DE', { hour: 'numeric', hour12: false, timeZone: 'Europe/Berlin' }));
   const hi = hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Hey' : 'Guten Abend';
+  const today = new Date().toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Berlin' });
   $('#app').innerHTML = `
-    <header><div class="logo">GTB</div><div class="title"><b>Control Center</b><span>${hi}, ${h(D.me.name)} 👋</span></div>
-      <div class="live"><span class="dot ${D.bots.webhook && D.bots.webhook.ok ? '' : 'off'}"></span><span class="hide-sm">Live</span><button class="iconbtn" id="rb" title="Aktualisieren">${I.refresh}</button></div></header>
+    <header><div class="logo">GTB</div><div class="title"><b>Control Center</b><span>${hi}, ${h(D.me.name)} 👋<span class="hide-sm"> · ${today}</span></span></div>
+      <div class="live"><span class="livepill ${D.bots.webhook && D.bots.webhook.ok ? '' : 'off'}"><span class="dot ${D.bots.webhook && D.bots.webhook.ok ? '' : 'off'}"></span>Live</span><button class="iconbtn" id="rb" title="Aktualisieren">${I.refresh}</button></div></header>
     <section class="tab ${TAB === 'home' ? 'on' : ''}" id="t-home">${TAB === 'home' ? viewHome() : ''}</section>
     <section class="tab ${TAB === 'sig' ? 'on' : ''}" id="t-sig">${TAB === 'sig' ? viewSignals() : ''}</section>
     <section class="tab ${TAB === 'users' ? 'on' : ''}" id="t-users">${TAB === 'users' ? viewUsers() : ''}</section>
     <section class="tab ${TAB === 'post' ? 'on' : ''}" id="t-post">${TAB === 'post' ? viewPost() : ''}</section>
     <section class="tab ${TAB === 'auto' ? 'on' : ''}" id="t-auto">${TAB === 'auto' ? viewAuto() : ''}</section>`;
   $('#rb').onclick = () => load();
+  const app = $('#app'); app.classList.toggle('anim', ANIM);
+  app.querySelectorAll('.card').forEach((el, i) => el.style.setProperty('--i', Math.min(i, 14)));
   ({ home: bindHome, sig: bindSignals, users: bindUsers, post: bindPost, auto: bindAuto })[TAB]();
+  countUp(); ANIM = false;
 }
 
 // ── Übersicht ──
@@ -307,11 +386,33 @@ function growthDelta(key) {
   const now = g[g.length - 1][key]; const ref = g.find((x) => (Date.parse(g[g.length - 1].d) - Date.parse(x.d)) <= 7 * 864e5) || g[0];
   return now - ref[key];
 }
-function kpi(label, val, sub, cls = '', attrs = '') { return `<div class="card kpi ${cls}" ${attrs}><div class="lbl">${label}</div><div class="val">${val}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`; }
+function kpi(label, val, sub, cls = '', attrs = '', aside = '') { return `<div class="card kpi ${cls}" ${attrs}><div class="lbl">${label}</div><div class="vrow"><div class="val">${val}</div>${aside}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`; }
+// Zahlen, die beim Öffnen hochzählen (und beim Refresh vom alten zum neuen Wert laufen)
+const FMT = { int: (v) => nf(Math.round(v)), pct: (v) => nf(Math.round(v)) + ' %', r: (v) => rr(Math.round(v * 10) / 10), usd: (v) => '$' + nf(v, 2), x: (v) => nf(v, 1) + '×' };
+const num = (k, v, f) => `<span data-n="${v}" data-f="${f}" data-k="${k}">${FMT[f](v)}</span>`;
+function countUp() {
+  document.querySelectorAll('[data-n]').forEach((el) => {
+    const to = Number(el.dataset.n), f = FMT[el.dataset.f], k = el.dataset.k;
+    const from = ANIM ? 0 : (k in PREV ? PREV[k] : to); PREV[k] = to;
+    if (from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = f(to); return; }
+    const t0 = performance.now(), dur = ANIM ? 1100 : 700;
+    const step = (t) => { const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 4); el.textContent = f(from + (to - from) * e); if (p < 1) requestAnimationFrame(step); };
+    el.textContent = f(from); requestAnimationFrame(step);
+  });
+}
+function spark(key) {
+  const v = D.growth.map((x) => x[key]).filter((x) => typeof x === 'number').slice(-30);
+  if (v.length < 2) return '';
+  const lo = Math.min(...v), hi = Math.max(...v), sp = hi - lo || 1;
+  return `<svg class="spark" viewBox="0 0 100 28" preserveAspectRatio="none"><polyline points="${v.map((y, i) => `${((i / (v.length - 1)) * 100).toFixed(1)},${(25 - ((y - lo) / sp) * 22).toFixed(1)}`).join(' ')}"/></svg>`;
+}
+function ringKpi(label, rate, sub) {
+  return `<div class="card kpi"><div class="lbl">${label}</div><div class="row" style="gap:14px;margin-top:10px;flex-wrap:nowrap"><svg class="ring" viewBox="0 0 44 44"><circle class="rt" cx="22" cy="22" r="18" pathLength="100"/><circle class="rv" cx="22" cy="22" r="18" pathLength="100" style="stroke-dasharray:${rate || 0} 100"/></svg><div><div class="val">${rate == null ? '–' : num('rate', rate, 'pct')}</div><div class="sub" style="margin:0">${sub}</div></div></div></div>`;
+}
 function memberKpi(key, label, icon) {
   const v = D.counts[key]; if (v == null) return '';
   const dlt = growthDelta(key);
-  return kpi(`${icon} ${label}`, nf(v), dlt == null ? 'Mitglieder' : `<span class="${dlt > 0 ? 'up' : dlt < 0 ? 'down' : ''}">${dlt > 0 ? '▲ +' : dlt < 0 ? '▼ ' : '± '}${nf(dlt)}</span> in 7 Tagen`);
+  return kpi(`${icon} ${label}`, num('m_' + key, v, 'int'), dlt == null ? 'Mitglieder' : `<span class="${dlt > 0 ? 'up' : dlt < 0 ? 'down' : ''}">${dlt > 0 ? '▲ +' : dlt < 0 ? '▼ ' : '± '}${nf(dlt)}</span> in 7 Tagen`, '', '', spark(key));
 }
 function viewHome() {
   const g = D.gold, st = D.stats, v = D.vola;
@@ -322,33 +423,33 @@ function viewHome() {
   return `
     <div class="grid gsplit">
       <div class="card gold">
-        <div class="row between"><div><div class="muted small">🥇 Gold · XAU/USD</div><div style="font-size:38px;font-weight:800;letter-spacing:-.03em" class="mono">${g.price ? '$' + nf(g.price, 2) : '–'}</div></div>${chg}</div>
-        <div class="chart" id="cGold"></div>
+        <div class="row between"><div><div class="muted small">🥇 Gold · XAU/USD</div><div class="hero-num goldtxt">${g.price ? num('gold', g.price, 'usd') : '–'}</div></div>${chg}</div>
+        <div class="chart tall" id="cGold"></div>
         <div class="dim small">Letzte 24 Stunden · 15-Minuten-Schlusskurse</div>
       </div>
       <div class="card">
         <div class="row between"><div class="muted small">⚡ Volatilität (letzte 15-Min-Kerze)</div>${v && v.factor >= v.alertAt ? '<span class="chip sell">Alarm-Niveau</span>' : '<span class="chip">ruhig</span>'}</div>
-        <div style="font-size:38px;font-weight:800;letter-spacing:-.03em" class="mono">${v ? nf(v.factor, 1) + '×' : '–'}</div>
-        <div class="gauge"><i style="width:${(vf * 100).toFixed(0)}%"></i>${v ? `<em style="left:${Math.min(100, (v.alertAt / Math.max(v.alertAt * 1.5, 3)) * 100)}%" title="Alarm ab ${nf(v.alertAt, 1)}×"></em>` : ''}</div>
+        <div class="hero-num">${v ? num('vola', v.factor, 'x') : '–'}</div>
+        <div class="gauge"><i style="width:${(vf * 100).toFixed(0)}%;--full:${(100 / Math.max(vf, 0.02)).toFixed(0)}%"></i>${v ? `<em style="left:${Math.min(100, (v.alertAt / Math.max(v.alertAt * 1.5, 3)) * 100)}%" title="Alarm ab ${nf(v.alertAt, 1)}×"></em>` : ''}</div>
         <div class="dim small">${v ? `Kerze ${nf(v.lastPips)} Pips · Ø ${nf(v.avgPips)} Pips · Alarm ab ${nf(v.alertAt, 1)}×` : 'Markt geschlossen oder keine Daten.'}</div>
         <div class="dim small" style="margin-top:4px">Letzter Alarm: ${D.lastAlert ? ago(D.lastAlert) : 'noch keiner'}</div>
       </div>
     </div>
+    ${pend ? `<button class="card alert" data-go="users"><span class="alert-ic">🚪</span><span class="alert-tx"><b>${pend} Beitrittsanfrage${pend > 1 ? 'n' : ''}</b> ${pend > 1 ? 'warten' : 'wartet'} auf dich</span><span class="alert-go">Ansehen →</span></button>` : ''}
     <h3>Community</h3>
     <div class="grid g4">
       ${memberKpi('community', 'Community', '💬')}${memberKpi('signals', 'Signals', '📈')}${memberKpi('news', 'News', '📣')}${memberKpi('challenge', 'Challenges', '🏆')}
-      ${kpi('🚪 Anfragen', nf(pend), pend ? 'warten auf dich →' : 'alles erledigt', 'click', 'data-go="users"')}
     </div>
     <div class="card" style="margin-top:12px"><div class="row between"><div class="muted small">📈 Wachstum · Community-Mitglieder</div><span class="dim small">täglich</span></div><div class="chart" id="cGrowth"></div></div>
     <h3>Performance</h3>
     <div class="grid g4">
-      ${kpi('🎯 Trefferquote', st.month.rate == null ? '–' : st.month.rate + ' %', 'diesen Monat')}
-      ${kpi('💰 Ergebnis Monat', `<span class="${st.month.sumR >= 0 ? 'up' : 'down'}">${rr(st.month.sumR)}</span>`, `${st.month.total} Signale`)}
-      ${kpi('📊 Gesamt', `<span class="${st.all.sumR >= 0 ? 'up' : 'down'}">${rr(st.all.sumR)}</span>`, `${st.all.win} ✅ · ${st.all.loss} ❌ · ${st.all.be} ⚖️`)}
-      ${kpi('⏳ Laufend', nf(D.open.length), D.open.length ? 'Trades offen →' : 'keine offenen Trades', 'click', 'data-go="sig"')}
+      ${ringKpi('🎯 Trefferquote', st.month.rate, 'diesen Monat')}
+      ${kpi('💰 Ergebnis Monat', `<span class="${st.month.sumR >= 0 ? 'up' : 'down'}">${num('rm', st.month.sumR, 'r')}</span>`, `${st.month.total} Signale`)}
+      ${kpi('📊 Gesamt', `<span class="${st.all.sumR >= 0 ? 'up' : 'down'}">${num('ra', st.all.sumR, 'r')}</span>`, `${st.all.win} ✅ · ${st.all.loss} ❌ · ${st.all.be} ⚖️`)}
+      ${kpi('⏳ Laufend', num('open', D.open.length, 'int'), D.open.length ? 'Trades offen →' : 'keine offenen Trades', 'click', 'data-go="sig"')}
     </div>
     <h3>System</h3>
-    <div class="grid g2">
+    <div class="grid g2 sys">
       <div class="card"><div class="muted small">🤖 Bots</div>
         <div class="row" style="margin-top:10px"><span class="chip ${D.bots.main ? 'buy' : 'sell'}">${D.bots.main ? '● @' + h(D.bots.main) : 'Haupt-Bot offline'}</span><span class="chip ${D.bots.door ? 'buy' : ''}">${D.bots.door ? '● @' + h(D.bots.door) : 'Kein Einlass-Bot'}</span></div></div>
       <div class="card"><div class="muted small">🔌 Verbindung</div>
@@ -360,7 +461,7 @@ function bindHome() {
   lineChart($('#cGold'), D.gold.candles, { fmtY: (v) => '$' + nf(v, 2) });
   const g = D.growth.filter((x) => typeof x.community === 'number').map((x) => [Date.parse(x.d), x.community]);
   lineChart($('#cGrowth'), g, { fmtY: (v) => nf(v) + ' Mitglieder', fmtX: (x) => new Date(x).toLocaleDateString('de-DE', { day: '2-digit', month: 'short' }) });
-  document.querySelectorAll('[data-go]').forEach((el) => el.onclick = () => { TAB = el.dataset.go; render(); });
+  document.querySelectorAll('[data-go]').forEach((el) => el.onclick = () => { TAB = el.dataset.go; ANIM = true; render(); window.scrollTo({ top: 0 }); });
 }
 
 // ── Signale ──
@@ -369,9 +470,10 @@ function signalCard(s) {
   const lv = [['Entry', px(s.entry), ''], ['Stop', px(s.sl), `<span class="dim">${h(s.slDist)}</span>`]]
     .concat(s.tps.map((t, i) => [`TP${i + 1}`, px(t), `<span class="${s.hits.includes(i + 1) ? 'hit' : 'dim'}">${s.hits.includes(i + 1) ? '✔ ' : ''}${h(s.tpDist[i])} · ${nf(s.tpR[i], 1)}R</span>`]));
   const tpBtns = s.tps.map((_, i) => `<button class="btn sm ${s.hits.includes(i + 1) ? '' : 'ok'}" data-u="tp${i + 1}" ${s.hits.includes(i + 1) ? 'disabled' : ''}>🎯 TP${i + 1}</button>`).join('');
-  return `<div class="card sig" data-id="${s.id}">
+  return `<div class="card sig ${s.dir === 'BUY' || s.dir === 'LONG' ? 'is-buy' : 'is-sell'}" data-id="${s.id}">
     <div class="row between"><div class="row"><span class="chip ${s.dir === 'BUY' || s.dir === 'LONG' ? 'buy' : 'sell'}">${s.dir}</span><b>${h(s.pair)}</b>${s.reentryOf ? '<span class="chip">🔁 Re-Entry</span>' : ''}</div><span class="dim small">ID ${s.id} · ${ago(s.created)}</span></div>
     ${s.run != null ? `<div style="margin-top:10px"><span class="chip gold">🏃 Running ${s.run > 0 ? '+' : ''}${nf(s.run, 1).replace(/,0$/, '')} Pips</span></div>` : ''}
+    <div class="tpbar">${s.tps.map((_, i) => `<i class="${s.hits.includes(i + 1) ? 'on' : ''}"></i>`).join('')}</div>
     <div class="lv mono">${lv.map((r) => `<span>${r[0]}</span><b>${r[1]}</b>${r[2] || '<span></span>'}`).join('')}</div>
     <div class="acts">${tpBtns}<button class="btn sm primary" data-u="running">🏃 Running</button></div>
     <div class="acts" style="margin-top:8px"><button class="btn sm" data-u="partial">💰 Partials</button><button class="btn sm" data-u="slbe">🛡 SL → BE</button><button class="btn sm" data-u="be">⚖️ BE erreicht</button><button class="btn sm bad" data-u="sl">🛑 SL</button></div>
@@ -396,9 +498,9 @@ function viewSignals() {
     ${D.open.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${D.open.map(signalCard).join('')}</div>` : '<div class="card empty">Keine laufenden Trades.</div>'}
     <h3>Performance</h3>
     <div class="grid g4">
-      ${kpi('Woche', `<span class="${st.week.sumR >= 0 ? 'up' : 'down'}">${rr(st.week.sumR)}</span>`, `${st.week.total} Signale`)}
-      ${kpi('Monat', `<span class="${st.month.sumR >= 0 ? 'up' : 'down'}">${rr(st.month.sumR)}</span>`, st.month.rate == null ? '–' : st.month.rate + ' % Treffer')}
-      ${kpi('Gesamt', `<span class="${st.all.sumR >= 0 ? 'up' : 'down'}">${rr(st.all.sumR)}</span>`, st.all.rate == null ? '–' : st.all.rate + ' % Treffer')}
+      ${kpi('Woche', `<span class="${st.week.sumR >= 0 ? 'up' : 'down'}">${num('rw', st.week.sumR, 'r')}</span>`, `${st.week.total} Signale`)}
+      ${kpi('Monat', `<span class="${st.month.sumR >= 0 ? 'up' : 'down'}">${num('rm', st.month.sumR, 'r')}</span>`, st.month.rate == null ? '–' : st.month.rate + ' % Treffer')}
+      ${kpi('Gesamt', `<span class="${st.all.sumR >= 0 ? 'up' : 'down'}">${num('ra', st.all.sumR, 'r')}</span>`, st.all.rate == null ? '–' : st.all.rate + ' % Treffer')}
       ${kpi('Bilanz', `${st.all.win}<span class="dim">/</span>${st.all.loss}<span class="dim">/</span>${st.all.be}`, 'Gewinn / Verlust / BE')}
     </div>
     <div class="card" style="margin-top:12px"><div class="muted small">📈 Kapitalkurve in R (kumuliert)</div><div class="chart" id="cEq"></div></div>

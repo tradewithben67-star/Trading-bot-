@@ -8,6 +8,9 @@ import make_spot as M
 from make_spot import SR, whoosh, pop, click, bell, riser, impact, braam, thump, glitch, bandpass_sweep
 
 DUR = 93.5
+# Stimme: Absätze aus der ElevenLabs-Datei [von, bis, Platz im Video]
+SEGMENTS = [(0, 4.3, 0.3), (4.3, 11.97, 4.6), (11.97, 19.26, 14.6), (19.26, 27.11, 22.4), (27.11, 31.58, 30.8), (31.58, 40.22, 36.8),
+            (40.22, 46.2, 47.08), (46.2, 49.75, 53.64), (49.75, 61.12, 58.17), (61.12, 69.5, 72.3), (69.5, 74.8, 83.16), (74.8, 77.24, 89.12)]
 N = int(SR * DUR)
 rng = np.random.default_rng(5)
 
@@ -146,9 +149,7 @@ def sfx():
 def main(voice, out_path):
     bg = music() * 0.9 + sfx()
     bg /= np.abs(bg).max() + 1e-9
-    # Stimme: Absätze aus der ElevenLabs-Datei [von, bis, Platz im Video]
-    seg = [(0, 4.3, 0.3), (4.3, 11.97, 4.6), (11.97, 19.26, 14.6), (19.26, 27.11, 22.4), (27.11, 31.58, 30.8), (31.58, 40.22, 36.8),
-           (40.22, 46.2, 47.08), (46.2, 49.75, 53.64), (49.75, 61.12, 58.17), (61.12, 69.5, 72.3), (69.5, 74.8, 83.16), (74.8, 77.24, 89.12)]
+    seg = SEGMENTS
     M.HERE = os.path.dirname(os.path.abspath(voice))
     mix = M.add_voice({'file': os.path.basename(voice), 'segments': seg, 'duck': 0.55, 'bed': 0.62, 'room': 0.08, 'gain': 1.0}, bg)
     pcm = (np.clip(mix, -1, 1) * 32767).astype(np.int16)

@@ -4,16 +4,33 @@
 <meta charset="utf-8">
 <title>Bens Geschichte – Cartoon</title>
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Fredoka:wght@500;600;700&family=Patrick+Hand&display=block" rel="stylesheet">
-<style>html, body { margin: 0; background: #000; overflow: hidden; } svg { display: block; }</style>
+<style>html, body { margin: 0; background: #000; overflow: hidden; } svg { display: block; position: absolute; left: 0; top: 0; }</style>
+<script src="words.js"></script>
 </head>
 <body>
 <svg id="v" width="1080" height="1920" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+<svg id="fx" width="1080" height="1920" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="leakA"><stop offset="0" stop-color="#ffb347" stop-opacity=".9"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+    <radialGradient id="leakB"><stop offset="0" stop-color="#ff5fa2" stop-opacity=".8"/><stop offset="1" stop-color="#ff5fa2" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="15" height="15" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="7.5" cy="7.5" r="2.7" fill="#000"/></pattern>
+    <radialGradient id="edgeG" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>
+    <mask id="edgeM"><rect width="1080" height="1920" fill="url(#edgeG)"/></mask>
+    <radialGradient id="vig" cx=".5" cy=".5" r=".75"><stop offset=".58" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></radialGradient>
+    <pattern id="grainP" width="256" height="256" patternUnits="userSpaceOnUse"><image id="grainI" width="256" height="256"/></pattern>
+  </defs>
+  <rect width="1080" height="1920" fill="url(#dots)" mask="url(#edgeM)" opacity=".2"/>
+  <rect width="1080" height="1920" fill="url(#vig)"/>
+  <g id="fxdyn"></g>
+  <rect width="1080" height="1920" fill="url(#grainP)" opacity=".1" style="mix-blend-mode:overlay"/>
+</svg>
 <script>
 'use strict';
 // ═══════════════════════════════════════════════════════════════════
 //  Bens Geschichte – Zeichentrick, 1080×1920, deterministisch: renderAt(t)
 // ═══════════════════════════════════════════════════════════════════
 const O = '#1d1b26';
+let UID = 0;
 const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const seg = (t, a, b) => cl((t - a) / (b - a));
 const eio = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
@@ -44,7 +61,7 @@ function toon(o) {
   const P = { kid: { leg: 72, body: 108, head: 82, bw: 112 }, teen: { leg: 112, body: 150, head: 76, bw: 124 }, adult: { leg: 124, body: 168, head: 74, bw: 136 } }[c.age];
   const hip = -P.leg, top = hip - P.body, shY = top + 26, hy = top - P.head + 16, r = P.head, bw = P.bw;
   const end = (x1, y1, len, ang) => { const a = (ang * Math.PI) / 180; return [x1 - Math.sin(a) * len, y1 + Math.cos(a) * len]; };
-  let s = '';
+  let s = c.shadow === false ? '' : `<ellipse cx="0" cy="8" rx="${f2(bw * 0.82)}" ry="16" fill="#000" opacity=".22"/>`;
   if (c.backpack) s += `<rect x="${-bw / 2 - 26}" y="${top + 16}" width="${bw + 52}" height="${f2(P.body * 0.78)}" rx="30" fill="#2f7d5b" stroke="${O}" stroke-width="7"/>`;
   for (const [sx, ang] of [[-24, c.legL], [24, -c.legR]]) {
     const [x2, y2] = end(sx, hip, P.leg * 0.9, ang);
@@ -52,6 +69,7 @@ function toon(o) {
   }
   s += `<rect x="${-bw / 2}" y="${top}" width="${bw}" height="${P.body + 16}" rx="${f2(bw * 0.34)}" fill="${c.shirt}" stroke="${O}" stroke-width="7"/>`;
   if (c.stripes) for (const k of [0.34, 0.6]) s += `<rect x="${-bw / 2 + 5}" y="${f2(top + P.body * k)}" width="${bw - 10}" height="16" fill="${c.stripes}"/>`;
+  { const bid = 'b' + UID++; s += `<defs><clipPath id="${bid}"><rect x="${-bw / 2 + 3.5}" y="${top + 3.5}" width="${bw - 7}" height="${P.body + 9}" rx="${f2(bw * 0.32)}"/></clipPath></defs><g clip-path="url(#${bid})"><rect x="${f2(bw * 0.18)}" y="${top}" width="${bw}" height="${P.body + 16}" fill="#140c24" opacity=".22"/><rect x="${f2(-bw / 2)}" y="${top}" width="${f2(bw * 0.14)}" height="${P.body + 16}" fill="#fff" opacity=".1"/></g>`; }
   if (c.tie) s += `<polygon points="0,${top + 8} -13,${top + 32} 0,${f2(top + P.body * 0.72)} 13,${top + 32}" fill="${c.tie}" stroke="${O}" stroke-width="5" stroke-linejoin="round"/>`;
   if (c.hood) s += `<line x1="-16" y1="${top + 34}" x2="-18" y2="${top + 82}" stroke="#d9d9de" stroke-width="5" stroke-linecap="round"/><line x1="16" y1="${top + 34}" x2="18" y2="${top + 82}" stroke="#d9d9de" stroke-width="5" stroke-linecap="round"/>`;
   if (c.logo) s += T(0, top + P.body * 0.66, c.logo, 46, { font: 'Bangers', fill: '#f2c14e', weight: 400, ls: 2 });
@@ -69,6 +87,7 @@ function toon(o) {
   if (c.hs === 'long') h += `<ellipse cx="0" cy="${f2(hy + r * 0.35)}" rx="${f2(r * 1.16)}" ry="${f2(r * 1.12)}" fill="${c.hair}" stroke="${O}" stroke-width="7"/>`;
   for (const sx of [-1, 1]) h += `<circle cx="${f2(sx * r * 0.98)}" cy="${hy + 8}" r="17" fill="${c.skin}" stroke="${O}" stroke-width="6"/>`;
   h += `<circle cx="0" cy="${hy}" r="${r}" fill="${c.skin}" stroke="${O}" stroke-width="7"/>`;
+  { const hid = 'h' + UID++; h += `<defs><clipPath id="${hid}"><circle cx="0" cy="${hy}" r="${r - 3.5}"/></clipPath></defs><g clip-path="url(#${hid})"><path d="M${f2(r * 0.2)},${f2(hy - r)} Q${f2(r * 0.74)},${hy} ${f2(r * 0.2)},${f2(hy + r)} L${f2(r * 1.2)},${f2(hy + r)} L${f2(r * 1.2)},${f2(hy - r)} Z" fill="#2a1840" opacity=".17"/></g>`; }
   if (c.flush > 0) h += `<circle cx="0" cy="${hy}" r="${r - 4}" fill="#ff3b3b" opacity="${(c.flush * 0.5).toFixed(3)}"/>`;
   if (c.glow) h += `<circle cx="0" cy="${hy}" r="${r - 4}" fill="${c.glow}" opacity=".16"/>`;
   // Haare
@@ -76,6 +95,7 @@ function toon(o) {
     const pts = []; const N = 12;
     for (let k = 0; k <= N; k++) { const a = ((196 + (148 * k) / N) * Math.PI) / 180; const rad = k % 2 ? r * 1.32 : r * 1.02; pts.push(`${f2(Math.cos(a) * rad)},${f2(hy + Math.sin(a) * rad)}`); }
     h += `<path d="M${pts[0]} L${pts.slice(1).join(' L')} Q${f2(r * 0.45)},${f2(hy - r * 0.22)} 0,${f2(hy - r * 0.4)} Q${f2(-r * 0.55)},${f2(hy - r * 0.18)} ${pts[0]} Z" fill="${c.hair}" stroke="${O}" stroke-width="7" stroke-linejoin="round"/>`;
+    h += `<path d="M${f2(-r * 0.55)},${f2(hy - r * 0.8)} Q${f2(-r * 0.1)},${f2(hy - r * 1.05)} ${f2(r * 0.38)},${f2(hy - r * 0.88)}" stroke="#fff" stroke-opacity=".3" stroke-width="8" fill="none" stroke-linecap="round"/>`;
   } else if (c.hs === 'short' || c.hs === 'bun' || c.hs === 'long') {
     h += `<path d="M${f2(-r * 1.03)},${hy - 4} A${r * 1.04} ${r * 1.04} 0 0 1 ${f2(r * 1.03)},${hy - 4} Q${f2(r * 0.55)},${f2(hy - r * 0.42)} 0,${f2(hy - r * 0.5)} Q${f2(-r * 0.55)},${f2(hy - r * 0.42)} ${f2(-r * 1.03)},${hy - 4} Z" fill="${c.hair}" stroke="${O}" stroke-width="7" stroke-linejoin="round"/>`;
     if (c.hs === 'bun') h += `<circle cx="0" cy="${f2(hy - r * 1.08)}" r="${f2(r * 0.38)}" fill="${c.hair}" stroke="${O}" stroke-width="7"/>`;
@@ -189,10 +209,11 @@ function lightbulb(x, y, sc, rot) {
 function chapter(t, num, title) {
   const p = pp(t, 0.12, 0.45); if (p <= 0.01) return '';
   const w = Math.max(420, title.length * 34 + 110);
-  return G(`translate(540,196) scale(${f2(p * 100) / 100}) rotate(-2)`, `<rect x="${-w / 2 + 10}" y="-66" width="${w}" height="140" rx="24" fill="#000" opacity=".35"/><rect x="${-w / 2}" y="-76" width="${w}" height="140" rx="24" fill="${O}"/>` +
+  return G(`translate(540,196) scale(${f2(p * 100) / 100}) rotate(-2)`, `<rect x="${-w / 2 + 10}" y="-66" width="${w}" height="140" rx="24" fill="#000" opacity=".35"/><rect x="${-w / 2}" y="-76" width="${w}" height="140" rx="24" fill="${O}" stroke="#ffd43b" stroke-width="5"/>` +
     T(0, -28, `KAPITEL ${num}`, 30, { fill: '#f7d98b', weight: 700, ls: 7 }) + T(0, 40, title, 66, { font: 'Bangers', fill: '#fff', weight: 400, ls: 3 }));
 }
 function caption(t, list) {
+  if (!window.SHOW_CAPTIONS) return '';
   let cur = null, t0 = 0; for (const [tt, l] of list) if (t >= tt) { cur = l; t0 = tt; }
   if (!cur) return '';
   const r0 = CUR.inv(t0), rt = CUR.real;
@@ -633,17 +654,76 @@ const pw = (A, x, k) => { if (x <= A[0][k]) return A[0][1 - k]; for (let i = 1; 
 const CUR = { real: 0, inv: (x) => x };
 const DUR = SCENES.reduce((a, s) => a + s[1], 0);
 const STARTS = []; { let a = 0; for (const s of SCENES) { STARTS.push(a); a += s[1]; } }
-const svg = document.getElementById('v');
+const svg = document.getElementById('v'), fxd = document.getElementById('fxdyn');
+{ const cv = document.createElement('canvas'); cv.width = cv.height = 256; const cx = cv.getContext('2d'), im = cx.createImageData(256, 256), R = rng(99);
+  for (let k = 0; k < im.data.length; k += 4) { const v = Math.floor(R() * 255); im.data[k] = im.data[k + 1] = im.data[k + 2] = v; im.data[k + 3] = 255; }
+  cx.putImageData(im, 0, 0); document.getElementById('grainI').setAttribute('href', cv.toDataURL()); }
+// Kamera-Schläge auf den Schlüsselmomenten [Zeit, x, y, Zoom]
+const PUNCH = [[11.25, 650, 1150, 0.13], [17.8, 810, 960, 0.1], [20.2, 730, 1190, 0.08], [27.7, 560, 840, 0.09], [44.0, 240, 900, 0.14], [48.2, 540, 1080, 0.12],
+  [63.9, 540, 760, 0.15], [69.4, 540, 1180, 0.08], [80.5, 520, 1200, 0.05], [83.8, 540, 650, 0.12], [86.4, 540, 1000, 0.1]];
+function sceneSVG(i, lt) {
+  const [fn, d, A] = SCENES[i], l = cl(lt, 0, d - 1e-4);
+  CUR.real = l; CUR.inv = A ? (x) => pw(A, x, 1) : (x) => x;
+  const at = A ? pw(A, l, 0) : l;
+  return `<g transform="translate(540,960) scale(${(1 + 0.035 * (l / d)).toFixed(4)}) translate(-540,-960)">${fn(at)}</g>`;
+}
+function camera(t) {
+  let best = null, be = 0;
+  for (const p of PUNCH) { const u = t - p[0]; if (u < 0 || u > 2.2) continue; const e = u < 0.1 ? eo(u / 0.1) : Math.exp(-(u - 0.1) * 2.4); if (e > be) { be = e; best = p; } }
+  let tr = `translate(540,960) scale(1.03) translate(-540,-960) translate(${f2(Math.sin(t * 0.7) * 7 + Math.sin(t * 1.9) * 2)},${f2(Math.cos(t * 0.53) * 7)}) rotate(${(Math.sin(t * 0.37) * 0.35).toFixed(3)} 540 960)`;
+  if (best) { const u = t - best[0], sh = u < 0.4 ? (1 - u / 0.4) * 16 : 0; tr += ` translate(${f2(Math.sin(t * 97) * sh)},${f2(Math.cos(t * 83) * sh)}) translate(${best[1]},${best[2]}) scale(${(1 + best[3] * be).toFixed(4)}) translate(${-best[1]},${-best[2]})`; }
+  return tr;
+}
+function impactFX(t) {
+  let s = '';
+  for (const p of PUNCH) {
+    const u = t - p[0]; if (u < 0 || u > 0.6) continue;
+    if (u < 0.2) s += `<rect width="1080" height="1920" fill="#fff" opacity="${(0.55 * (1 - u / 0.2)).toFixed(3)}"/>`;
+    const R = rng(Math.floor(p[0] * 100) + Math.floor(u * 24)); let l = '';
+    for (let k = 0; k < 60; k++) {
+      const a = (k / 60) * Math.PI * 2 + R() * 0.09, w = 0.01 + R() * 0.02, r0 = 430 + R() * 300, r1 = 2100;
+      l += `<polygon points="${f2(p[1] + Math.cos(a) * r0)},${f2(p[2] + Math.sin(a) * r0)} ${f2(p[1] + Math.cos(a - w) * r1)},${f2(p[2] + Math.sin(a - w) * r1)} ${f2(p[1] + Math.cos(a + w) * r1)},${f2(p[2] + Math.sin(a + w) * r1)}"/>`;
+    }
+    s += `<g fill="#0d0b14" opacity="${(0.6 * (1 - u / 0.6)).toFixed(3)}">${l}</g>`;
+  }
+  return s;
+}
+function ambience(t) {
+  let s = `<circle cx="${f2(540 + Math.sin(t * 0.23) * 560)}" cy="${f2(260 + Math.cos(t * 0.17) * 160)}" r="560" fill="url(#leakA)" opacity=".2" style="mix-blend-mode:screen"/>` +
+    `<circle cx="${f2(540 + Math.cos(t * 0.19) * 600)}" cy="${f2(1700 + Math.sin(t * 0.29) * 160)}" r="520" fill="url(#leakB)" opacity=".12" style="mix-blend-mode:screen"/>`;
+  const R = rng(42);
+  for (let k = 0; k < 26; k++) { const x = R() * 1080 + Math.sin(t * 0.5 + k) * 30, sp = 18 + R() * 30, y = ((R() * 1920 - t * sp) % 1920 + 1920) % 1920; s += `<circle cx="${f2(x)}" cy="${f2(y)}" r="${f2(2 + R() * 3)}" fill="#fff6d8" opacity="${(0.15 + 0.25 * Math.abs(Math.sin(t * 1.3 + k))).toFixed(2)}" style="mix-blend-mode:screen"/>`; }
+  return s;
+}
+function subs(t) {
+  const g = (window.SUBS || []).find((x) => t >= x.s && t < x.e); if (!g) return '';
+  const y = 1525, pin = back(seg(t, g.s, g.s + 0.16));
+  let curW = null; for (const w of g.w) if (t >= w.s - 0.03) curW = w;
+  const spans = (shadow) => g.w.map((w) => {
+    const on = t >= w.s - 0.03, cur = w === curW, pop = cur ? 1 + 0.24 * (1 - eo(seg(t, w.s - 0.03, w.s + 0.16))) : 1;
+    const col = shadow ? O : cur ? (w.k === 'bad' ? '#ff5a5a' : '#ffd43b') : w.k === 'bad' && on ? '#ffb0b0' : w.k === 'good' && on ? '#ffe9a8' : '#ffffff';
+    return `<tspan font-size="${Math.round(98 * pop)}" fill="${col}"${!on && !shadow ? ' fill-opacity=".5"' : ''}>${esc(w.w.toUpperCase())} </tspan>`;
+  }).join('');
+  const txt = (dy, shadow) => `<text x="540" y="${y + dy}" text-anchor="middle" font-family="Bangers" letter-spacing="2"${shadow ? '' : ` stroke="${O}" stroke-width="17" paint-order="stroke" stroke-linejoin="round"`}>${spans(shadow)}</text>`;
+  return G(`translate(540,${y - 34}) scale(${(0.8 + 0.2 * pin).toFixed(3)}) translate(-540,${-(y - 34)})`, txt(11, true) + txt(0, false), cl(pin * 1.5));
+}
 function renderAt(T0) {
+  UID = 0;
   const t = cl(T0, 0, DUR - 1e-6); let i = 0; while (i < SCENES.length - 1 && t >= STARTS[i + 1]) i++;
-  const [fn, d, A] = SCENES[i], lt = t - STARTS[i];
-  CUR.real = lt; CUR.inv = A ? (x) => pw(A, x, 1) : (x) => x;
-  const at = A ? pw(A, lt, 0) : lt;
-  const tin = i === 0 ? 1 : eio(seg(lt, 0, 0.5)), tout = i === SCENES.length - 1 ? 1 : eio(1 - seg(lt, d - 0.5, d)), r = Math.min(tin, tout);
-  let body = `<g transform="translate(540,960) scale(${(1 + 0.03 * (lt / d)).toFixed(4)}) translate(-540,-960)">${fn(at)}</g>`;
-  if (r < 1) body = `<rect width="1080" height="1920" fill="#000"/><defs><clipPath id="iris"><circle cx="540" cy="960" r="${f2(r * 1150)}"/></clipPath></defs><g clip-path="url(#iris)">${body}</g><circle cx="540" cy="960" r="${f2(r * 1150)}" fill="none" stroke="${O}" stroke-width="${r > 0.01 ? 18 : 0}"/>`;
-  body += `<defs><radialGradient id="vig" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient></defs><rect width="1080" height="1920" fill="url(#vig)" pointer-events="none"/>`;
-  svg.innerHTML = body;
+  const lt = t - STARTS[i], d = SCENES[i][1], TR = 0.5;
+  let a = -1, b = -1;
+  if (i > 0 && lt < TR / 2) { a = i - 1; b = i; } else if (i < SCENES.length - 1 && d - lt < TR / 2) { a = i; b = i + 1; }
+  let body;
+  if (a >= 0) {   // Gold-Schrägwischer
+    const B = STARTS[b], p = eio(cl((t - (B - TR / 2)) / TR)), dir = b % 2 ? 1 : -1, e = L(1520, -440, p), X = (x) => f2(dir > 0 ? x : 1080 - x);
+    body = sceneSVG(b, t - B) + `<defs><clipPath id="wipe"><polygon points="${X(-700)},0 ${X(e + 320)},0 ${X(e - 320)},1920 ${X(-700)},1920"/></clipPath></defs><g clip-path="url(#wipe)">${sceneSVG(a, t - STARTS[a])}</g>` +
+      `<polygon points="${X(e + 320)},0 ${X(e + 372)},0 ${X(e - 268)},1920 ${X(e - 320)},1920" fill="#ffd43b" stroke="${O}" stroke-width="9" stroke-linejoin="round"/>` +
+      `<polygon points="${X(e + 392)},0 ${X(e + 404)},0 ${X(e - 236)},1920 ${X(e - 248)},1920" fill="#fff6d8" opacity=".8"/>`;
+  } else body = sceneSVG(i, lt);
+  svg.innerHTML = `<rect width="1080" height="1920" fill="#000"/><g transform="${camera(t)}">${body}</g>`;
+  const R = rng(Math.floor(t * 30) + 7);
+  document.getElementById('grainP').setAttribute('patternTransform', `translate(${Math.floor(R() * 256)},${Math.floor(R() * 256)})`);
+  fxd.innerHTML = ambience(t) + impactFX(t) + subs(t);
 }
 window.renderAt = renderAt; window.DUR = DUR; window.STARTS = STARTS;
 renderAt(0);

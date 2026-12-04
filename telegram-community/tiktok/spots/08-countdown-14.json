@@ -1,0 +1,36 @@
+{
+ "duration": 12,
+ "aura": true,
+ "slides": [
+  {
+   "type": "count",
+   "t": 0.15,
+   "end": 6.6,
+   "pre": "Comeback in",
+   "value": 14,
+   "label": "Tagen.",
+   "sub": "8. April · GoldTraderBen",
+   "tip": "Kein Trade ohne <b>Stop-Loss</b>. Ohne Ausnahme."
+  },
+  {
+   "type": "end",
+   "t": 7.1,
+   "end": 99,
+   "cta": "Sei dabei",
+   "small": "Kostenlos · Telegram · Link in der Bio",
+   "tagline": "Das Comeback. Ehrlich &amp; transparent."
+  }
+ ],
+ "hits": [
+  [
+   1.05,
+   "big",
+   640
+  ],
+  [
+   7.1,
+   "end",
+   650
+  ]
+ ]
+}

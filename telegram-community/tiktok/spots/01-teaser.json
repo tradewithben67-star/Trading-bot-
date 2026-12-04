@@ -1,0 +1,268 @@
+{
+ "duration": 23.8,
+ "aura": true,
+ "slides": [
+  {
+   "type": "text",
+   "y": 760,
+   "lines": [
+    {
+     "text": "Ich hab’s schon",
+     "size": 120,
+     "gold": false,
+     "sub": false,
+     "red": false
+    },
+    {
+     "text": "mal versucht.",
+     "size": 120,
+     "gold": false,
+     "sub": false,
+     "red": false
+    }
+   ],
+   "t": 0.15,
+   "end": 2.35,
+   "wt": [
+    0.35,
+    0.51,
+    0.79,
+    0.91,
+    1.07
+   ]
+  },
+  {
+   "type": "text",
+   "y": 800,
+   "lines": [
+    {
+     "text": "Und bin",
+     "size": 130,
+     "gold": false,
+     "sub": false,
+     "red": false
+    },
+    {
+     "text": "gescheitert.",
+     "size": 170,
+     "gold": false,
+     "sub": false,
+     "red": true
+    }
+   ],
+   "t": 2.7,
+   "end": 5.3,
+   "wt": [
+    2.83,
+    3.67,
+    3.87
+   ]
+  },
+  {
+   "type": "text",
+   "y": 720,
+   "lines": [
+    {
+     "text": "Zu schnell.",
+     "size": 120,
+     "gold": false,
+     "sub": false,
+     "red": false
+    },
+    {
+     "text": "Zu laut.",
+     "size": 120,
+     "gold": false,
+     "sub": false,
+     "red": false
+    },
+    {
+     "text": "Zu wenig Plan.",
+     "size": 120,
+     "gold": true,
+     "sub": false,
+     "red": false
+    }
+   ],
+   "t": 5.65,
+   "end": 9.47,
+   "wt": [
+    5.98,
+    6.06,
+    6.92,
+    7.06,
+    7.88,
+    8.0,
+    8.2
+   ]
+  },
+  {
+   "type": "text",
+   "y": 760,
+   "lines": [
+    {
+     "text": "Viele waren nicht",
+     "size": 110,
+     "gold": false,
+     "sub": false,
+     "red": false
+    },
+    {
+     "text": "überzeugt.",
+     "size": 110,
+     "gold": false,
+     "sub": false,
+     "red": false
+    },
+    {
+     "text": "Sie hatten recht.",
+     "size": 58,
+     "gold": false,
+     "sub": true,
+     "red": false
+    }
+   ],
+   "t": 9.82,
+   "end": 13.41,
+   "wt": [
+    10.02,
+    10.28,
+    10.58,
+    10.86,
+    11.94
+   ]
+  },
+  {
+   "type": "text",
+   "y": 740,
+   "lines": [
+    {
+     "text": "Diesmal",
+     "size": 200,
+     "gold": true,
+     "sub": false,
+     "red": false
+    },
+    {
+     "text": "ist alles anders.",
+     "size": 110,
+     "gold": false,
+     "sub": false,
+     "red": false
+    }
+   ],
+   "t": 13.76,
+   "end": 16.75,
+   "wt": [
+    13.98,
+    14.46,
+    15.04,
+    15.44
+   ]
+  },
+  {
+   "type": "text",
+   "y": 760,
+   "lines": [
+    {
+     "text": "8. April.",
+     "size": 220,
+     "gold": true,
+     "sub": false,
+     "red": false
+    },
+    {
+     "text": "Das Comeback.",
+     "size": 64,
+     "gold": false,
+     "sub": true,
+     "red": false
+    }
+   ],
+   "t": 17.1,
+   "end": 19.86,
+   "wt": [
+    17.31,
+    17.67,
+    18.49
+   ]
+  },
+  {
+   "type": "end",
+   "t": 20.16,
+   "end": 99,
+   "cta": "Sei dabei",
+   "small": "Kostenlos · Telegram · Link in der Bio",
+   "tagline": "Das Comeback. Ehrlich &amp; transparent."
+  }
+ ],
+ "voice": {
+  "file": "voice/01-teaser.mp3",
+  "segments": [
+   [
+    0.0,
+    1.35,
+    0.35
+   ],
+   [
+    1.35,
+    3.19,
+    2.9
+   ],
+   [
+    3.45,
+    6.52,
+    5.85
+   ],
+   [
+    6.78,
+    9.62,
+    10.02
+   ],
+   [
+    9.88,
+    12.12,
+    13.96
+   ],
+   [
+    12.29,
+    14.3,
+    17.3
+   ]
+  ]
+ },
+ "hits": [
+  [
+   0.2,
+   "soft"
+  ],
+  [
+   3.95,
+   "fail",
+   1039
+  ],
+  [
+   5.7,
+   "soft"
+  ],
+  [
+   9.87,
+   "soft"
+  ],
+  [
+   14.06,
+   "big",
+   850
+  ],
+  [
+   17.39,
+   "big",
+   881
+  ],
+  [
+   20.16,
+   "end",
+   650
+  ]
+ ]
+}

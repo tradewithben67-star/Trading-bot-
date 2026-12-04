@@ -1,0 +1,99 @@
+{
+ "duration": 23,
+ "aura": true,
+ "slides": [
+  {
+   "type": "text",
+   "t": 0.15,
+   "end": 3.0,
+   "y": 720,
+   "lines": [
+    {
+     "text": "Früher:",
+     "size": 70,
+     "gold": false,
+     "sub": true,
+     "red": false
+    },
+    {
+     "text": "Einfach Signale raus.",
+     "size": 100,
+     "gold": false,
+     "sub": false,
+     "red": false
+    },
+    {
+     "text": "Heute:",
+     "size": 70,
+     "gold": false,
+     "sub": true,
+     "red": false
+    },
+    {
+     "text": "Jedes Detail erklärt.",
+     "size": 110,
+     "gold": true,
+     "sub": false,
+     "red": false
+    }
+   ]
+  },
+  {
+   "type": "phone",
+   "t": 3.4,
+   "end": 15.8,
+   "screen": "signal",
+   "title": "So sieht ein Signal aus.",
+   "sub": "Gold · XAU/USD",
+   "focus": [
+    {
+     "at": 2.4,
+     "row": "f-dir",
+     "title": "Die Richtung.",
+     "sub": "BUY = steigt · SELL = fällt"
+    },
+    {
+     "at": 4.6,
+     "row": "f-entry",
+     "title": "Die Entry-Zone.",
+     "sub": "In diesem Bereich steigst du ein."
+    },
+    {
+     "at": 6.8,
+     "row": "f-sl",
+     "title": "Der Stop-Loss.",
+     "sub": "Hier ist Schluss. Dein Risiko ist begrenzt."
+    },
+    {
+     "at": 9.0,
+     "row": "f-tp",
+     "title": "Die Ziele.",
+     "sub": "Mit Pips und Chance-Risiko (R)."
+    }
+   ]
+  },
+  {
+   "type": "end",
+   "t": 16.3,
+   "end": 99,
+   "cta": "Sei dabei",
+   "small": "Signale ab 8. April · Link in der Bio",
+   "tagline": "Das Comeback. Ehrlich &amp; transparent."
+  }
+ ],
+ "hits": [
+  [
+   0.2,
+   "soft"
+  ],
+  [
+   3.45,
+   "soft"
+  ],
+  [
+   16.3,
+   "end",
+   650
+  ]
+ ]
+}

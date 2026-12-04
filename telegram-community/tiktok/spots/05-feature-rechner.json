@@ -1,0 +1,188 @@
+{
+ "duration": 20.5,
+ "aura": true,
+ "slides": [
+  {
+   "type": "text",
+   "y": 740,
+   "lines": [
+    {
+     "text": "Mein größter Fehler",
+     "size": 110,
+     "gold": false,
+     "sub": false,
+     "red": false
+    },
+    {
+     "text": "damals?",
+     "size": 150,
+     "gold": true,
+     "sub": false,
+     "red": false
+    }
+   ],
+   "t": 0.15,
+   "end": 2.69,
+   "wt": [
+    0.35,
+    0.57,
+    1.07,
+    1.31
+   ]
+  },
+  {
+   "type": "text",
+   "y": 760,
+   "lines": [
+    {
+     "text": "Zu große",
+     "size": 150,
+     "gold": false,
+     "sub": false,
+     "red": false
+    },
+    {
+     "text": "Positionen.",
+     "size": 150,
+     "gold": false,
+     "sub": false,
+     "red": true
+    }
+   ],
+   "t": 3.04,
+   "end": 5.33,
+   "wt": [
+    3.33,
+    3.47,
+    3.79
+   ]
+  },
+  {
+   "type": "text",
+   "y": 640,
+   "lines": [
+    {
+     "text": "1 % Risiko = 6 € ≈ 6,50 $",
+     "size": 92,
+     "gold": false,
+     "sub": false,
+     "red": false
+    },
+    {
+     "text": "Stop: 5 $ = 50 Pips",
+     "size": 104,
+     "gold": false,
+     "sub": false,
+     "red": false
+    },
+    {
+     "text": "6,50 $ ÷ (5 $ × 100 Unzen)",
+     "size": 80,
+     "gold": true,
+     "sub": false,
+     "red": false
+    },
+    {
+     "text": "≈ 0,01 Lot",
+     "size": 150,
+     "gold": true,
+     "sub": false,
+     "red": false
+    }
+   ],
+   "t": 5.68,
+   "end": 9.08
+  },
+  {
+   "type": "phone",
+   "screen": "calc",
+   "title": "Heute: in 3 Sekunden.",
+   "sub": "Direkt in Telegram – nur für dich.",
+   "t": 9.43,
+   "end": 14.03
+  },
+  {
+   "type": "text",
+   "y": 780,
+   "lines": [
+    {
+     "text": "Nie wieder.",
+     "size": 180,
+     "gold": true,
+     "sub": false,
+     "red": false
+    }
+   ],
+   "t": 14.38,
+   "end": 16.58,
+   "wt": [
+    14.6,
+    14.92
+   ]
+  },
+  {
+   "type": "end",
+   "t": 16.88,
+   "end": 99,
+   "cta": "Sei dabei",
+   "small": "Kostenlos · Telegram · Link in der Bio",
+   "tagline": "Das Comeback. Ehrlich &amp; transparent."
+  }
+ ],
+ "voice": {
+  "file": "voice/05-feature-rechner.mp3",
+  "segments": [
+   [
+    0.0,
+    1.79,
+    0.35
+   ],
+   [
+    2.13,
+    3.67,
+    3.24
+   ],
+   [
+    4.01,
+    6.8,
+    9.63
+   ],
+   [
+    7.0,
+    7.93,
+    14.58
+   ]
+  ]
+ },
+ "hits": [
+  [
+   1.39,
+   "big",
+   946
+  ],
+  [
+   3.87,
+   "fail",
+   1010
+  ],
+  [
+   7.03,
+   "big",
+   1032
+  ],
+  [
+   9.48,
+   "soft"
+  ],
+  [
+   14.68,
+   "big",
+   879
+  ],
+  [
+   16.88,
+   "end",
+   650
+  ]
+ ]
+}

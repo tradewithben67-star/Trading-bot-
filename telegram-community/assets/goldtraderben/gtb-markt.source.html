@@ -1,0 +1,136 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import opentype from './node_modules/opentype.js/dist/opentype.module.js';
+
+const P = new URLSearchParams(location.search);
+const TINT = P.get('tint') || 'ffd98a';
+const S = 1024;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(2); renderer.setSize(S, S);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+
+scene.background = new THREE.Color(0x000000);
+
+// realistische Spiegelungen
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+scene.environmentIntensity = 0.9;
+
+const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-3, 4, 5); scene.add(key);
+const rim = new THREE.DirectionalLight(0xffe2b0, 2.0); rim.position.set(4, 2, -4); scene.add(rim);
+
+// ── Realistischer Markt aus Kerzen (hinter GTB) ──
+{
+  // reproduzierbarer Zufall
+  let seed = Number(P.get('seed') || 7);
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const N = Number(P.get('n') || 46);
+  const candles = [];
+  let price = 100;
+  for (let i = 0; i < N; i++) {
+    // Phasen: Seitwärts, Rücksetzer, dann Ausbruch nach oben
+    const t = i / (N - 1);
+    const drift = t < 0.35 ? 0.05 : t < 0.55 ? -0.55 : t < 0.8 ? 0.55 : 1.1;
+    const o = price;
+    const c = o + drift + (rnd() - 0.5) * 2.4;
+    const hi = Math.max(o, c) + rnd() * 0.9;
+    const lo = Math.min(o, c) - rnd() * 0.9;
+    candles.push({ o, c, hi, lo });
+    price = c;
+  }
+  const minP = Math.min(...candles.map((k) => k.lo)), maxP = Math.max(...candles.map((k) => k.hi));
+  const W = 5.0, H = 2.4, x0 = -W / 2, y0 = -1.25, z = -2.4;
+  const yOf = (p) => y0 + ((p - minP) / (maxP - minP)) * H;
+  const step = W / N, bw = step * 0.62;
+  const mats = {
+    up: new THREE.MeshStandardMaterial({ color: new THREE.Color('#' + (P.get('up') || '2f8a2a')), emissive: new THREE.Color('#' + (P.get('up') || '2f8a2a')), emissiveIntensity: Number(P.get('glow') || 0.45), roughness: 0.35, metalness: Number(P.get('metal') || 0) }),
+    down: new THREE.MeshStandardMaterial({ color: new THREE.Color('#' + (P.get('down') || '9a1b1b')), emissive: new THREE.Color('#' + (P.get('down') || '9a1b1b')), emissiveIntensity: Number(P.get('glow') || 0.45), roughness: 0.35, metalness: Number(P.get('metal') || 0) }),
+  };
+  candles.forEach((k, i) => {
+    const m = k.c >= k.o ? mats.up : mats.down;
+    const x = x0 + step * (i + 0.5);
+    const top = yOf(Math.max(k.o, k.c)), bot = yOf(Math.min(k.o, k.c));
+    const bh = Math.max(top - bot, 0.012);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bw), m);
+    body.position.set(x, (top + bot) / 2, z); scene.add(body);
+    const wh = yOf(k.hi) - yOf(k.lo);
+    const wick = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.14, wh, bw * 0.14), m);
+    wick.position.set(x, (yOf(k.hi) + yOf(k.lo)) / 2, z); scene.add(wick);
+  });
+}
+
+// ── GTB aus Glas ──
+const buf = await (await fetch('../font/' + (P.get('font') || 'Poppins_wght_800') + '.ttf')).arrayBuffer();
+const font = opentype.parse(buf);
+const path = font.getPath('GTB', 0, 0, 100, { letterSpacing: 0.03 });
+const sp = new THREE.ShapePath();
+for (const c of path.commands) {
+  if (c.type === 'M') sp.moveTo(c.x, -c.y);
+  else if (c.type === 'L') sp.lineTo(c.x, -c.y);
+  else if (c.type === 'Q') sp.quadraticCurveTo(c.x1, -c.y1, c.x, -c.y);
+  else if (c.type === 'C') sp.bezierCurveTo(c.x1, -c.y1, c.x2, -c.y2, c.x, -c.y);
+}
+function inside(pt, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.y > pt.y) !== (b.y > pt.y) && pt.x < (b.x - a.x) * (pt.y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; }
+// Konturen, die sich an einem Punkt berühren (z. B. die zwei Löcher im B), in einzelne Schleifen teilen
+function splitPinched(pts) {
+  const eps = 0.05;
+  for (let i = 0; i < pts.length; i++) for (let j = i + 2; j < pts.length; j++) {
+    if (i === 0 && j === pts.length - 1) continue;
+    if (pts[i].distanceTo(pts[j]) < eps) return [...splitPinched(pts.slice(i, j)), ...splitPinched([...pts.slice(j), ...pts.slice(0, i)])];
+  }
+  return [pts];
+}
+const subs = sp.subPaths.flatMap((p) => splitPinched(p.getPoints(24)).filter((pts) => pts.length > 2 && Math.abs(THREE.ShapeUtils.area(pts)) > 1).map((pts) => ({ p, pts })));
+const area = (pts) => Math.abs(THREE.ShapeUtils.area(pts));
+const shapes = [];
+for (const s of subs) {
+  const parents = subs.filter((o) => o !== s && area(o.pts) > area(s.pts) && inside(s.pts[0], o.pts));
+  s.depth = parents.length;
+  s.parent = parents.sort((a, b) => area(a.pts) - area(b.pts))[0];
+}
+for (const s of subs) if (s.depth % 2 === 0) { s.shape = new THREE.Shape(s.pts); shapes.push(s.shape); }
+for (const s of subs) if (s.depth % 2 === 1 && s.parent && s.parent.shape) s.parent.shape.holes.push(new THREE.Path(s.pts));
+const geo = new THREE.ExtrudeGeometry(shapes, { depth: 22, bevelEnabled: true, bevelThickness: 5, bevelSize: 2.6, bevelSegments: 10, curveSegments: 24 });
+geo.computeBoundingBox();
+const bb = geo.boundingBox, sc = 1.0 / (bb.max.y - bb.min.y);
+geo.translate(-(bb.min.x + bb.max.x) / 2, -(bb.min.y + bb.max.y) / 2, -(bb.min.z + bb.max.z) / 2);
+geo.computeVertexNormals();
+
+// Dunkles Rauchglas mit echter Lichtbrechung
+const glass = new THREE.MeshPhysicalMaterial({
+  color: new THREE.Color('#f2c45f'), metalness: 0, roughness: 0.05,
+  transmission: 1, thickness: 1.1, ior: 1.55,
+  attenuationColor: new THREE.Color('#f2c45f'), attenuationDistance: 0.55,
+  clearcoat: 1, clearcoatRoughness: 0.03, specularIntensity: 1, envMapIntensity: 1.6,
+});
+const letters = new THREE.Mesh(geo, P.get('debug') ? new THREE.MeshStandardMaterial({ color: 0x999999 }) : glass);
+letters.scale.setScalar(sc);
+letters.rotation.set(-0.08, P.get('debug') ? 0 : -0.32, 0);
+scene.add(letters);
+
+// feine goldene Lichtkante an den Konturen
+const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 50), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 }));
+edges.scale.setScalar(sc); edges.rotation.copy(letters.rotation); if (P.get('edges') === '1') scene.add(edges);
+
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+camera.position.set(0, 0.25, 9.2); camera.lookAt(0, 0.1, 0);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(S, S), 0.18, 0.4, 0.92));
+composer.addPass(new OutputPass());
+composer.render();
+window.DONE = true;
+</script></body></html>

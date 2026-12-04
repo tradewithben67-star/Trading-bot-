@@ -1,0 +1,78 @@
+{
+ "duration": 22,
+ "aura": true,
+ "slides": [
+  {
+   "type": "text",
+   "t": 0.15,
+   "end": 2.9,
+   "y": 700,
+   "lines": [
+    {
+     "text": "Gold springt 18 $",
+     "size": 124,
+     "gold": false,
+     "sub": false,
+     "red": false
+    },
+    {
+     "text": "in 15 Minuten.",
+     "size": 150,
+     "gold": true,
+     "sub": false,
+     "red": false
+    },
+    {
+     "text": "Diesmal verpasst du es nicht.",
+     "size": 56,
+     "gold": false,
+     "sub": true,
+     "red": false
+    }
+   ]
+  },
+  {
+   "type": "candles",
+   "t": 3.3,
+   "end": 8.8,
+   "title": "Der Bot misst jede Kerze.",
+   "sub": "Alle 15 Minuten · Vergleich mit den letzten 24 h"
+  },
+  {
+   "type": "phone",
+   "t": 9.2,
+   "end": 14.4,
+   "screen": "alert",
+   "title": "Sofort-Alarm.",
+   "sub": "Mit möglichen Gründen: Termine, News, Sessions."
+  },
+  {
+   "type": "end",
+   "t": 14.9,
+   "end": 99,
+   "cta": "Sei dabei",
+   "small": "Kostenlos · Telegram · Link in der Bio",
+   "tagline": "Das Comeback. Ehrlich &amp; transparent."
+  }
+ ],
+ "hits": [
+  [
+   0.8,
+   "big",
+   921
+  ],
+  [
+   3.35,
+   "soft"
+  ],
+  [
+   9.25,
+   "soft"
+  ],
+  [
+   14.9,
+   "end",
+   650
+  ]
+ ]
+}

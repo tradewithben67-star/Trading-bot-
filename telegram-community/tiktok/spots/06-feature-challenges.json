@@ -1,0 +1,107 @@
+{
+ "duration": 21,
+ "aura": true,
+ "slides": [
+  {
+   "type": "text",
+   "t": 0.15,
+   "end": 3.0,
+   "y": 720,
+   "lines": [
+    {
+     "text": "Damals:",
+     "size": 70,
+     "gold": false,
+     "sub": true,
+     "red": false
+    },
+    {
+     "text": "Ich hab geredet.",
+     "size": 110,
+     "gold": false,
+     "sub": false,
+     "red": false
+    },
+    {
+     "text": "Heute:",
+     "size": 70,
+     "gold": false,
+     "sub": true,
+     "red": false
+    },
+    {
+     "text": "Wir lernen zusammen.",
+     "size": 104,
+     "gold": true,
+     "sub": false,
+     "red": false
+    }
+   ]
+  },
+  {
+   "type": "phone",
+   "t": 3.4,
+   "end": 9.0,
+   "screen": "challenge",
+   "title": "Jede Woche.",
+   "sub": "Challenge, Gold-Prognose und Quiz."
+  },
+  {
+   "type": "text",
+   "t": 9.4,
+   "end": 12.3,
+   "y": 720,
+   "lines": [
+    {
+     "text": "Wo steht Gold",
+     "size": 120,
+     "gold": false,
+     "sub": false,
+     "red": false
+    },
+    {
+     "text": "am Freitag?",
+     "size": 150,
+     "gold": true,
+     "sub": false,
+     "red": false
+    },
+    {
+     "text": "Stimm ab. Jeden Montag.",
+     "size": 56,
+     "gold": false,
+     "sub": true,
+     "red": false
+    }
+   ]
+  },
+  {
+   "type": "end",
+   "t": 12.8,
+   "end": 99,
+   "cta": "Sei dabei",
+   "small": "Kostenlos · Telegram · Link in der Bio",
+   "tagline": "Das Comeback. Ehrlich &amp; transparent."
+  }
+ ],
+ "hits": [
+  [
+   0.2,
+   "soft"
+  ],
+  [
+   3.45,
+   "soft"
+  ],
+  [
+   10.05,
+   "big",
+   937
+  ],
+  [
+   12.8,
+   "end",
+   650
+  ]
+ ]
+}

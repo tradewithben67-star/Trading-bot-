@@ -1,0 +1,292 @@
+{
+ "duration": 30.5,
+ "aura": true,
+ "slides": [
+  {
+   "type": "text",
+   "y": 760,
+   "lines": [
+    {
+     "text": "Das Comeback",
+     "size": 130,
+     "gold": false,
+     "sub": false,
+     "red": false
+    },
+    {
+     "text": "hat Regeln.",
+     "size": 150,
+     "gold": true,
+     "sub": false,
+     "red": false
+    }
+   ],
+   "t": 0.15,
+   "end": 2.49,
+   "wt": [
+    0.35,
+    0.57,
+    0.99,
+    1.29
+   ]
+  },
+  {
+   "type": "text",
+   "y": 720,
+   "lines": [
+    {
+     "text": "Letztes Mal:",
+     "size": 70,
+     "gold": false,
+     "sub": true,
+     "red": false
+    },
+    {
+     "text": "Versprechen.",
+     "size": 130,
+     "gold": false,
+     "sub": false,
+     "red": true
+    },
+    {
+     "text": "Diesmal:",
+     "size": 70,
+     "gold": false,
+     "sub": true,
+     "red": false
+    },
+    {
+     "text": "Beweise.",
+     "size": 160,
+     "gold": true,
+     "sub": false,
+     "red": false
+    }
+   ],
+   "t": 2.84,
+   "end": 7.31,
+   "wt": [
+    3.02,
+    3.74,
+    5.24,
+    5.76
+   ]
+  },
+  {
+   "type": "text",
+   "y": 700,
+   "lines": [
+    {
+     "text": "Letztes Mal:",
+     "size": 70,
+     "gold": false,
+     "sub": true,
+     "red": false
+    },
+    {
+     "text": "Signale ohne Statistik.",
+     "size": 96,
+     "gold": false,
+     "sub": false,
+     "red": false
+    },
+    {
+     "text": "Diesmal:",
+     "size": 70,
+     "gold": false,
+     "sub": true,
+     "red": false
+    },
+    {
+     "text": "Jedes Signal gezählt.",
+     "size": 110,
+     "gold": true,
+     "sub": false,
+     "red": false
+    }
+   ],
+   "t": 7.66,
+   "end": 13.67,
+   "wt": [
+    7.87,
+    8.57,
+    9.41,
+    9.73,
+    10.85,
+    11.35,
+    11.91,
+    12.39
+   ]
+  },
+  {
+   "type": "text",
+   "y": 720,
+   "lines": [
+    {
+     "text": "Letztes Mal:",
+     "size": 70,
+     "gold": false,
+     "sub": true,
+     "red": false
+    },
+    {
+     "text": "allein.",
+     "size": 130,
+     "gold": false,
+     "sub": false,
+     "red": false
+    },
+    {
+     "text": "Diesmal:",
+     "size": 70,
+     "gold": false,
+     "sub": true,
+     "red": false
+    },
+    {
+     "text": "mit euch.",
+     "size": 160,
+     "gold": true,
+     "sub": false,
+     "red": false
+    }
+   ],
+   "t": 14.02,
+   "end": 17.95,
+   "wt": [
+    14.27,
+    14.93,
+    16.05,
+    16.55,
+    16.89
+   ]
+  },
+  {
+   "type": "chart",
+   "title": "600 €.",
+   "sub": "Live. Öffentlich.<br>Gewinne und Verluste.",
+   "t": 18.3,
+   "end": 22.03
+  },
+  {
+   "type": "text",
+   "y": 740,
+   "lines": [
+    {
+     "text": "8. April.",
+     "size": 200,
+     "gold": true,
+     "sub": false,
+     "red": false
+    },
+    {
+     "text": "Mein Geburtstag.",
+     "size": 104,
+     "gold": false,
+     "sub": false,
+     "red": false
+    },
+    {
+     "text": "Mein Comeback.",
+     "size": 104,
+     "gold": false,
+     "sub": false,
+     "red": false
+    }
+   ],
+   "t": 22.38,
+   "end": 26.57,
+   "wt": [
+    22.64,
+    22.94,
+    23.74,
+    23.86,
+    24.96,
+    25.2
+   ]
+  },
+  {
+   "type": "end",
+   "t": 26.87,
+   "end": 99,
+   "cta": "Sei dabei",
+   "small": "Kostenlos · Telegram · Link in der Bio",
+   "tagline": "Das Comeback. Ehrlich &amp; transparent."
+  }
+ ],
+ "voice": {
+  "file": "voice/02-road-to-8-april.mp3",
+  "segments": [
+   [
+    0.0,
+    1.59,
+    0.35
+   ],
+   [
+    2.06,
+    5.78,
+    3.04
+   ],
+   [
+    6.17,
+    11.43,
+    7.86
+   ],
+   [
+    11.75,
+    14.93,
+    14.22
+   ],
+   [
+    15.21,
+    18.19,
+    18.5
+   ],
+   [
+    18.46,
+    21.9,
+    22.58
+   ]
+  ]
+ },
+ "hits": [
+  [
+   1.07,
+   "big",
+   988
+  ],
+  [
+   3.82,
+   "fail",
+   896
+  ],
+  [
+   5.84,
+   "big",
+   1164
+  ],
+  [
+   7.71,
+   "soft"
+  ],
+  [
+   16.63,
+   "big",
+   1164
+  ],
+  [
+   18.35,
+   "soft"
+  ],
+  [
+   22.72,
+   "big",
+   850
+  ],
+  [
+   26.87,
+   "end",
+   650
+  ]
+ ]
+}

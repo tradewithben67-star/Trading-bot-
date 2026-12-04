@@ -1,0 +1,166 @@
+{
+  "title": "600 € und vom Trading leben?",
+  "hook": {
+    "value": "600 €",
+    "sub": "und ich will vom Trading leben"
+  },
+  "beats": [
+    {
+      "who": "max",
+      "emo": "cry",
+      "text": "Ich habe nur noch 600 Euro. Und ich will vom Trading leben.",
+      "hl": [
+        "600",
+        "Euro",
+        "Trading"
+      ]
+    },
+    {
+      "who": "goldi",
+      "emo": "calm",
+      "text": "Kannst du dir drei Regeln merken?",
+      "hl": [
+        "drei",
+        "Regeln"
+      ],
+      "shot": "both"
+    },
+    {
+      "who": "max",
+      "emo": "worried",
+      "text": "Bitte sag mir, das ist kein Kurs für 2000 Euro.",
+      "hl": [
+        "kein",
+        "Kurs"
+      ]
+    },
+    {
+      "who": "goldi",
+      "emo": "serious",
+      "text": "Nein. Es ist besser. Es ist kostenlos.",
+      "hl": [
+        "besser",
+        "kostenlos"
+      ]
+    },
+    {
+      "who": "goldi",
+      "emo": "calm",
+      "text": "Regel eins: Riskier nur ein Prozent pro Trade. Bei 600 Euro sind das sechs Euro.",
+      "hl": [
+        "ein",
+        "Prozent",
+        "sechs",
+        "Euro"
+      ],
+      "card": {
+        "type": "big",
+        "label": "Regel 1 · Risiko pro Trade",
+        "value": "1 %",
+        "sub": "= 6 € bei 600 € Konto"
+      }
+    },
+    {
+      "who": "goldi",
+      "emo": "calm",
+      "text": "Regel zwei: Jeder Trade hat einen Stop-Loss. Ohne Ausnahme.",
+      "hl": [
+        "Stop-Loss",
+        "Ohne",
+        "Ausnahme"
+      ],
+      "card": {
+        "type": "step",
+        "label": "Regel 2",
+        "title": "Immer mit Stop-Loss",
+        "chart": "sl"
+      }
+    },
+    {
+      "who": "goldi",
+      "emo": "smile",
+      "text": "Regel drei: Nimm nur Trades, bei denen du doppelt so viel gewinnen kannst, wie du riskierst.",
+      "hl": [
+        "doppelt",
+        "so",
+        "viel"
+      ],
+      "card": {
+        "type": "big",
+        "label": "Regel 3 · Chance-Risiko",
+        "value": "2R",
+        "sub": "Gewinn = 2 × Risiko"
+      }
+    },
+    {
+      "who": "max",
+      "emo": "skeptic",
+      "text": "Und was bringt mir das?",
+      "hl": [
+        "bringt"
+      ]
+    },
+    {
+      "who": "goldi",
+      "emo": "smile",
+      "text": "Selbst wenn du nur vier von zehn Trades gewinnst, bist du im Plus.",
+      "hl": [
+        "vier",
+        "von",
+        "zehn",
+        "Plus"
+      ],
+      "card": {
+        "type": "calc",
+        "label": "10 Trades · 40 % Treffer",
+        "lines": [
+          "4 Gewinner × 2R = +8R",
+          "6 Verlierer × 1R = −6R"
+        ],
+        "result": "+2R = +12 €"
+      }
+    },
+    {
+      "who": "max",
+      "emo": "skeptic",
+      "text": "Zwölf Euro? Das ist ja nichts.",
+      "hl": [
+        "Zwölf",
+        "Euro"
+      ]
+    },
+    {
+      "who": "goldi",
+      "emo": "serious",
+      "text": "Genau. Langweilig gewinnt. Wer sein Konto schützt, ist in einem Jahr noch da.",
+      "hl": [
+        "Langweilig",
+        "gewinnt",
+        "schützt"
+      ]
+    },
+    {
+      "who": "max",
+      "emo": "excited",
+      "text": "Okay. Und wo lerne ich das?",
+      "hl": [
+        "lerne"
+      ],
+      "shot": "both"
+    },
+    {
+      "who": "goldi",
+      "emo": "smile",
+      "text": "Kommentier Gold, und ich schick dir den Link zu meiner Community.",
+      "hl": [
+        "Gold",
+        "Community"
+      ],
+      "card": {
+        "type": "cta",
+        "label": "Kommentiere",
+        "value": "GOLD"
+      }
+    }
+  ]
+}

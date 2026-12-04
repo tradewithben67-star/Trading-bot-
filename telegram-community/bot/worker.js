@@ -113,7 +113,9 @@ Du möchtest <b>{chat}</b> beitreten. Bitte lies kurz unsere Regeln und bestäti
   adminHelp: `🛠 <b>Admin-Befehle</b>
 
 <b>Signal posten</b>
-<code>/signal XAUUSD buy 4150 4140 4165 4180</code>
+⚡ Kurz: <code>/signal buy 4150</code> oder <code>/signale sell 4150</code>
+➜ Stop automatisch 100 Pips weg, Ziele 1:1 · 1:2 · 1:3 · 1:4
+Voll: <code>/signal XAUUSD buy 4150 4140 4165 4180</code>
 Reihenfolge: Paar · buy/sell · Entry · Stop · TP1 · TP2 · TP3
 • Ein Entry wie <code>4150</code> wird automatisch zur Zone <code>4147 – 4153</code>
 • Eigene Zone geht auch: <code>4145-4150</code>
@@ -285,6 +287,9 @@ function config(env) {
     briefing: env.BRIEFING !== 'false',
     welcomeImage: env.WELCOME_IMAGE_URL || null,
     // Gesamtbreite der automatischen Entry-Zone bei Gold in Pips (60 = 6 $, also ±3 $). 0 = aus.
+    // Kurzform /signal buy 3652: Stop-Abstand in Pips und Ziele als Vielfache des Risikos
+    quickSlPips: Number(env.QUICK_SL_PIPS || 100),
+    quickRR: String(env.QUICK_RR || '1,2,3,4').split(',').map(Number).filter((x) => x > 0),
     zonePips: env.ENTRY_ZONE_PIPS !== undefined && env.ENTRY_ZONE_PIPS !== '' ? Number(env.ENTRY_ZONE_PIPS) : 60,
     kv: env.KV || null,
     website: (env.WEBSITE_URL || 'https://www.goldtraderben.workers.dev').replace(/\/$/, ''),
@@ -420,6 +425,7 @@ async function onPrivate(c, msg) {
     case 'admin':
       return send(c, msg.chat.id, fill(c, TEXT.adminHelp));
     case 'signal':
+    case 'signale':
       return previewSignal(c, msg);
     case 'update':
       return updateCommand(c, msg, cmd.args);
@@ -961,8 +967,11 @@ Beispiele:
 <code>/signal XAUUSD sell 4172-4175 4182 4160 4150 4140 | Rejection am Widerstand</code>
 <code>/signal XAUUSD buy 4150 4143 4160 4170 4190</code>`;
 
+// Optionen für den Signal-Parser: Entry-Zone und Kurzform (/signal buy 3652 ➜ SL 100 Pips, TPs 1:1 … 1:4)
+const sigOpts = (c) => ({ zonePips: c.zonePips, quickSlPips: c.quickSlPips, quickRR: c.quickRR });
+
 function parseSignal(raw, opts = {}) {
-  const body = String(raw || '').replace(/^\/signal(@\w+)?/i, '').trim();
+  const body = String(raw || '').replace(/^\/signale?(@\w+)?/i, '').trim();
   const [main, ...rest] = body.split('|');
   const note = rest.join('|').trim();
   let tokens = main.trim().split(/\s+/).filter(Boolean);
@@ -977,7 +986,25 @@ function parseSignal(raw, opts = {}) {
     return true;
   });
 
-  if (tokens.length < 5) return { error: 'Zu wenig Angaben.' };
+  // Kurzform: „buy 3652“ oder „XAUUSD sell 3690“ ➜ Stop und Ziele automatisch
+  const DIR = /^(long|l|buy|kauf|short|s|sell|verkauf)$/i;
+  let quick = false;
+  if ((tokens.length === 2 && DIR.test(tokens[0])) || (tokens.length === 3 && DIR.test(tokens[1]) && !DIR.test(tokens[0]))) {
+    if (tokens.length === 2) tokens.unshift('XAUUSD');
+    if (!isGold({ pair: tokens[0].toUpperCase() })) return { error: 'Die Kurzform (nur Richtung + Preis) gibt es nur für Gold.' };
+    const parts = tokens[2].split(/[-–—\/]/).filter(Boolean).map((x) => x.replace(',', '.'));
+    const vals = parts.map(Number);
+    if (!vals.length || vals.length > 2 || vals.some((v) => !Number.isFinite(v) || v <= 0)) return { error: 'Entry ist keine gültige Zahl.' };
+    const mid = vals.reduce((a, b) => a + b, 0) / vals.length;
+    const dec = Math.min(2, Math.max(...parts.map((x) => (x.split('.')[1] || '').length), (String(mid).split('.')[1] || '').length));
+    const step = (opts.quickSlPips || 100) / 10; // Gold: 10 Pips = 1 $
+    const sgn = /^(long|l|buy|kauf)$/i.test(tokens[1]) ? 1 : -1;
+    const f = (v) => v.toFixed(dec);
+    tokens = [tokens[0], tokens[1], tokens[2], f(mid - sgn * step), ...(opts.quickRR || [1, 2, 3, 4]).map((r) => f(mid + sgn * step * r))];
+    quick = true;
+  }
+
+  if (tokens.length < 5) return { error: 'Zu wenig Angaben. Kurz: <code>/signal buy 3652</code> · Voll: <code>/signal XAUUSD buy 3652 3640 3675 3690</code>' };
 
   const pair = tokens.shift().toUpperCase().replace(/^#/, '');
   const d = tokens.shift().toUpperCase();
@@ -1034,6 +1061,7 @@ function parseSignal(raw, opts = {}) {
     tpStrs: tps.map((t) => t.str),
     leverage,
     note,
+    quick,
   };
 }
 
@@ -1077,7 +1105,7 @@ function renderSignal(c, sig) {
 
 async function previewSignal(c, msg) {
   if (!c.signalsId) return send(c, msg.chat.id, '⚠️ SIGNALS_CHANNEL_ID ist noch nicht eingestellt.');
-  const sig = parseSignal(msg.text, { zonePips: c.zonePips });
+  const sig = parseSignal(msg.text, sigOpts(c));
   if (sig.error) return send(c, msg.chat.id, `❌ ${sig.error}\n\n${SIGNAL_USAGE}`);
   return send(c, msg.chat.id, `👀 <b>Vorschau</b> – so erscheint es im Kanal:\n\n${renderSignal(c, sig)}`, {
     reply_parameters: { message_id: msg.message_id },
@@ -1101,7 +1129,7 @@ async function postSignal(c, q, answer) {
   const msg = q.message;
   const source = msg && msg.reply_to_message;
   if (!source || !source.text) return answer('Original-Befehl nicht gefunden – bitte /signal neu senden.', true);
-  const sig = parseSignal(source.text, { zonePips: c.zonePips });
+  const sig = parseSignal(source.text, sigOpts(c));
   if (sig.error) return answer(sig.error.replace(/<[^>]+>/g, ''), true);
 
   const r = await send(c, c.signalsId, renderSignal(c, sig), { reply_markup: signalButtons(c) });
@@ -1190,7 +1218,7 @@ async function quickUpdate(c, q, data, answer) {
   const [kind, idStr, act, hits = ''] = data.split(':');
   const id = Number(idStr);
   const source = msg && msg.reply_to_message;
-  const sig = source && source.text ? parseSignal(source.text, { zonePips: c.zonePips }) : null;
+  const sig = source && source.text ? parseSignal(source.text, sigOpts(c)) : null;
   const nTps = sig && !sig.error ? sig.tps.length : 3;
 
   if (kind === 'ub') {
@@ -1301,7 +1329,7 @@ async function updateCommand(c, msg, args) {
   const rest = m[2].trim();
   if (/^re-?entry\b/i.test(rest)) {
     const rec = c.kv ? (await loadSignals(c))[id] : null;
-    const sig = rec && rec.cmd ? parseSignal(rec.cmd, { zonePips: c.zonePips }) : null;
+    const sig = rec && rec.cmd ? parseSignal(rec.cmd, sigOpts(c)) : null;
     if (!sig || sig.error) return send(c, msg.chat.id, `❌ Signal <code>${id}</code> nicht gefunden. Nutze den 🔁-Button unter der Signal-Karte oder poste ein neues /signal.`);
     const re = await postReentry(c, id, sig, rec.cmd);
     return send(c, msg.chat.id, re.ok ? `✅ Re-Entry gepostet · neue ID <code>${re.id}</code>\nUpdates dazu: <code>/update ${re.id} tp1</code>` : `❌ ${esc(re.error)}`);
@@ -1974,7 +2002,7 @@ async function runSetup(c, origin) {
   ok('Befehlsmenü für Mitglieder', r1.ok && r2.ok);
 
   const adminCmds = [
-    { command: 'signal', description: '📈 Neues Signal (Vorschau)' },
+    { command: 'signal', description: '📈 Neues Signal – z. B. /signal buy 3652' },
     { command: 'offen', description: '⏳ Laufende Signale' },
     { command: 'update', description: '🔄 Update zu einem Signal' },
     { command: 'running', description: '🏃 Running – Pips zu einem Signal posten' },

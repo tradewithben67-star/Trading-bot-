@@ -4,6 +4,29 @@ Alles passiert im privaten Chat mit deinem Bot. Tippe auf **/** im Eingabefeld, 
 
 ## Signal posten
 
+### ⚡ Kurzform (Standard)
+
+```
+/signal buy 4150
+/signale sell 4150
+```
+
+Nur Richtung und Preis – der Bot rechnet den Rest:
+
+| | Buy 4150 | Sell 4150 |
+|---|---|---|
+| Entry-Zone | 4147 – 4153 (±3 $) | 4147 – 4153 |
+| Stop-Loss | 4140 (100 Pips) | 4160 |
+| TP1 · 1:1 | 4160 | 4140 |
+| TP2 · 1:2 | 4170 | 4130 |
+| TP3 · 1:3 | 4180 | 4120 |
+| TP4 · 1:4 | 4190 | 4110 |
+
+Notiz anhängen: `/signal buy 4150 | Breakout am Hoch`. Eigene Zone: `/signal buy 4148-4152`.
+Stop-Abstand und Ziele lassen sich ändern (`QUICK_SL_PIPS`, Standard 100 · `QUICK_RR`, Standard `1,2,3,4`).
+
+### Volle Form (eigene Stops und Ziele)
+
 ```
 /signal XAUUSD buy 4150 4140 4165 4180 4200
 ```

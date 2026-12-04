@@ -541,6 +541,7 @@ C.slides.forEach((s, i) => {
   }
   root.appendChild(d);
 });
+C.slides.forEach((s) => { if (s.type === 'end') s.end = 1e9; });   // Logo-Ende bleibt bis zum Schluss stehen (auch nach 99 s)
 const ARTS = { stat: 'stat89', count: 'countdown', end: 'end', trade: 'trade', chapter: 'chapter' };
 C.slides.forEach((s) => { if (!s.art && ARTS[s.type]) s.art = ARTS[s.type]; if (!s.art && s.type === 'bullets' && s.items.length <= 5) s.art = 'pointer'; });
 
@@ -663,7 +664,7 @@ window.renderAt = function (t) {
     if (s.type === 'end') {
       const lin = eo((t - s.t) / 1.1), e0 = q('.k0')[0], pop = Math.sin(Math.PI * Math.min(1, lin * 1.2)) * 0.08 * (1 - lin);
       e0.style.opacity = lin; e0.style.transform = `scale(${0.7 + 0.3 * lin + pop}) rotate(${(1 - lin) * -12}deg)`; e0.style.filter = lin > 0.99 ? 'none' : `blur(${(1 - lin) * 16}px)`;
-      reveal(q('.k1')[0], t, s.t + 0.5, 99); reveal(q('.k2')[0], t, s.t + 0.9, 99, 30); reveal(q('.k3')[0], t, s.t + 1.4, 99, 40); reveal(q('.k4')[0], t, s.t + 1.9, 99, 20);
+      reveal(q('.k1')[0], t, s.t + 0.5, 1e9); reveal(q('.k2')[0], t, s.t + 0.9, 1e9, 30); reveal(q('.k3')[0], t, s.t + 1.4, 1e9, 40); reveal(q('.k4')[0], t, s.t + 1.9, 1e9, 20);
       const cta = q('.cta')[0]; if (cta) cta.style.transform = `scale(${1 + 0.035 * Math.max(0, Math.sin((t - s.t - 2) * 4))})`;
     }
   });

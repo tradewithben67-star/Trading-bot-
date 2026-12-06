@@ -1,117 +1,89 @@
 # Texte zum Kopieren
 
-Alle Texte sind fertig formuliert. Ersetze **@GoldTraderBenBot** durch den echten Benutzernamen deines Bots, sobald du ihn bei @BotFather erstellt hast.
-Beschreibungen von Kanälen und Gruppen dürfen in Telegram höchstens 255 Zeichen lang sein. Alle Texte hier passen.
+Stand: Aufbau mit **einem Kanal** und **einer Community-Gruppe**. Die Texte sind bereits so in Telegram eingestellt. Hier stehen sie zum Nachlesen oder Wiederverwenden.
+Beschreibungen dürfen in Telegram höchstens 255 Zeichen lang sein. Alle Texte hier passen.
 
-## Namen
+## Aufbau
 
-### News-Kanal: Name
-```text
-GoldTraderBen | News
-```
+| Chat | Name | Inhalt |
+|---|---|---|
+| Kanal | GoldTraderBen \| Signale & News | Signale, Updates unter jedem Signal, Tages-Recap |
+| Gruppe | GoldTraderBen \| Community | Austausch in 7 Themen (siehe unten) |
+| Bot | @GoldTraderBenBot | Start, Links, Regeln, FAQ, Performance, Lot-Rechner |
+| Einlass-Bot | @GoldTraderBenEinlassBot | Beitrittsanfragen |
 
-### Signals-Kanal: Name
-```text
-GoldTraderBen | Signals
-```
-
-### Community-Gruppe: Name
-```text
-GoldTraderBen | Community
-```
-
-### Ordner: Name
-```text
-GoldTraderBen
-```
-
-### Bot: Anzeigename (bei @BotFather)
-```text
-GoldTraderBen Bot
-```
+Der frühere News-Kanal und der Challenges-Kanal sind aufgelöst (Umzugs-Hinweis ist angepinnt). Challenges laufen jetzt im Community-Thema 🏆 Challenges.
 
 ## Beschreibungen
 
-### News-Kanal: Beschreibung
+### Kanal: Beschreibung
 ```text
-📣 Offizielle News von GoldTraderBen
+📈 Gold-Signale (XAU/USD) mit Entry, Stop & Zielen
+🔁 Updates direkt unter jedem Signal
+✅ Transparent – auch die Verluste
 
-Ankündigungen · Markt-Updates · Wochenausblick
-
-🤖 Start & alle Links: @GoldTraderBenBot
-
-⚠️ Keine Finanzberatung.
-```
-
-### Signals-Kanal: Beschreibung
-```text
-📈 Trading-Signale von GoldTraderBen
-
-Klare Setups mit Entry, Stop-Loss & Zielen – plus Live-Updates direkt unter jedem Signal.
-
-🤖 Regeln, FAQ & Performance: @GoldTraderBenBot
-
-⚠️ Keine Finanzberatung. Trading birgt hohe Risiken.
+💬 Community & FAQ: @GoldTraderBenBot
+⚠️ Meinung, keine Anlageberatung. Hohe Verlustrisiken.
 ```
 
 ### Community-Gruppe: Beschreibung
 ```text
-💬 Die GoldTraderBen Community
+💬 Die Community von GoldTraderBen
+Austausch zu Gold-Trading, Signalen & Märkten – ehrlich & respektvoll.
 
-Talk · Chart-Analysen · Education · Q&A – sauber sortiert in Themen.
-
-📜 Regeln: /regeln
-🤖 Alle Kanäle: @GoldTraderBenBot
-
-⚠️ Keine Finanzberatung.
+📌 Neu? Starte bei „Start hier“
+🤖 Alle Links: @GoldTraderBenBot
+⚠️ Keine Anlageberatung.
 ```
 
 ### Bot: Info-Text (BotFather → /setabouttext)
 ```text
-Dein Zugang zu GoldTraderBen: Signals, News & Community – alles an einem Ort. 📈
+Gold-Signale mit Entry, Stop & Zielen – transparent, auch die Verluste. Kanal & Community: hier entlang 📈
 ```
 
-## Topics der Community
+## Themen der Community
 
-### Topic-Liste (Reihenfolge & Symbol)
 ```text
-💬 Talk              (das allgemeine Topic umbenennen)
+💬 Talk              (allgemeines Thema)
 📌 Start hier        (geschlossen – nur Admins)
-👋 Vorstellung
-📈 Signal-Talk
-📊 Chart-Analysen
-📰 Markt & News
-🎓 Education         (geschlossen – nur Admins)
-🏆 Wins & Losses
-❓ Q&A
-☕ Off-Topic
-🔔 Alerts            (optional – für TradingView-Alerts)
+👋 Vorstellung       (Begrüßung neuer Mitglieder)
+📈 Signal-Talk       (Fragen, Charts & Ergebnisse)
+📰 Markt & Briefing  (Gold-Briefing jeden Werktag)
+🏆 Challenges        (Wochen-Aufgabe & Quiz)
+❓ Fragen
 ```
 
-### 📌 Start hier – erster Beitrag (anpinnen)
+### 📌 Start hier – erster Beitrag (angepinnt)
 ```text
 📌 START HIER
 
-Willkommen in der GoldTraderBen Community! So ist alles aufgebaut:
+Willkommen bei GoldTraderBen 👋
+Gold-Signale (XAU/USD) mit klarem Entry, Stop und Zielen – jeder Trade transparent mit Ergebnis, auch die Verluste.
 
-📣 News-Kanal – Ankündigungen & Markt-Updates
-📈 Signals-Kanal – Setups mit Entry, Stop & Zielen
-💬 Diese Gruppe – Austausch, sortiert in Topics:
+So ist alles aufgebaut
+📈 Kanal – Signale, Updates & Tages-Recap
+💬 Diese Gruppe – Austausch in 6 Themen:
 
-💬 Talk – allgemeiner Austausch
+💬 Talk – alles rund ums Trading
 👋 Vorstellung – sag kurz Hallo
-📈 Signal-Talk – Fragen & Meinungen zu Signalen
-📊 Chart-Analysen – teile deine Setups
-📰 Markt & News – Briefing jeden Morgen
-🎓 Education – Lernmaterial & Strategien
-🏆 Wins & Losses – Ergebnisse & Trade-Journal
-❓ Q&A – keine Frage ist zu klein
-☕ Off-Topic – alles außer Trading
+📈 Signal-Talk – Fragen, Charts & Ergebnisse
+📰 Markt & Briefing – Gold-Briefing jeden Werktag
+🏆 Challenges – Wochen-Aufgabe & Quiz
+❓ Fragen – keine Frage ist zu klein
 
-📜 Regeln: /regeln
-🤖 Alle Links & FAQ: @GoldTraderBenBot
+Was du hier bekommst
+• Signale nur zu Setups, die ich selbst trade – Mo bis Fr
+• Jedes Update direkt unter dem Signal
+• Ehrliche Statistik, auch Break-Even & Verluste
+• Antworten auf deine Fragen, meist innerhalb von 24 Std.
 
-⚠️ Admins schreiben dich niemals zuerst per DM an.
+Was ich von dir erwarte
+• Respekt, kein Spam, keine Werbung
+• Max. 1–2 % Risiko pro Trade, immer mit Stop
+• Fragen offen stellen, nicht per DM
+
+⚠️ Signale sind meine öffentliche Meinung, keine Anlageberatung. Trading birgt hohe Verlustrisiken bis zum Totalverlust.
+🛡 Admins schreiben dich nie zuerst per DM an.
 ```
 
 ### 👋 Vorstellung – erster Beitrag
@@ -128,53 +100,40 @@ Neu hier? Stell dich kurz vor:
 Wir freuen uns auf dich! 🙌
 ```
 
-### 📈 Signal-Talk – erster Beitrag
+### 📈 Signal-Talk – erster Beitrag (angepinnt)
 ```text
 📈 SIGNAL-TALK
 
-Hier wird über die Signale aus dem Signals-Kanal gesprochen.
-
+Alles zu den Signalen aus dem Kanal:
 • Fragen zu Entry, Stop & Zielen
-• Wie du das Signal umgesetzt hast
-• Teil-Gewinne & Management
+• Wie du ein Signal umgesetzt hast
+• Eigene Charts & Ergebnisse – Gewinne und Verluste
 
-Bitte immer das Paar nennen (z. B. „Gold Buy von heute“), damit alle wissen, worum es geht.
+💡 Nenne immer das Signal, z. B. „Gold Buy von heute“.
 ```
 
-### 📊 Chart-Analysen – erster Beitrag
+### ❓ Fragen – erster Beitrag (angepinnt)
 ```text
-📊 CHART-ANALYSEN
+❓ FRAGEN
 
-Hier teilt ihr eure eigenen Setups & Ideen – egal ob Anfänger oder Profi. Jede Analyse hilft der ganzen Community. 🥇
+Keine Frage ist zu klein – stell sie hier, dann lernen alle mit.
 
-So sieht ein guter Beitrag aus:
+Vorher kurz ins FAQ schauen: @GoldTraderBenBot → ❓ FAQ
 
-1️⃣ Paar & Zeiteinheit
-z. B. XAUUSD · 1H
-
-2️⃣ Chart
-Screenshot oder TradingView-Link
-
-3️⃣ Deine Idee
-🟢 Buy oder 🔴 Sell
-📍 Entry:
-🛑 SL:
-🎯 TP:
-
-4️⃣ Warum?
-z. B. Support/Resistance, Trendlinie, Liquidität, Indikator
-
-━━━━━━━━━━━━━━━
-
-💡 Regeln für dieses Thema:
-• Nur eigene Analysen, keine kopierten Signale
-• Konstruktives Feedback, kein Schlechtreden
-• Fragen zu einer Analyse? Antworte direkt auf den Beitrag
-
-⚠️ Keine Finanzberatung – jede Analyse ist nur eine Meinung.
+⚠️ Hier gibt es Erklärungen, keine persönlichen Tipps für dein Konto.
 ```
 
-### 📰 Markt & News – erster Beitrag
+### 🏆 Challenges – erster Beitrag (angepinnt)
+```text
+🏆 CHALLENGES
+
+📅 Montag – neue Wochen-Aufgabe + Gold-Prognose 🔮
+📅 Freitag – Auflösung + Gold-Quiz 🧠
+
+Poste dein Ergebnis hier mit dem Hashtag aus der Aufgabe. Die besten Beiträge stellen wir am Freitag vor. 🏅
+```
+
+### 📰 Markt & Briefing – erster Beitrag
 ```text
 📰 MARKT & NEWS
 
@@ -210,101 +169,37 @@ Was hier reingehört:
 ⚠️ Keine Finanzberatung.
 ```
 
-### 🎓 Education – erster Beitrag
+## Kanal – angepinnter Beitrag
 ```text
-🎓 EDUCATION
+👋 WILLKOMMEN BEI GOLDTRADERBEN
 
-Lernmaterial, sortiert nach Thema. Hier posten nur Admins – Fragen dazu gerne in ❓ Q&A.
+Gold-Signale (XAU/USD) mit klarem Entry, Stop und Zielen – jeder Trade transparent mit Ergebnis, auch die Verluste.
 
-Themen:
-#Grundlagen – Begriffe, Ordertypen, Börsenzeiten
-#RiskManagement – Positionsgröße, R-Multiple, Drawdown
-#Strategie – Setups, Marktstruktur, Konfluenz
-#Psychologie – Disziplin, FOMO, Trading-Plan
+Was hier kommt
+📈 Signale – nur Setups, die ich selbst trade (Mo–Fr)
+🔁 Updates – immer als Antwort direkt unter dem Signal
+🌙 Tages-Recap am Abend
 
-Tipp: Tippe auf einen Hashtag, um alle Beiträge dazu zu sehen.
-```
-
-### 🏆 Wins & Losses – erster Beitrag
-```text
-🏆 WINS & LOSSES
-
-Teile deine Ergebnisse – Gewinne UND Verluste. Aus beiden lernt die ganze Community.
-
-Vorlage:
-• Paar & Richtung
-• Entry / Exit
-• Ergebnis in R oder %
-• Was lief gut, was nehme ich mit?
-
-Kein Angeben, kein Auslachen. 🤝
-```
-
-### ❓ Q&A – erster Beitrag
-```text
-❓ Q&A
-
-Keine Frage ist zu klein. Admins und erfahrene Mitglieder helfen dir.
-
-Bevor du fragst: Schau kurz ins FAQ beim Bot (@GoldTraderBenBot → ❓ FAQ).
-```
-
-### ☕ Off-Topic – erster Beitrag
-```text
-☕ OFF-TOPIC
-
-Alles, was nichts mit Trading zu tun hat: Sport, Musik, Setup-Fotos, Memes (nicht übertreiben 😄).
-
-Die Regeln gelten trotzdem: respektvoll bleiben, keine Werbung.
-```
-
-## Angepinnte Beiträge in den Kanälen
-
-### Signals-Kanal – angepinnter Beitrag
-```text
-📈 SO LIEST DU UNSERE SIGNALE
-
-🟢 BUY = auf steigende Kurse
-🔴 SELL = auf fallende Kurse
-
-📍 Entry – Einstiegspreis oder -Zone
+So liest du ein Signal
+🟢 BUY = auf steigende Kurse · 🔴 SELL = auf fallende
+📍 Entry – Einstiegszone
 🛑 Stop – hier wird der Trade geschlossen, wenn er nicht aufgeht
 🎯 TP1/2/3 – Gewinnziele
-Pips – Abstand zum Entry (1 $ = 10 Pips)
-R – Chance im Verhältnis zum Risiko (2R = doppelter Gewinn im Vergleich zum Risiko)
+R – Gewinn im Verhältnis zum Risiko (2R = doppelt so viel wie riskiert)
 
-UPDATES kommen immer als Antwort direkt unter dem Signal:
-🎯 TP erreicht · 🛑 Stop · ⚖️ Break-Even · ❌ Storniert
-
-GOLDENE REGELN
-1. Max. 1–2 % deines Kontos pro Trade riskieren
+Goldene Regeln
+1. Max. 1–2 % deines Kontos pro Trade
 2. Immer mit Stop-Loss
 3. Bei TP1: Teilgewinn + Stop auf Entry
 4. Kein Signal ist eine Garantie
 
-📊 Performance & FAQ: @GoldTraderBenBot
-⚠️ Keine Finanzberatung.
-```
-
-### News-Kanal – angepinnter Beitrag
-```text
-👋 WILLKOMMEN BEI GOLDTRADERBEN
-
-Hier bekommst du alle wichtigen Ankündigungen, Markt-Updates und jeden Sonntag den Wochenausblick.
-
-Unsere Kanäle:
-📣 News – du bist hier
-📈 Signals – Setups mit Entry, Stop & Zielen
-💬 Community – Austausch in Themen
-
-🤖 Alles mit einem Klick: @GoldTraderBenBot
-
-⚠️ Keine Finanzberatung.
+💬 Fragen & Austausch: Community → 📈 Signal-Talk
+⚠️ Meinung, keine Anlageberatung. Trading birgt hohe Verlustrisiken.
 ```
 
 ## Vorlagen für deine Posts
 
-### Wochenausblick (Sonntag, News-Kanal)
+### Wochenausblick (Sonntag, Kanal)
 ```text
 🗓 WOCHENAUSBLICK · KW __
 
@@ -335,5 +230,5 @@ Gute Trading-Woche! 💪
 
 Thema: 
 
-Fragen vorab gerne in ❓ Q&A. Bis dann! 👋
+Fragen vorab gerne in ❓ Fragen. Bis dann! 👋
 ```

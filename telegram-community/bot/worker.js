@@ -46,13 +46,10 @@
 const TEXT = {
   home: `<b>Willkommen bei {brand}</b> 👋
 
-Hier bekommst du alles rund ums Trading – sauber sortiert an einem Ort:
+Gold-Signale (XAU/USD) mit klarem Entry, Stop und Zielen – jeder Trade transparent mit Ergebnis, auch die Verluste. Kostenlos.
 
-📈 <b>Signals</b> – Setups mit Entry, Stop & Zielen
-📣 <b>News</b> – Ankündigungen & Markt-Updates
-💬 <b>Community</b> – Talk, Charts, Education & Q&A
-
-<b>Tipp:</b> Über „📂 Alles beitreten“ bekommst du alle Kanäle mit einem einzigen Tipp.
+📈 <b>Kanal</b> – Signale, Updates & Tages-Recap
+💬 <b>Community</b> – Austausch, Gold-Briefing, Fragen & Challenges
 
 Wähle unten aus 👇`,
 
@@ -62,13 +59,15 @@ Wähle unten aus 👇`,
 
 2️⃣ <b>Kein Spam & keine Werbung</b> – Keine fremden Gruppen, Referral-Links oder Angebote per DM.
 
-3️⃣ <b>Richtiges Topic</b> – Charts in 📊 Chart-Analysen, Fragen in ❓ Q&A, Smalltalk in ☕ Off-Topic.
+3️⃣ <b>Richtiges Thema</b> – Signale & Charts in 📈 Signal-Talk, Fragen in ❓ Fragen, Smalltalk in 💬 Talk.
 
 4️⃣ <b>Inhalte bleiben hier</b> – Signale nicht weiterverkaufen oder in andere Gruppen kopieren.
 
-5️⃣ <b>Eigenverantwortung</b> – Jeder Trade ist deine Entscheidung. Riskiere nur, was du verlieren kannst.
+5️⃣ <b>Keine persönlichen Tipps</b> – Signale sind eine öffentliche Meinung, keine Beratung für dein Konto. Fragen dazu bitte offen in ❓ Fragen, nicht per DM.
 
-6️⃣ <b>Admins schreiben dich nie zuerst an</b> – Wer dir per DM „Investments“ anbietet, ist ein Betrüger. Blockieren & melden.
+6️⃣ <b>Eigenverantwortung</b> – Jeder Trade ist deine Entscheidung. Riskiere nur, was du verlieren kannst.
+
+7️⃣ <b>Admins schreiben dich nie zuerst an</b> – Wer dir per DM „Investments“ anbietet, ist ein Betrüger. Blockieren & melden.
 
 Verstöße ➜ Verwarnung, Stummschaltung oder Bann.`,
 
@@ -92,7 +91,10 @@ Faustregel: max. 1–2 % deines Kontos. Positionsgröße = Risiko in € ÷ Abst
 Üblich: Teilgewinn sichern und den Stop auf Entry ziehen. Updates kommen als Antwort direkt unter dem Signal.
 
 <b>Wo stelle ich Fragen?</b>
-Im Topic ❓ Q&A der Community.
+Im Thema ❓ Fragen der Community.
+
+<b>Wie viele Signale kommen?</b>
+Nur Setups, die ich selbst trade – Montag bis Freitag. Ein neuer Einstieg ins gleiche Setup kommt als Update unter das Signal, nicht als neues Signal.
 
 <b>Ich habe eine komische DM bekommen?</b>
 Ignorieren, blockieren, melden. Admins schreiben nie zuerst.`,
@@ -100,9 +102,9 @@ Ignorieren, blockieren, melden. Admins schreiben nie zuerst.`,
   welcomeGroup: `👋 Willkommen, {names}!
 
 Schön, dass du bei <b>{brand}</b> bist. So startest du:
-1. 📜 Regeln lesen
-2. 🙋 Kurz im Topic <b>Vorstellung</b> Hallo sagen
-3. 📈 Den Signals-Kanal abonnieren`,
+1. 📌 Kurz <b>Start hier</b> lesen
+2. 🙋 Hier in <b>Vorstellung</b> Hallo sagen
+3. 📈 Den Kanal mit den Signalen abonnieren`,
 
   joinRequest: `👋 Hey {name}!
 
@@ -306,7 +308,7 @@ async function memberCounts(c) {
   const chats = [['community', c.groupId], ['signals', c.signalsId], ['news', c.newsId], ['challenge', c.challengeId]];
   const out = {};
   await Promise.all(chats.map(async ([k, id]) => {
-    if (!id) return;
+    if (!id || (k === 'challenge' && id === c.groupId)) return;
     const r = await tg(c, 'getChatMemberCount', { chat_id: id });
     if (r.ok) out[k] = r.result;
   }));
@@ -739,7 +741,7 @@ async function homeKb(c) {
   const rows = [];
   if (L.folder) rows.push([{ text: '📂 Alles beitreten', url: L.folder }]);
   const chats = [];
-  if (L.signals) chats.push({ text: '📈 Signals', url: L.signals });
+  if (L.signals) chats.push({ text: '📈 Kanal: Signale & News', url: L.signals });
   if (L.news) chats.push({ text: '📣 News', url: L.news });
   if (chats.length) rows.push(chats);
   if (L.community) rows.push([{ text: '💬 Community', url: L.community }]);
@@ -817,7 +819,7 @@ async function welcomeMembers(c, chatId, users) {
   const names = users.map((u) => `<a href="tg://user?id=${u.id}">${esc(u.first_name || 'Trader')}</a>`).join(', ');
   const bot = await botUsername(c);
   const row = [{ text: '📜 Regeln', url: `https://t.me/${bot}?start=rules` }];
-  if (c.links.signals) row.push({ text: '📈 Signals', url: c.links.signals });
+  if (c.links.signals) row.push({ text: '📈 Zum Kanal', url: c.links.signals });
   const extra = { reply_markup: { inline_keyboard: [row] } };
   if (c.topics.welcome) extra.message_thread_id = c.topics.welcome;
   return send(c, chatId, fill(c, TEXT.welcomeGroup, { names }), extra);
@@ -1175,7 +1177,7 @@ async function editText(c, msg, text, kb) {
 
 const TARGETS = {
   news: { label: '📣 News', chat: (c) => c.newsId },
-  signals: { label: '📈 Signals', chat: (c) => c.signalsId },
+  signals: { label: '📈 Kanal', chat: (c) => c.signalsId },
   community: { label: '💬 Community', chat: (c) => c.groupId, topic: (c) => c.topics.announce },
 };
 
@@ -1825,7 +1827,7 @@ async function sendBriefing(c, force = false) {
   L.push('🎯 Plane deinen Trade – trade deinen Plan.');
 
   const row = [{ text: '📅 Wirtschaftskalender', url: 'https://www.forexfactory.com/calendar' }];
-  if (c.links.signals) row.push({ text: '📈 Signals', url: c.links.signals });
+  if (c.links.signals) row.push({ text: '📈 Zum Kanal', url: c.links.signals });
   const extra = { reply_markup: { inline_keyboard: [row] } };
   if (c.topics.news) extra.message_thread_id = c.topics.news;
   const r = await send(c, c.groupId, L.join('\n'), extra);
@@ -1838,18 +1840,18 @@ async function sendBriefing(c, force = false) {
 
 // Jede Woche kommt die nächste Aufgabe dran (nach Kalenderwoche).
 const CHALLENGES = [
-  { title: '🎯 Level-Jäger', task: 'Markiere auf dem 4H-Chart von Gold die 3 wichtigsten Support- und Widerstands-Level für diese Woche.', where: '📊 Chart-Analysen' },
-  { title: '📓 Journal-Woche', task: 'Dokumentiere diese Woche jeden Trade (auch Demo): Entry, SL, TP, Grund und wie du dich gefühlt hast.', where: '🏆 Wins & Losses' },
-  { title: '🛑 Stop-Loss-Disziplin', task: '5 Tage lang: kein Trade ohne Stop-Loss – und der Stop wird nie vergrößert. Schaffst du es?', where: '🏆 Wins & Losses' },
-  { title: '🇬🇧 Session-Beobachter', task: 'Beobachte jeden Tag die London-Eröffnung (09:00). Notiere: In welche Richtung lief Gold in der ersten Stunde?', where: '📊 Chart-Analysen' },
+  { title: '🎯 Level-Jäger', task: 'Markiere auf dem 4H-Chart von Gold die 3 wichtigsten Support- und Widerstands-Level für diese Woche.', where: '🏆 Challenges' },
+  { title: '📓 Journal-Woche', task: 'Dokumentiere diese Woche jeden Trade (auch Demo): Entry, SL, TP, Grund und wie du dich gefühlt hast.', where: '🏆 Challenges' },
+  { title: '🛑 Stop-Loss-Disziplin', task: '5 Tage lang: kein Trade ohne Stop-Loss – und der Stop wird nie vergrößert. Schaffst du es?', where: '🏆 Challenges' },
+  { title: '🇬🇧 Session-Beobachter', task: 'Beobachte jeden Tag die London-Eröffnung (09:00). Notiere: In welche Richtung lief Gold in der ersten Stunde?', where: '🏆 Challenges' },
   { title: '📅 News-Detektiv', task: 'Finde die 3 wichtigsten US-Termine dieser Woche und erkläre in einem Satz, wie sie Gold bewegen könnten.', where: '📰 Markt & News' },
-  { title: '🔁 Backtest-Woche', task: 'Such im Gold-Chart der letzten 2 Monate 10 Beispiele für dein Lieblings-Setup. Wie viele davon wären Gewinner gewesen?', where: '📊 Chart-Analysen' },
-  { title: '🧮 Lotgrößen-Profi', task: 'Berechne für 3 Trades deine Lotgröße bei 1 % Risiko. Poste deine Rechnung – wir prüfen gemeinsam.', where: '❓ Q&A' },
-  { title: '🧘 Geduld-Challenge', task: 'Maximal 3 Trades in der ganzen Woche – nur deine besten A+-Setups. Qualität statt Quantität.', where: '🏆 Wins & Losses' },
-  { title: '📐 Trend-Check', task: 'Zeichne den Trend auf dem Tages- und dem 1H-Chart. Zeigen beide in dieselbe Richtung?', where: '📊 Chart-Analysen' },
-  { title: '🔍 Fehler-Analyse', task: 'Nimm deinen schlechtesten Trade des Monats und schreib 3 Dinge auf, die du daraus gelernt hast.', where: '🏆 Wins & Losses' },
+  { title: '🔁 Backtest-Woche', task: 'Such im Gold-Chart der letzten 2 Monate 10 Beispiele für dein Lieblings-Setup. Wie viele davon wären Gewinner gewesen?', where: '🏆 Challenges' },
+  { title: '🧮 Lotgrößen-Profi', task: 'Berechne für 3 Trades deine Lotgröße bei 1 % Risiko. Poste deine Rechnung – wir prüfen gemeinsam.', where: '🏆 Challenges' },
+  { title: '🧘 Geduld-Challenge', task: 'Maximal 3 Trades in der ganzen Woche – nur deine besten A+-Setups. Qualität statt Quantität.', where: '🏆 Challenges' },
+  { title: '📐 Trend-Check', task: 'Zeichne den Trend auf dem Tages- und dem 1H-Chart. Zeigen beide in dieselbe Richtung?', where: '🏆 Challenges' },
+  { title: '🔍 Fehler-Analyse', task: 'Nimm deinen schlechtesten Trade des Monats und schreib 3 Dinge auf, die du daraus gelernt hast.', where: '🏆 Challenges' },
   { title: '📝 Mein Trading-Plan', task: 'Schreib deinen Trading-Plan in 5 Sätzen: Wann tradest du, welches Setup, wie viel Risiko, welche Regeln?', where: '💬 Talk' },
-  { title: '💶 Demo-Sprint', task: 'Starte ein Demo-Konto mit 600 € und versuche, die Woche mit max. 1 % Risiko pro Trade im Plus zu beenden.', where: '🏆 Wins & Losses' },
+  { title: '💶 Demo-Sprint', task: 'Starte ein Demo-Konto und versuche, die Woche mit max. 1 % Risiko pro Trade im Plus zu beenden.', where: '🏆 Challenges' },
 ];
 
 // Quiz-Fragen: die erste Antwort ist immer die richtige (wird beim Senden gemischt).
@@ -1857,7 +1859,7 @@ const QUIZ = [
   { q: 'Wie viele Pips sind 1 $ Bewegung bei Gold (XAU/USD)?', a: ['10 Pips', '1 Pip', '100 Pips', '0,1 Pips'], e: 'In den meisten Gold-Signalgruppen gilt: 1 Pip = 0,10 $, also 1 $ = 10 Pips. Manche Broker zählen anders – check deinen.' },
   { q: 'Welcher US-Termin bewegt Gold oft am stärksten?', a: ['NFP (Arbeitsmarktbericht)', 'Ifo-Index Deutschland', 'Einzelhandel Japan', 'Öl-Lagerbestände'], e: 'NFP kommt meist am 1. Freitag im Monat um 14:30 Uhr deutscher Zeit – Gold kann dann in Sekunden stark springen.' },
   { q: 'Was passiert mit Gold oft, wenn der US-Dollar stark steigt?', a: ['Gold fällt eher', 'Gold steigt eher', 'Gold wird nicht gehandelt', 'Gold verdoppelt sich'], e: 'Gold wird in Dollar gehandelt. Ein starker Dollar drückt den Goldpreis oft – aber nicht immer.' },
-  { q: 'Konto 600 €, Risiko 1 % pro Trade. Wie viel darfst du riskieren?', a: ['6 €', '60 €', '1 €', '12 €'], e: '1 % von 600 € = 6 €. So überlebst du auch eine Serie von Verlusten.' },
+  { q: 'Konto 1.000 €, Risiko 1 % pro Trade. Wie viel darfst du riskieren?', a: ['10 €', '100 €', '1 €', '20 €'], e: '1 % von 1.000 € = 10 €. So überlebst du auch eine Serie von Verlusten.' },
   { q: 'Was bedeutet „2R“ bei einem Trade?', a: ['Gewinn = 2× dein Risiko', '2 % Gewinn', 'Zwei Trades gleichzeitig', 'Hebel 2'], e: 'R = dein Risiko (Abstand Entry ➜ Stop). 2R heißt: doppelt so viel Gewinn wie Risiko.' },
   { q: 'Wann öffnet London (deutsche Zeit)?', a: ['09:00 Uhr', '15:30 Uhr', '01:00 Uhr', '12:00 Uhr'], e: 'London öffnet um 09:00 deutscher Zeit – oft startet dann die erste große Bewegung des Tages.' },
   { q: 'Wofür steht CPI?', a: ['Verbraucherpreise (Inflation)', 'Zinsentscheid der FED', 'Arbeitsmarktbericht', 'Goldreserven der USA'], e: 'CPI misst die Inflation. Überraschende Zahlen bewegen Zinserwartungen – und damit Gold.' },
@@ -2288,9 +2290,9 @@ async function runSetup(c, origin) {
   if (!c.admins.length) ok('ADMIN_IDS', false, 'Noch leer. Schreib dem Bot /id, trag die Zahl als ADMIN_IDS ein und lade diese Seite neu.');
 
   await tg(c, 'setMyDescription', {
-    description: `📈 Der offizielle Bot von ${c.brand}.\n\nHier bekommst du:\n• Zugang zu allen Kanälen & Gruppen\n• Signals mit Entry, Stop & Zielen\n• Regeln, FAQ & Performance\n\nTippe auf „Starten“ 👇`,
+    description: `📈 Der offizielle Bot von ${c.brand}.\n\nGold-Signale (XAU/USD) mit klarem Entry, Stop und Zielen – jeder Trade transparent, auch die Verluste.\n\nHier bekommst du:\n• Kanal & Community mit einem Tipp\n• Regeln, FAQ & Performance\n• Lot-Rechner\n\nTippe auf „Starten“ 👇`,
   });
-  await tg(c, 'setMyShortDescription', { short_description: `Dein Zugang zu ${c.brand}: Signals, News & Community – alles an einem Ort. 📈` });
+  await tg(c, 'setMyShortDescription', { short_description: `Gold-Signale mit Entry, Stop & Zielen – transparent, auch die Verluste. Kanal & Community: hier entlang 📈` });
   ok('Bot-Beschreibung gesetzt', true);
 
   for (const [label, chat] of [['Community-Gruppe', c.groupId], ['Signals-Kanal', c.signalsId], ['News-Kanal', c.newsId]]) {

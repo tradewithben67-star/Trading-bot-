@@ -48,8 +48,8 @@ const TEXT = {
 
 Gold-Signale (XAU/USD) mit klarem Entry, Stop und Zielen – jeder Trade transparent mit Ergebnis, auch die Verluste. Kostenlos.
 
-📈 <b>Kanal</b> – Signale, Updates & Tages-Recap
-💬 <b>Community</b> – Austausch, Gold-Briefing, Fragen & Challenges
+📈 <b>Kanal</b> – Signale, Gold-Briefing, Updates & Recaps
+💬 <b>Community</b> – Austausch, Fragen & Tagesumfrage
 
 Wähle unten aus 👇`,
 
@@ -88,13 +88,13 @@ Entry = Einstiegsbereich · Stop = Stop-Loss · TP = Gewinnziel. „2R“ heißt
 Faustregel: max. 1–2 % deines Kontos. Positionsgröße = Risiko in € ÷ Abstand zum Stop.
 
 <b>Was mache ich bei TP1?</b>
-Üblich: Teilgewinn sichern und den Stop auf Entry ziehen. Updates kommen als Antwort direkt unter dem Signal.
+Teilgewinn sichern und den Stop auf Entry ziehen. Manchmal sichere ich schon früher ab, wenn der Markt kippt – das steht dann immer als Update direkt unter dem Signal.
 
 <b>Wo stelle ich Fragen?</b>
 Im Thema ❓ Fragen der Community.
 
 <b>Wie viele Signale kommen?</b>
-Nur Setups, die ich selbst trade – Montag bis Freitag. Ein neuer Einstieg ins gleiche Setup kommt als Update unter das Signal, nicht als neues Signal.
+Nur Setups, die ich selbst trade – werktags zwischen 9 und 18 Uhr. Ein neuer Einstieg ins gleiche Setup kommt als Update unter das Signal, nicht als neues Signal.
 
 <b>Ich habe eine komische DM bekommen?</b>
 Ignorieren, blockieren, melden. Admins schreiben nie zuerst.`,
@@ -103,7 +103,7 @@ Ignorieren, blockieren, melden. Admins schreiben nie zuerst.`,
 
 Schön, dass du bei <b>{brand}</b> bist. So startest du:
 1. 📌 Kurz <b>Start hier</b> lesen
-2. 🙋 Hier in <b>Vorstellung</b> Hallo sagen
+2. 🙋 Sag kurz Hallo – gleich hier im <b>Talk</b>
 3. 📈 Den Kanal mit den Signalen abonnieren`,
 
   joinRequest: `👋 Hey {name}!
@@ -145,7 +145,8 @@ Schick mir einfach Text, Foto, Video oder Sprachnachricht ➜ ich frage, wohin d
 <b>Weitere</b>
 /offen – laufende Signale
 /stats – Performance
-/briefing – Gold-Briefing jetzt senden
+/briefing – Gold-Briefing jetzt im Kanal senden
+/umfrage – Tagesumfrage jetzt in der Community senden
 /challenge – Wochen-Challenge + Prognose jetzt senden
 /quiz – Prognose-Auflösung + Quiz jetzt senden
 /vola – Gold-Volatilität jetzt prüfen (nur für dich)
@@ -237,7 +238,7 @@ export default {
     // Freitag-Nachmittag (UTC) = Wochenrückblick, alles andere = Morgen-Briefing
     // Jeder Cron hat seine Aufgabe (Uhrzeiten in UTC)
     const jobs = {
-      '30 6 * * MON-FRI': () => sendBriefing(c),
+      '30 6 * * MON-FRI': () => Promise.all([sendBriefing(c), sendDailyPoll(c)]),
       '0 7 * * MON': () => sendMondayChallenge(c),
       '0 16 * * FRI': () => sendFridayChallenge(c),
       '0 17 * * FRI': () => sendWeeklyRecap(c),
@@ -246,7 +247,7 @@ export default {
     const job = jobs[event.cron];
     if (job) ctx.waitUntil(job());
     else if (t.getUTCDay() === 5 && t.getUTCHours() >= 12) ctx.waitUntil(sendWeeklyRecap(c));
-    else ctx.waitUntil(sendBriefing(c));
+    else ctx.waitUntil(Promise.all([sendBriefing(c), sendDailyPoll(c)]));
   },
 };
 
@@ -701,7 +702,11 @@ async function onPrivate(c, msg) {
       return send(c, msg.chat.id, await openSignalsText(c));
     case 'briefing': {
       const r = await sendBriefing(c, true);
-      return send(c, msg.chat.id, r ? '✅ Briefing gesendet.' : '⚠️ Kein Ziel: COMMUNITY_GROUP_ID fehlt.');
+      return send(c, msg.chat.id, r ? '✅ Briefing im Kanal gesendet.' : '⚠️ Kein Ziel: SIGNALS_CHANNEL_ID fehlt.');
+    }
+    case 'umfrage': {
+      const r = await sendDailyPoll(c, true);
+      return send(c, msg.chat.id, r ? '✅ Tagesumfrage in der Community gesendet.' : '⚠️ Umfrage konnte nicht gesendet werden.');
     }
     case 'rueckblick': {
       const r = await sendWeeklyRecap(c);
@@ -1356,11 +1361,11 @@ function renderSignal(c, sig) {
     L.push(`🎯 <b>TP${i + 1}</b>     <code>${esc(t)}</code>  <i>(${m.tps[i].dist} · ${num1(m.tps[i].r)}R)</i>`);
   });
   L.push(LINE);
-  if (sig.note) L.push(`📝 ${esc(sig.note)}`, '');
-  L.push(`⚖️ Risiko max. 1–2 % pro Trade${sig.tps.length > 1 ? '\n🛡 Bei TP1 Stop auf Entry ziehen' : ''}`);
+  if (sig.note) L.push(`💡 <b>Warum:</b> ${esc(sig.note)}`, '');
+  L.push(`⚖️ Risiko max. 1–2 % pro Trade${sig.tps.length > 1 ? '\n🛡 Stop auf Entry spätestens bei TP1 – Update kommt hier' : ''}`);
   L.push('');
   L.push(`#${sig.tag} #${dirLabel(sig)}`);
-  L.push(`<i>⚠️ Keine Finanzberatung · ${esc(c.brand)}</i>`);
+  L.push(`<i>Meinung, keine Anlageberatung · ${esc(c.brand)}</i>`);
   return L.join('\n');
 }
 
@@ -1368,7 +1373,8 @@ async function previewSignal(c, msg) {
   if (!c.signalsId) return send(c, msg.chat.id, '⚠️ SIGNALS_CHANNEL_ID ist noch nicht eingestellt.');
   const sig = parseSignal(msg.text, sigOpts(c));
   if (sig.error) return send(c, msg.chat.id, `❌ ${sig.error}\n\n${SIGNAL_USAGE}`);
-  return send(c, msg.chat.id, `👀 <b>Vorschau</b> – so erscheint es im Kanal:\n\n${renderSignal(c, sig)}`, {
+  const hint = sig.note ? '' : '\n\n💡 <i>Tipp: Häng mit <code>| Grund</code> kurz an, warum du den Trade nimmst – z. B. <code>| Retest 4150 nach Ausbruch</code>.</i>';
+  return send(c, msg.chat.id, `👀 <b>Vorschau</b> – so erscheint es im Kanal:\n\n${renderSignal(c, sig)}${hint}`, {
     reply_parameters: { message_id: msg.message_id },
     reply_markup: {
       inline_keyboard: [[
@@ -1805,7 +1811,8 @@ async function goldPrice() {
 const usd = (n) => '$' + Number(n).toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 
 async function sendBriefing(c, force = false) {
-  if ((!c.briefing && !force) || !c.groupId) return false;
+  const target = c.signalsId || c.groupId;
+  if ((!c.briefing && !force) || !target) return false;
   const { price, change } = await goldPrice();
 
   const day = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Berlin' });
@@ -1827,10 +1834,24 @@ async function sendBriefing(c, force = false) {
   L.push('🎯 Plane deinen Trade – trade deinen Plan.');
 
   const row = [{ text: '📅 Wirtschaftskalender', url: 'https://www.forexfactory.com/calendar' }];
-  if (c.links.signals) row.push({ text: '📈 Zum Kanal', url: c.links.signals });
+  if (c.links.community) row.push({ text: '💬 Community', url: c.links.community });
   const extra = { reply_markup: { inline_keyboard: [row] } };
-  if (c.topics.news) extra.message_thread_id = c.topics.news;
-  const r = await send(c, c.groupId, L.join('\n'), extra);
+  if (target === c.groupId && c.topics.news) extra.message_thread_id = c.topics.news;
+  const r = await send(c, target, L.join('\n'), extra);
+  return r.ok;
+}
+
+// Tagesumfrage in der Community (Di–Fr; montags kommt die Wochen-Prognose der Challenge)
+async function sendDailyPoll(c, force = false) {
+  if (!c.groupId) return false;
+  if (!force && new Date().getUTCDay() === 1) return false;
+  const r = await tg(c, 'sendPoll', {
+    chat_id: c.groupId,
+    question: '🥇 Gold heute – wohin geht die Reise?',
+    options: ['📈 Hoch', '📉 Runter', '↔️ Seitwärts', '👀 Ich schaue nur zu'].map((text) => ({ text })),
+    is_anonymous: false,
+    disable_notification: true,
+  });
   return r.ok;
 }
 
@@ -1840,18 +1861,18 @@ async function sendBriefing(c, force = false) {
 
 // Jede Woche kommt die nächste Aufgabe dran (nach Kalenderwoche).
 const CHALLENGES = [
-  { title: '🎯 Level-Jäger', task: 'Markiere auf dem 4H-Chart von Gold die 3 wichtigsten Support- und Widerstands-Level für diese Woche.', where: '🏆 Challenges' },
-  { title: '📓 Journal-Woche', task: 'Dokumentiere diese Woche jeden Trade (auch Demo): Entry, SL, TP, Grund und wie du dich gefühlt hast.', where: '🏆 Challenges' },
-  { title: '🛑 Stop-Loss-Disziplin', task: '5 Tage lang: kein Trade ohne Stop-Loss – und der Stop wird nie vergrößert. Schaffst du es?', where: '🏆 Challenges' },
-  { title: '🇬🇧 Session-Beobachter', task: 'Beobachte jeden Tag die London-Eröffnung (09:00). Notiere: In welche Richtung lief Gold in der ersten Stunde?', where: '🏆 Challenges' },
+  { title: '🎯 Level-Jäger', task: 'Markiere auf dem 4H-Chart von Gold die 3 wichtigsten Support- und Widerstands-Level für diese Woche.', where: '💬 Talk' },
+  { title: '📓 Journal-Woche', task: 'Dokumentiere diese Woche jeden Trade (auch Demo): Entry, SL, TP, Grund und wie du dich gefühlt hast.', where: '💬 Talk' },
+  { title: '🛑 Stop-Loss-Disziplin', task: '5 Tage lang: kein Trade ohne Stop-Loss – und der Stop wird nie vergrößert. Schaffst du es?', where: '💬 Talk' },
+  { title: '🇬🇧 Session-Beobachter', task: 'Beobachte jeden Tag die London-Eröffnung (09:00). Notiere: In welche Richtung lief Gold in der ersten Stunde?', where: '💬 Talk' },
   { title: '📅 News-Detektiv', task: 'Finde die 3 wichtigsten US-Termine dieser Woche und erkläre in einem Satz, wie sie Gold bewegen könnten.', where: '📰 Markt & News' },
-  { title: '🔁 Backtest-Woche', task: 'Such im Gold-Chart der letzten 2 Monate 10 Beispiele für dein Lieblings-Setup. Wie viele davon wären Gewinner gewesen?', where: '🏆 Challenges' },
-  { title: '🧮 Lotgrößen-Profi', task: 'Berechne für 3 Trades deine Lotgröße bei 1 % Risiko. Poste deine Rechnung – wir prüfen gemeinsam.', where: '🏆 Challenges' },
-  { title: '🧘 Geduld-Challenge', task: 'Maximal 3 Trades in der ganzen Woche – nur deine besten A+-Setups. Qualität statt Quantität.', where: '🏆 Challenges' },
-  { title: '📐 Trend-Check', task: 'Zeichne den Trend auf dem Tages- und dem 1H-Chart. Zeigen beide in dieselbe Richtung?', where: '🏆 Challenges' },
-  { title: '🔍 Fehler-Analyse', task: 'Nimm deinen schlechtesten Trade des Monats und schreib 3 Dinge auf, die du daraus gelernt hast.', where: '🏆 Challenges' },
+  { title: '🔁 Backtest-Woche', task: 'Such im Gold-Chart der letzten 2 Monate 10 Beispiele für dein Lieblings-Setup. Wie viele davon wären Gewinner gewesen?', where: '💬 Talk' },
+  { title: '🧮 Lotgrößen-Profi', task: 'Berechne für 3 Trades deine Lotgröße bei 1 % Risiko. Poste deine Rechnung – wir prüfen gemeinsam.', where: '💬 Talk' },
+  { title: '🧘 Geduld-Challenge', task: 'Maximal 3 Trades in der ganzen Woche – nur deine besten A+-Setups. Qualität statt Quantität.', where: '💬 Talk' },
+  { title: '📐 Trend-Check', task: 'Zeichne den Trend auf dem Tages- und dem 1H-Chart. Zeigen beide in dieselbe Richtung?', where: '💬 Talk' },
+  { title: '🔍 Fehler-Analyse', task: 'Nimm deinen schlechtesten Trade des Monats und schreib 3 Dinge auf, die du daraus gelernt hast.', where: '💬 Talk' },
   { title: '📝 Mein Trading-Plan', task: 'Schreib deinen Trading-Plan in 5 Sätzen: Wann tradest du, welches Setup, wie viel Risiko, welche Regeln?', where: '💬 Talk' },
-  { title: '💶 Demo-Sprint', task: 'Starte ein Demo-Konto und versuche, die Woche mit max. 1 % Risiko pro Trade im Plus zu beenden.', where: '🏆 Challenges' },
+  { title: '💶 Demo-Sprint', task: 'Starte ein Demo-Konto und versuche, die Woche mit max. 1 % Risiko pro Trade im Plus zu beenden.', where: '💬 Talk' },
 ];
 
 // Quiz-Fragen: die erste Antwort ist immer die richtige (wird beim Senden gemischt).
@@ -2049,7 +2070,7 @@ function sessionReason(ms) {
 }
 
 async function checkVolatility(c, opts = {}) {
-  if (!opts.dry && (!c.volAlerts || !c.groupId)) return { ok: false };
+  if (!opts.dry && (!c.volAlerts || !(c.signalsId || c.groupId))) return { ok: false };
   let candles;
   try {
     candles = await goldCandles15m();
@@ -2083,6 +2104,9 @@ async function checkVolatility(c, opts = {}) {
     return { ok: true, text: [`⚡ <b>Gold-Volatilität (Test)</b>`, ...stats, '', verdict, `<i>${src}</i>`, fresh ? '' : '<i>Hinweis: Die letzte Kerze ist älter – Markt evtl. geschlossen.</i>'].join('\n') };
   }
   if (factor < c.volFactor || !fresh) return { ok: true, alerted: false, factor };
+  // Nachtruhe: keine Alarme zwischen 21 und 8 Uhr deutscher Zeit
+  const hr = Number(new Date(now).toLocaleString('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Europe/Berlin' }));
+  if (hr < 8 || hr >= 21) return { ok: true, alerted: false, factor, quiet: true };
 
   // nicht doppelt warnen + Pause zwischen Alarmen
   const state = c.kv ? (await c.kv.get('vol', 'json')) || {} : {};
@@ -2113,8 +2137,9 @@ async function checkVolatility(c, opts = {}) {
     '⚠️ Hohe Volatilität – Risiko anpassen, Spreads können steigen.',
     `<i>Daten: Gold-Future (GC) · ${esc(c.brand)}</i>`,
   ].join('\n');
-  const extra = c.topics.news ? { message_thread_id: c.topics.news } : {};
-  const r = await send(c, c.groupId, text, extra);
+  const volTarget = c.signalsId || c.groupId;
+  const extra = volTarget === c.groupId && c.topics.news ? { message_thread_id: c.topics.news } : {};
+  const r = await send(c, volTarget, text, extra);
   if (r.ok && c.kv) await c.kv.put('vol', JSON.stringify({ lastCandle: last.t, lastAlert: now, lastFactor: factor }));
   return { ok: r.ok, alerted: r.ok, factor };
 }
@@ -2184,11 +2209,11 @@ async function sendDailyRecap(c) {
     L.push(LINE);
     if (counted.length) {
       L.push(`Heute: <b>${counted.length}</b> ${counted.length === 1 ? 'Signal' : 'Signale'} · ✅ ${win} · 🛑 ${loss} · ⚖️ ${be}${open ? ` · ⏳ ${open}` : ''}`);
-      L.push(`Ergebnis heute: <b>${fmtR(dayR)}</b>${openR > 0 ? ` (+ ${num1(openR)}R in laufenden Trades gesichert)` : ''}`);
+      L.push(`Ergebnis heute (geschlossen): <b>${fmtR(dayR)}</b>`);
     }
     L.push(`Woche (KW ${kw}): <b>${fmtR(weekR)}</b>`);
   }
-  L.push('', `<i>⚠️ Keine Finanzberatung · ${esc(c.brand)}</i>`);
+  L.push('', `<i>Meinung, keine Anlageberatung · ${esc(c.brand)}</i>`);
   const r = await send(c, c.signalsId, L.join('\n'));
   return r.ok;
 }
@@ -2204,7 +2229,7 @@ async function sendWeeklyRecap(c) {
   const kw = isoWeek(new Date());
   const L = [`📊 <b>Wochenrückblick · KW ${kw}</b>`, LINE, summaryLines(s)];
   if (best) L.push('', `🏆 <b>Top-Trade:</b> ${esc(best.pair)} ${dirLabel(best)} · +${num1(best.r)}R`);
-  L.push(LINE, 'Schönes Wochenende – und denkt dran: Kapital schützen geht vor. 🏖', `<i>⚠️ Keine Finanzberatung · ${esc(c.brand)}</i>`);
+  L.push(LINE, 'Schönes Wochenende – und denkt dran: Kapital schützen geht vor. 🏖', `<i>Meinung, keine Anlageberatung · ${esc(c.brand)}</i>`);
   const r = await send(c, target, L.join('\n'));
   return r.ok;
 }

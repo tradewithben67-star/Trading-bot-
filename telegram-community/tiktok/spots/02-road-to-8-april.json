@@ -1,5 +1,5 @@
 {
- "duration": 30.5,
+ "duration": 29.3,
  "aura": true,
  "slides": [
   {
@@ -168,10 +168,10 @@
   },
   {
    "type": "chart",
-   "title": "600 €.",
-   "sub": "Live. Öffentlich.<br>Gewinne und Verluste.",
+   "title": "Live.",
+   "sub": "Öffentlich.<br>Gewinne und Verluste.",
    "t": 18.3,
-   "end": 22.03
+   "end": 20.9
   },
   {
    "type": "text",
@@ -200,23 +200,23 @@
      "red": false
     }
    ],
-   "t": 22.38,
-   "end": 26.57,
+   "t": 21.25,
+   "end": 25.44,
    "wt": [
-    22.64,
-    22.94,
-    23.74,
-    23.86,
-    24.96,
-    25.2
+    21.51,
+    21.81,
+    22.61,
+    22.73,
+    23.83,
+    24.07
    ]
   },
   {
    "type": "end",
-   "t": 26.87,
+   "t": 25.74,
    "end": 99,
    "cta": "Sei dabei",
-   "small": "Kostenlos · Telegram · Link in der Bio",
+   "small": "Kostenlos · Telegram · @GoldTraderBenBot",
    "tagline": "Das Comeback. Ehrlich &amp; transparent."
   }
  ],
@@ -244,14 +244,14 @@
     14.22
    ],
    [
-    15.21,
+    16.45,
     18.19,
     18.5
    ],
    [
     18.46,
     21.9,
-    22.58
+    21.45
    ]
   ]
  },
@@ -285,12 +285,12 @@
    "soft"
   ],
   [
-   22.72,
+   21.59,
    "big",
    1150
   ],
   [
-   26.87,
+   25.74,
    "end",
    650
   ]

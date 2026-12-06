@@ -65,8 +65,8 @@
    "art": "coins",
    "lines": [
     {
-     "text": "1 % Risiko = 6 € ≈ 6,50 $",
-     "size": 92,
+     "text": "1 % von 1.000 € = 10 € ≈ 11 $",
+     "size": 84,
      "gold": false,
      "sub": false,
      "red": false
@@ -79,14 +79,14 @@
      "red": false
     },
     {
-     "text": "6,50 $ ÷ (5 $ × 100 Unzen)",
+     "text": "11 $ ÷ (5 $ × 100 Unzen)",
      "size": 80,
      "gold": true,
      "sub": false,
      "red": false
     },
     {
-     "text": "≈ 0,01 Lot",
+     "text": "≈ 0,02 Lot",
      "size": 150,
      "gold": true,
      "sub": false,
@@ -129,7 +129,7 @@
    "t": 16.88,
    "end": 99,
    "cta": "Sei dabei",
-   "small": "Kostenlos · Telegram · Link in der Bio",
+   "small": "Kostenlos · Telegram · @GoldTraderBenBot",
    "tagline": "Das Comeback. Ehrlich &amp; transparent."
   }
  ],
@@ -172,7 +172,7 @@
   [
    7.03,
    "big",
-   1361
+   1352
   ],
   [
    9.48,

@@ -1,5 +1,5 @@
 {
- "duration": 16.2,
+ "duration": 15.1,
  "aura": true,
  "slides": [
   {
@@ -43,20 +43,21 @@
      "red": false
     },
     {
-     "text": "bleibe ich.",
-     "size": 150,
+     "text": "bleibe ich live.",
+     "size": 140,
      "gold": true,
      "sub": false,
      "red": false
     }
    ],
    "t": 2.9,
-   "end": 6.05,
+   "end": 6.81,
    "wt": [
     3.02,
     3.8,
     4.36,
-    5.1
+    5.1,
+    5.36
    ]
   },
   {
@@ -65,38 +66,34 @@
    "art": "live",
    "lines": [
     {
-     "text": "Live mit 600 €.",
-     "size": 120,
+     "text": "Jeder Trade",
+     "size": 130,
      "gold": false,
      "sub": false,
      "red": false
     },
     {
-     "text": "Jeder Trade öffentlich.",
-     "size": 104,
+     "text": "öffentlich.",
+     "size": 160,
      "gold": true,
      "sub": false,
      "red": false
     }
    ],
-   "t": 6.4,
-   "end": 10.66,
+   "t": 7.16,
+   "end": 9.56,
    "wt": [
-    6.87,
-    7.29,
-    7.71,
-    8.61,
-    8.97,
-    9.31,
-    9.31
+    7.5,
+    7.86,
+    8.2
    ]
   },
   {
    "type": "end",
-   "t": 10.96,
+   "t": 9.86,
    "end": 99,
    "cta": "Sei dabei",
-   "small": "8. April 2027 · Telegram · Link in der Bio",
+   "small": "8. April 2027 · @GoldTraderBenBot",
    "tagline": "Das Comeback. Ehrlich &amp; transparent."
   }
  ],
@@ -110,18 +107,18 @@
    ],
    [
     0.72,
-    3.12,
+    3.88,
     3.1
    ],
    [
-    3.43,
+    5.3,
     6.94,
-    6.6
+    7.36
    ],
    [
     7.19,
     8.05,
-    12.56
+    11.46
    ]
   ]
  },
@@ -132,16 +129,16 @@
    1343
   ],
   [
-   4.44,
-   "big",
-   1303
-  ],
-  [
-   6.45,
+   2.95,
    "soft"
   ],
   [
-   10.96,
+   8.28,
+   "big",
+   1308
+  ],
+  [
+   9.86,
    "end",
    650
   ]

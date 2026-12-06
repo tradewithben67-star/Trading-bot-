@@ -1,5 +1,5 @@
 {
- "duration": 230.6,
+ "duration": 231.2,
  "aura": true,
  "slides": [
   {
@@ -38,35 +38,25 @@
    "type": "chapter",
    "n": "01",
    "title": "Der Aufbau",
-   "sub": "Ein Ordner. Alles drin.",
+   "sub": "Ein Kanal. Eine Community.",
    "t": 9.0,
    "end": 11.6
   },
   {
    "type": "bullets",
-   "title": "Deine Kanäle",
+   "title": "So einfach ist es",
    "sub": "",
    "size": 100,
    "items": [
     [
-     "📣",
-     "News",
-     "Ankündigungen & Wochenausblick"
-    ],
-    [
      "📈",
-     "Signals",
-     "Nur Signale – und ihre Updates"
+     "Kanal",
+     "Signale, Briefing, Updates & Recaps"
     ],
     [
      "💬",
      "Community",
-     "Austausch, sortiert in Themen"
-    ],
-    [
-     "🏆",
-     "Challenges",
-     "Aufgaben, Prognose & Quiz"
+     "Austausch, Fragen & Tagesumfrage"
     ],
     [
      "🤖",
@@ -77,23 +67,23 @@
    "step": 0.6,
    "top": 520,
    "t": 12.05,
-   "end": 20.05
+   "end": 18.85
   },
   {
    "type": "phone",
    "screen": "topics",
-   "title": "Sauber sortiert.",
-   "sub": "Jedes Thema hat seinen Platz.",
-   "t": 20.5,
-   "end": 26.5
+   "title": "Nur 4 Themen.",
+   "sub": "Kein Suchen – alles an seinem Platz.",
+   "t": 19.3,
+   "end": 25.3
   },
   {
    "type": "chapter",
    "n": "02",
    "title": "Beitreten",
    "sub": "In unter einer Minute.",
-   "t": 27.4,
-   "end": 30.0
+   "t": 26.2,
+   "end": 28.8
   },
   {
    "type": "bullets",
@@ -102,41 +92,41 @@
    "size": 100,
    "items": [
     [
-     "🔗",
-     "Link öffnen",
-     "Ein Ordner-Link – alle Kanäle auf einmal"
+     "📈",
+     "Kanal",
+     "Link öffnen – sofort drin"
+    ],
+    [
+     "💬",
+     "Community",
+     "Beitritt anfragen"
     ],
     [
      "📜",
      "Regeln bestätigen",
      "Der Bot schickt sie dir kurz zu"
-    ],
-    [
-     "✅",
-     "Automatisch freigeschaltet",
-     "Kein Warten auf einen Admin"
     ]
    ],
    "step": 0.6,
    "top": 520,
-   "t": 30.45,
-   "end": 36.65
+   "t": 29.25,
+   "end": 35.45
   },
   {
    "type": "phone",
    "screen": "join",
    "title": "Ein Tipp. Fertig.",
    "sub": "Spam-Bots bleiben draußen.",
-   "t": 37.1,
-   "end": 42.9
+   "t": 35.9,
+   "end": 41.7
   },
   {
    "type": "chapter",
    "n": "03",
    "title": "Signale lesen",
    "sub": "Jede Zeile hat eine Bedeutung.",
-   "t": 43.8,
-   "end": 46.4
+   "t": 42.6,
+   "end": 45.2
   },
   {
    "type": "phone",
@@ -169,15 +159,15 @@
      "sub": "Mit Pips und Chance-Risiko (R)."
     }
    ],
-   "t": 46.85,
-   "end": 58.05
+   "t": 45.65,
+   "end": 56.85
   },
   {
    "type": "trade",
    "title": "So läuft der Trade.",
    "sub": "Ein Beispiel – Schritt für Schritt.",
-   "t": 58.95,
-   "end": 68.95
+   "t": 57.75,
+   "end": 67.75
   },
   {
    "type": "bullets",
@@ -206,6 +196,11 @@
      "Die Gewinnziele"
     ],
     [
+     "💡",
+     "Warum",
+     "Der Grund für den Trade – zum Mitlernen"
+    ],
+    [
      "📏",
      "Pips",
      "Bei Gold: 1 $ Bewegung = 10 Pips"
@@ -218,24 +213,24 @@
    ],
    "step": 0.6,
    "top": 520,
-   "t": 69.4,
-   "end": 78.4
+   "t": 68.2,
+   "end": 77.8
   },
   {
    "type": "chapter",
    "n": "04",
    "title": "Updates",
    "sub": "Direkt unter dem Signal.",
-   "t": 78.85,
-   "end": 81.45
+   "t": 78.25,
+   "end": 80.85
   },
   {
    "type": "phone",
    "screen": "updates",
    "title": "Du verpasst nichts.",
    "sub": "Jedes Update als Antwort aufs Signal.",
-   "t": 81.9,
-   "end": 88.3
+   "t": 81.3,
+   "end": 87.7
   },
   {
    "type": "bullets",
@@ -281,16 +276,16 @@
    ],
    "step": 0.55,
    "top": 520,
-   "t": 89.2,
-   "end": 98.45
+   "t": 88.6,
+   "end": 97.85
   },
   {
    "type": "chapter",
    "n": "05",
    "title": "Risiko-Regeln",
    "sub": "Das Wichtigste überhaupt.",
-   "t": 98.9,
-   "end": 101.5
+   "t": 98.3,
+   "end": 100.9
   },
   {
    "type": "bullets",
@@ -301,7 +296,7 @@
     [
      "1️⃣",
      "Max. 1–2 % pro Trade",
-     "Bei 600 € sind das 6–12 €"
+     "Bei 1.000 € sind das 10–20 €"
     ],
     [
      "2️⃣",
@@ -315,14 +310,14 @@
     ],
     [
      "4️⃣",
-     "Bei TP1 absichern",
+     "Spätestens bei TP1 absichern",
      "Teilgewinn nehmen, Stop auf Entry"
     ]
    ],
    "step": 0.6,
    "top": 520,
-   "t": 101.95,
-   "end": 109.35
+   "t": 101.35,
+   "end": 108.75
   },
   {
    "type": "text",
@@ -349,24 +344,24 @@
      "sub": true
     }
    ],
-   "t": 109.8,
-   "end": 115.2
+   "t": 109.2,
+   "end": 114.6
   },
   {
    "type": "chapter",
    "n": "06",
    "title": "Lot-Rechner",
    "sub": "Wie groß darf deine Position sein?",
-   "t": 115.65,
-   "end": 118.25
+   "t": 115.05,
+   "end": 117.65
   },
   {
    "type": "phone",
    "screen": "calc",
    "title": "In Sekunden.",
    "sub": "Öffnet sich direkt in Telegram – nur für dich.",
-   "t": 118.7,
-   "end": 124.5
+   "t": 118.1,
+   "end": 123.9
   },
   {
    "type": "bullets",
@@ -377,7 +372,7 @@
     [
      "💶",
      "Kontogröße eingeben",
-     "z. B. 600 €"
+     "z. B. 1.000 €"
     ],
     [
      "🎚",
@@ -392,21 +387,21 @@
     [
      "✅",
      "Lotgröße ablesen",
-     "600 € · 1 % · 5 $ → 0,01 Lot"
+     "1.000 € · 1 % · 5 $ → 0,02 Lot"
     ]
    ],
    "step": 0.6,
    "top": 520,
-   "t": 125.4,
-   "end": 132.6
+   "t": 124.8,
+   "end": 132.0
   },
   {
    "type": "chapter",
    "n": "07",
    "title": "Gold-Briefing",
-   "sub": "Jeden Werktag am Morgen.",
-   "t": 133.05,
-   "end": 135.65
+   "sub": "Jeden Werktag am Morgen im Kanal.",
+   "t": 132.45,
+   "end": 135.05
   },
   {
    "type": "bullets",
@@ -432,31 +427,31 @@
    ],
    "step": 0.6,
    "top": 520,
-   "t": 136.1,
-   "end": 142.5
+   "t": 135.5,
+   "end": 141.9
   },
   {
    "type": "chapter",
    "n": "08",
    "title": "Live-Alarm",
    "sub": "Wenn Gold verrückt spielt.",
-   "t": 142.95,
-   "end": 145.55
+   "t": 142.35,
+   "end": 144.95
   },
   {
    "type": "candles",
    "title": "Der Bot misst jede Kerze.",
    "sub": "Alle 15 Minuten · Vergleich mit den letzten 24 h",
-   "t": 146.0,
-   "end": 151.4
+   "t": 145.4,
+   "end": 150.8
   },
   {
    "type": "phone",
    "screen": "alert",
    "title": "Du weißt es zuerst.",
    "sub": "Mit möglichen Gründen.",
-   "t": 151.85,
-   "end": 157.85
+   "t": 151.25,
+   "end": 157.25
   },
   {
    "type": "bullets",
@@ -476,8 +471,8 @@
     ],
     [
      "⚡",
-     "Ab 2× größer",
-     "Sofort Alarm im Thema Markt-News"
+     "Ab 3× größer",
+     "Sofort Alarm im Kanal (8–21 Uhr)"
     ],
     [
      "🔎",
@@ -487,24 +482,24 @@
    ],
    "step": 0.6,
    "top": 520,
-   "t": 158.75,
-   "end": 165.95
+   "t": 158.15,
+   "end": 165.35
   },
   {
    "type": "chapter",
    "n": "09",
    "title": "Recaps & Statistik",
    "sub": "Ehrlich. Auch die Verluste.",
-   "t": 166.4,
-   "end": 169.0
+   "t": 165.8,
+   "end": 168.4
   },
   {
    "type": "phone",
    "screen": "recap",
    "title": "Jeden Abend.",
-   "sub": "Tages-Recap im Signals-Kanal.",
-   "t": 169.45,
-   "end": 175.05
+   "sub": "Tages-Recap im Kanal.",
+   "t": 168.85,
+   "end": 174.45
   },
   {
    "type": "bullets",
@@ -535,24 +530,24 @@
    ],
    "step": 0.6,
    "top": 520,
-   "t": 175.95,
-   "end": 183.15
+   "t": 175.35,
+   "end": 182.55
   },
   {
    "type": "chapter",
    "n": "10",
    "title": "Challenges",
    "sub": "Jede Woche besser.",
-   "t": 183.6,
-   "end": 186.2
+   "t": 183.0,
+   "end": 185.6
   },
   {
    "type": "phone",
    "screen": "challenge",
    "title": "Mitmachen lohnt sich.",
    "sub": "Prognose, Quiz und Aufgaben.",
-   "t": 186.65,
-   "end": 192.65
+   "t": 186.05,
+   "end": 192.05
   },
   {
    "type": "bullets",
@@ -571,14 +566,19 @@
      "Auflösung + Gold-Quiz"
     ],
     [
+     "🗳",
+     "Di–Fr",
+     "Tagesumfrage: Wohin geht Gold?"
+    ],
+    [
      "📤",
      "Mitmachen",
-     "Ergebnis posten mit #Challenge"
+     "Im Talk posten mit #Challenge"
     ]
    ],
    "step": 0.6,
    "top": 520,
-   "t": 193.55,
+   "t": 192.95,
    "end": 199.75
   },
   {
@@ -608,7 +608,12 @@
     [
      "🗂",
      "Richtiges Thema",
-     "Charts zu Charts, Fragen zu Q&A"
+     "Signale im Signal-Talk, Fragen in Fragen"
+    ],
+    [
+     "💬",
+     "Keine DM-Tipps",
+     "Fragen offen stellen – alle lernen mit"
     ],
     [
      "⚠️",
@@ -619,15 +624,15 @@
    "step": 0.6,
    "top": 520,
    "t": 203.25,
-   "end": 210.65
+   "end": 211.25
   },
   {
    "type": "chapter",
    "n": "12",
    "title": "Road to …",
    "sub": "Der Start.",
-   "t": 211.1,
-   "end": 213.7
+   "t": 211.7,
+   "end": 214.3
   },
   {
    "type": "text",
@@ -640,17 +645,17 @@
      "gold": true
     },
     {
-     "text": "Live mit 600 €.",
-     "size": 130
+     "text": "Live & öffentlich.",
+     "size": 120
     },
     {
-     "text": "Jeder Trade öffentlich – Gewinne und Verluste.",
+     "text": "Jeder Trade – Gewinne und Verluste.",
      "size": 46,
      "sub": true
     }
    ],
-   "t": 214.15,
-   "end": 218.75
+   "t": 214.75,
+   "end": 219.35
   },
   {
    "type": "text",
@@ -667,7 +672,7 @@
      "sub": true
     },
     {
-     "text": "Keine Finanzberatung.",
+     "text": "Meinung, keine Anlageberatung.",
      "size": 50,
      "sub": true
     },
@@ -682,15 +687,15 @@
      "sub": true
     }
    ],
-   "t": 219.2,
-   "end": 224.4
+   "t": 219.8,
+   "end": 225.0
   },
   {
    "type": "end",
-   "t": 225.05,
+   "t": 225.65,
    "end": 99,
    "cta": "Sei dabei",
-   "small": "Kostenlos · Telegram · Link in der Bio",
+   "small": "Kostenlos · Telegram · @GoldTraderBenBot",
    "tagline": "Das Comeback. Ehrlich &amp; transparent."
   }
  ],
@@ -713,130 +718,130 @@
    "soft"
   ],
   [
-   20.55,
+   19.35,
    "soft"
   ],
   [
-   27.45,
+   26.25,
    "soft"
   ],
   [
-   30.5,
+   29.3,
    "soft"
   ],
   [
-   37.15,
+   35.95,
    "soft"
   ],
   [
-   43.85,
+   42.65,
    "soft"
   ],
   [
-   46.9,
+   45.7,
    "soft"
   ],
   [
-   59.0,
+   57.8,
    "soft"
   ],
   [
-   63.84,
+   62.64,
    "big",
    700
   ],
   [
-   66.31,
+   65.11,
    "big",
    560
   ],
   [
-   69.45,
+   68.25,
    "soft"
   ],
   [
-   78.9,
+   78.3,
    "soft"
   ],
   [
-   81.95,
+   81.35,
    "soft"
   ],
   [
-   89.25,
+   88.65,
    "soft"
   ],
   [
-   98.95,
+   98.35,
    "soft"
   ],
   [
-   102.0,
+   101.4,
    "soft"
   ],
   [
-   110.1,
+   109.5,
    "big",
    1042
   ],
   [
-   115.7,
+   115.1,
    "soft"
   ],
   [
-   118.75,
+   118.15,
    "soft"
   ],
   [
-   125.45,
+   124.85,
    "soft"
   ],
   [
-   133.1,
+   132.5,
    "soft"
   ],
   [
-   136.15,
+   135.55,
    "soft"
   ],
   [
-   143.0,
+   142.4,
    "soft"
   ],
   [
-   146.05,
+   145.45,
    "soft"
   ],
   [
-   151.9,
+   151.3,
    "soft"
   ],
   [
-   158.8,
+   158.2,
    "soft"
   ],
   [
-   166.45,
+   165.85,
    "soft"
   ],
   [
-   169.5,
+   168.9,
    "soft"
   ],
   [
-   176.0,
+   175.4,
    "soft"
   ],
   [
-   183.65,
+   183.05,
    "soft"
   ],
   [
-   186.7,
+   186.1,
    "soft"
   ],
   [
-   193.6,
+   193.0,
    "soft"
   ],
   [
@@ -848,19 +853,19 @@
    "soft"
   ],
   [
-   211.15,
+   211.75,
    "soft"
   ],
   [
-   214.2,
+   214.8,
    "soft"
   ],
   [
-   219.25,
+   219.85,
    "soft"
   ],
   [
-   225.05,
+   225.65,
    "end",
    650
   ]

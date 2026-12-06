@@ -30,21 +30,19 @@ add({'type': 'stat', 'pre': 'Bis zu', 'value': '89 %', 'label': 'der Privatanleg
 add({'type': 'text', 'y': 1040, 'art': 'glow', 'lines': [{'text': 'Das Comeback.', 'size': 130}, {'text': 'Diesmal richtig.', 'size': 130, 'gold': True},
                                           {'text': 'Was dich erwartet – Schritt für Schritt.', 'size': 50, 'sub': True}]}, 4.2)
 
-chapter('01', 'Der Aufbau', 'Ein Ordner. Alles drin.')
-bullets('Deine Kanäle', [
-    ('📣', 'News', 'Ankündigungen & Wochenausblick'),
-    ('📈', 'Signals', 'Nur Signale – und ihre Updates'),
-    ('💬', 'Community', 'Austausch, sortiert in Themen'),
-    ('🏆', 'Challenges', 'Aufgaben, Prognose & Quiz'),
+chapter('01', 'Der Aufbau', 'Ein Kanal. Eine Community.')
+bullets('So einfach ist es', [
+    ('📈', 'Kanal', 'Signale, Briefing, Updates & Recaps'),
+    ('💬', 'Community', 'Austausch, Fragen & Tagesumfrage'),
     ('🤖', 'Bot', 'Dein Menü: Regeln, FAQ, Rechner'),
 ])
-phone('topics', 'Sauber sortiert.', 'Jedes Thema hat seinen Platz.', 6.0)
+phone('topics', 'Nur 4 Themen.', 'Kein Suchen – alles an seinem Platz.', 6.0)
 
 chapter('02', 'Beitreten', 'In unter einer Minute.')
 bullets('So kommst du rein', [
-    ('🔗', 'Link öffnen', 'Ein Ordner-Link – alle Kanäle auf einmal'),
+    ('📈', 'Kanal', 'Link öffnen – sofort drin'),
+    ('💬', 'Community', 'Beitritt anfragen'),
     ('📜', 'Regeln bestätigen', 'Der Bot schickt sie dir kurz zu'),
-    ('✅', 'Automatisch freigeschaltet', 'Kein Warten auf einen Admin'),
 ], hold=3.6)
 phone('join', 'Ein Tipp. Fertig.', 'Spam-Bots bleiben draußen.', 5.8)
 
@@ -60,6 +58,7 @@ bullets('Das bedeutet es', [
     ('📍', 'Entry-Zone', 'Bereich für deinen Einstieg (±3 $)'),
     ('🛑', 'Stop-Loss', 'Hier ist der Trade vorbei – immer gesetzt'),
     ('🎯', 'TP1 · TP2 · TP3', 'Die Gewinnziele'),
+    ('💡', 'Warum', 'Der Grund für den Trade – zum Mitlernen'),
     ('📏', 'Pips', 'Bei Gold: 1 $ Bewegung = 10 Pips'),
     ('⚖️', 'R', '2R = doppelt so viel Gewinn wie Risiko'),
 ], hold=4.6)
@@ -78,10 +77,10 @@ bullets('Alle Updates', [
 
 chapter('05', 'Risiko-Regeln', 'Das Wichtigste überhaupt.')
 bullets('Die goldenen Regeln', [
-    ('1️⃣', 'Max. 1–2 % pro Trade', 'Bei 600 € sind das 6–12 €'),
+    ('1️⃣', 'Max. 1–2 % pro Trade', 'Bei 1.000 € sind das 10–20 €'),
     ('2️⃣', 'Immer mit Stop-Loss', 'Ohne Ausnahme'),
     ('3️⃣', 'Nur ab 2R', 'Gewinn mindestens doppelt so groß wie Risiko'),
-    ('4️⃣', 'Bei TP1 absichern', 'Teilgewinn nehmen, Stop auf Entry'),
+    ('4️⃣', 'Spätestens bei TP1 absichern', 'Teilgewinn nehmen, Stop auf Entry'),
 ], hold=4.2)
 add({'type': 'text', 'y': 960, 'art': 'tally', 'lines': [{'text': '40 % Treffer', 'size': 150, 'gold': True}, {'text': 'reichen.', 'size': 150},
                                           {'text': '4 Gewinner × 2R = +8R · 6 Verlierer × 1R = −6R', 'size': 44, 'sub': True},
@@ -90,13 +89,13 @@ add({'type': 'text', 'y': 960, 'art': 'tally', 'lines': [{'text': '40 % Treffer'
 chapter('06', 'Lot-Rechner', 'Wie groß darf deine Position sein?')
 phone('calc', 'In Sekunden.', 'Öffnet sich direkt in Telegram – nur für dich.', 5.8)
 bullets('So funktioniert er', [
-    ('💶', 'Kontogröße eingeben', 'z. B. 600 €'),
+    ('💶', 'Kontogröße eingeben', 'z. B. 1.000 €'),
     ('🎚', 'Risiko wählen', '0,5 · 1 · 2 %'),
     ('📏', 'Stop-Abstand in $', 'z. B. 5 $ = 50 Pips'),
-    ('✅', 'Lotgröße ablesen', '600 € · 1 % · 5 $ → 0,01 Lot'),
+    ('✅', 'Lotgröße ablesen', '1.000 € · 1 % · 5 $ → 0,02 Lot'),
 ], hold=4.0)
 
-chapter('07', 'Gold-Briefing', 'Jeden Werktag am Morgen.')
+chapter('07', 'Gold-Briefing', 'Jeden Werktag am Morgen im Kanal.')
 bullets('Im Briefing', [
     ('🥇', 'Gold-Preis', 'Mit Veränderung der letzten 24 Stunden'),
     ('🕘', 'Wichtige Zeiten', 'London 09:00 · US-Daten 14:30 · NY 15:30'),
@@ -109,12 +108,12 @@ phone('alert', 'Du weißt es zuerst.', 'Mit möglichen Gründen.', 6.0)
 bullets('So funktioniert er', [
     ('⏱', 'Alle 15 Minuten', 'Der Bot prüft jede neue Gold-Kerze'),
     ('📊', 'Vergleich mit Ø', 'Durchschnitt der letzten 24 Stunden'),
-    ('⚡', 'Ab 2× größer', 'Sofort Alarm im Thema Markt-News'),
+    ('⚡', 'Ab 3× größer', 'Sofort Alarm im Kanal (8–21 Uhr)'),
     ('🔎', 'Gründe', 'Termine, Schlagzeilen, Sessions'),
 ], hold=4.0)
 
 chapter('09', 'Recaps & Statistik', 'Ehrlich. Auch die Verluste.')
-phone('recap', 'Jeden Abend.', 'Tages-Recap im Signals-Kanal.', 5.6)
+phone('recap', 'Jeden Abend.', 'Tages-Recap im Kanal.', 5.6)
 bullets('Volle Transparenz', [
     ('📋', 'Tages-Recap', 'Mo–Fr gegen 22 Uhr'),
     ('📊', 'Wochenrückblick', 'Jeden Freitag mit Top-Trade'),
@@ -127,26 +126,28 @@ phone('challenge', 'Mitmachen lohnt sich.', 'Prognose, Quiz und Aufgaben.', 6.0)
 bullets('Die Woche', [
     ('🟢', 'Montag', 'Neue Challenge + Gold-Prognose'),
     ('🔴', 'Freitag', 'Auflösung + Gold-Quiz'),
-    ('📤', 'Mitmachen', 'Ergebnis posten mit #Challenge'),
+    ('🗳', 'Di–Fr', 'Tagesumfrage: Wohin geht Gold?'),
+    ('📤', 'Mitmachen', 'Im Talk posten mit #Challenge'),
 ], hold=3.6)
 
 chapter('11', 'Die Community', 'Respekt. Wissen. Austausch.')
 bullets('Die Regeln', [
     ('🤝', 'Respekt', 'Keine Beleidigungen, kein Flamen'),
     ('🚫', 'Kein Spam', 'Keine fremden Links oder Werbung'),
-    ('🗂', 'Richtiges Thema', 'Charts zu Charts, Fragen zu Q&A'),
+    ('🗂', 'Richtiges Thema', 'Signale im Signal-Talk, Fragen in Fragen'),
+    ('💬', 'Keine DM-Tipps', 'Fragen offen stellen – alle lernen mit'),
     ('⚠️', 'Admins schreiben nie zuerst', 'Wer dir DMs schickt, ist ein Betrüger'),
 ], hold=4.2)
 
 chapter('12', 'Road to …', 'Der Start.')
-add({'type': 'text', 'y': 1060, 'art': 'live', 'lines': [{'text': '8. April 2027.', 'size': 140, 'gold': True}, {'text': 'Live mit 600 €.', 'size': 130},
-                                          {'text': 'Jeder Trade öffentlich – Gewinne und Verluste.', 'size': 46, 'sub': True}]}, 4.6)
+add({'type': 'text', 'y': 1060, 'art': 'live', 'lines': [{'text': '8. April 2027.', 'size': 140, 'gold': True}, {'text': 'Live & öffentlich.', 'size': 120},
+                                          {'text': 'Jeder Trade – Gewinne und Verluste.', 'size': 46, 'sub': True}]}, 4.6)
 add({'type': 'text', 'y': 640, 'lines': [{'text': 'Wichtig.', 'size': 130, 'gold': True},
                                           {'text': 'Alle Inhalte dienen der Bildung.', 'size': 50, 'sub': True},
-                                          {'text': 'Keine Finanzberatung.', 'size': 50, 'sub': True},
+                                          {'text': 'Meinung, keine Anlageberatung.', 'size': 50, 'sub': True},
                                           {'text': 'Trading birgt hohe Risiken bis zum Totalverlust.', 'size': 50, 'sub': True},
                                           {'text': 'Riskiere nur, was du verlieren kannst.', 'size': 50, 'sub': True}]}, 5.2)
-slides.append({'type': 'end', 't': round(t + 0.2, 2), 'end': 99, 'cta': 'Sei dabei', 'small': 'Kostenlos · Telegram · Link in der Bio', 'tagline': 'Das Comeback. Ehrlich &amp; transparent.'})
+slides.append({'type': 'end', 't': round(t + 0.2, 2), 'end': 99, 'cta': 'Sei dabei', 'small': 'Kostenlos · Telegram · @GoldTraderBenBot', 'tagline': 'Das Comeback. Ehrlich &amp; transparent.'})
 cfg = {'duration': round(t + 0.2 + 5.5, 1), 'aura': True, 'slides': slides}
 import sys; sys.path.insert(0, HERE)
 from generate import add_hits

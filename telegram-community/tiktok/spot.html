@@ -217,7 +217,7 @@ function monitor(lt) {
   s += candles(-320, -150, 640, 330, 34, 11, 0.06, clamp(0.35 + lt / 3), 0);
   const blink = Math.floor(lt * 2.2) % 2 === 0;
   s += `<rect x="-322" y="-198" width="160" height="54" rx="12" fill="${RED}" stroke="${DK}" stroke-width="5"/><circle cx="-292" cy="-171" r="11" fill="#fff" opacity="${blink ? 1 : 0.35}"/>` + T(-226, -158, 'LIVE', 40, { font: 'Bangers', fill: '#fff', weight: 400, ls: 3 });
-  s += T(318, -156, '600 €', 52, { font: 'Bangers', fill: GOLD, weight: 400, anchor: 'end', ls: 2 });
+  s += T(318, -156, 'XAU/USD', 46, { font: 'Bangers', fill: GOLD, weight: 400, anchor: 'end', ls: 2 });
   return s;
 }
 
@@ -326,13 +326,13 @@ const ART = {
   weight(lt, s) {
     const hitT = Math.max(0.35, lineStart(s, 1) - 0.05), fall = clamp((lt - hitT + 0.35) / 0.35), landed = lt >= hitT;
     const wy = landed ? 700 : -300 + 1000 * fall * fall, squash = landed ? 0.42 + 0.1 * Math.exp(-(lt - hitT) * 6) * Math.cos((lt - hitT) * 30) : 1;
-    let g = G(`translate(540,960) scale(${f2((2 - squash) * 50) / 50},${f2(squash * 100) / 100})`, `<rect x="-170" y="-190" width="340" height="190" rx="30" fill="#2f9e44" stroke="${DK}" stroke-width="8"/><rect x="60" y="-130" width="110" height="70" rx="16" fill="#51cf66" stroke="${DK}" stroke-width="6"/>` + T(-40, -70, '600 €', 64, { font: 'Bangers', fill: '#fff', weight: 400, ls: 2 }));
+    let g = G(`translate(540,960) scale(${f2((2 - squash) * 50) / 50},${f2(squash * 100) / 100})`, `<rect x="-170" y="-190" width="340" height="190" rx="30" fill="#2f9e44" stroke="${DK}" stroke-width="8"/><rect x="60" y="-130" width="110" height="70" rx="16" fill="#51cf66" stroke="${DK}" stroke-width="6"/>` + T(-40, -70, 'KONTO', 60, { font: 'Bangers', fill: '#fff', weight: 400, ls: 2 }));
     g += sc(540, wy - (landed ? 0 : 0), 1, weight('5 LOT', 400));
     if (landed) g += burst(830, 560, 170, GOLD, 'KRACH!', 72, 10, RED, pp(lt, hitT, 0.3), clamp(1.6 - (lt - hitT))) + benAdult({ x: 200, y: 1000, s: 0.95, mood: 'shock', armL: 40, armR: 40, look: 1 });
     return g;
   },
   coins(lt, s) {
-    let g = T(540, 230, '600 € = 100 Münzen à 6 €', 46, { weight: 700, fill: '#fff7e6', stroke: DK, sw: 9, op: clamp(lt * 3) });
+    let g = T(540, 230, 'Beispiel: 1.000 € = 100 Münzen à 10 €', 42, { weight: 700, fill: '#fff7e6', stroke: DK, sw: 9, op: clamp(lt * 3) });
     const lift = eo((lt - 1.1) / 0.6);
     for (let r = 0; r < 10; r++) for (let c = 0; c < 10; c++) {
       if (r === 0 && c === 9) continue;
@@ -481,17 +481,17 @@ const ART = {
 
 const bar = (name, sub) => `<div class="bar"><img src="${LOGO}"><div><b>${name}</b><small>${sub}</small></div></div>`;
 const SCREENS = {
-  signal: () => `${bar('GoldTraderBen | Signals', 'Kanal')}<div class="msg"><div class="t row f-dir">🟢 BUY · XAU/USD</div><i>━━━━━━━━━━━━━━</i><div class="row f-entry">📍 Entry-Zone <code>4147 – 4153</code></div><div class="row f-sl">🛑 Stop <code>4140</code> <i>(−100 Pips · −1R)</i></div><div class="row f-tp">🎯 TP1 <code>4165</code> <i class="grn">(+150 Pips · 1,5R)</i><br>🎯 TP2 <code>4180</code> <i class="grn">(+300 Pips · 3,0R)</i></div><i>━━━━━━━━━━━━━━</i><br><span class="g">#GOLD #XAUUSD #BUY</span></div>
+  signal: () => `${bar('GoldTraderBen | Signale & News', 'Kanal')}<div class="msg"><div class="t row f-dir">🟢 BUY · XAU/USD</div><i>━━━━━━━━━━━━━━</i><div class="row f-entry">📍 Entry-Zone <code>4147 – 4153</code></div><div class="row f-sl">🛑 Stop <code>4140</code> <i>(−100 Pips · −1R)</i></div><div class="row f-tp">🎯 TP1 <code>4165</code> <i class="grn">(+150 Pips · 1,5R)</i><br>🎯 TP2 <code>4180</code> <i class="grn">(+300 Pips · 3,0R)</i></div><i>━━━━━━━━━━━━━━</i><br><span class="g">💡 Warum: Retest 4150 nach Ausbruch</span></div>
     <div class="msg late" style="margin-top:22px"><span class="t">🎯 TP1 erreicht!</span><br><b class="grn">+150 Pips · +1,5R</b> 🔥<br>🛡 Stop auf Entry ziehen.</div>`,
-  alert: () => `${bar('Markt-News', 'GoldTraderBen | Community')}<div class="msg"><div class="t">⚡ Starke Bewegung bei Gold!</div>🕒 15-Min-Kerze 14:30–14:45<br>🟢 <b>+$18,40</b> · 184 Pips<br>📏 <b class="g fx" style="font-size:54px">2,4×</b> größer als normal<br><br><b>Mögliche Gründe</b><br>📅 US-Termin 14:30: <b>CPI</b><br>📰 „Gold jumps after US data“</div>`,
-  calc: () => `<div class="calc">${bar('Lot-Rechner', 'Mini-App')}<div class="f"><small>Kontogröße</small><div class="in"><b>600</b><span>€</span></div></div><div class="f"><small>Risiko pro Trade</small><div class="in"><b>1</b><span>%</span></div></div><div class="f"><small>Stop-Loss</small><div class="in"><b>5</b><span>$ · 50 Pips</span></div></div><div class="res late"><small>Deine Lotgröße</small><b>0,01 Lot</b></div></div>`,
-  topics: () => `${bar('GoldTraderBen | Community', 'Gruppe · Themen')}${[['📌 Start hier', 'Regeln & Links · nur Admins'], ['👋 Vorstellung', 'Sag kurz Hallo'], ['📈 Signal-Talk', 'Fragen zu den Signalen'], ['📊 Chart-Analysen', 'Eigene Setups teilen'], ['📰 Markt-News', 'Briefing & Alarme'], ['🎓 Education', 'Lernmaterial'], ['🏆 Wins & Losses', 'Ergebnisse teilen'], ['❓ Q&A', 'Keine Frage ist zu klein'], ['☕ Off-Topic', 'Alles außer Trading']].map(([a, b], k) => `<div class="topic late" data-d="${0.5 + k * 0.18}"><span>${a}</span><small>${b}</small></div>`).join('')}`,
-  join: () => `${bar('GoldTraderBen Bot', 'Bot')}<div class="msg late" data-d="0.6">👋 Hey Max!<br>Du möchtest <b>GoldTraderBen | Community</b> beitreten. Bitte bestätige kurz die Regeln:<br><br>1️⃣ Respekt · 2️⃣ Kein Spam<br>3️⃣ Richtiges Thema · 4️⃣ Eigenverantwortung<br>6️⃣ Admins schreiben nie zuerst!</div><div class="btn late" data-d="1.0">✅ Regeln gelesen &amp; akzeptiert</div>
+  alert: () => `${bar('GoldTraderBen | Signale & News', 'Kanal')}<div class="msg"><div class="t">⚡ Starke Bewegung bei Gold!</div>🕒 15-Min-Kerze 14:30–14:45<br>🟢 <b>+$18,40</b> · 184 Pips<br>📏 <b class="g fx" style="font-size:54px">3,3×</b> größer als normal<br><br><b>Mögliche Gründe</b><br>📅 US-Termin 14:30: <b>CPI</b><br>📰 „Gold jumps after US data“</div>`,
+  calc: () => `<div class="calc">${bar('Lot-Rechner', 'Mini-App')}<div class="f"><small>Kontogröße</small><div class="in"><b>1.000</b><span>€</span></div></div><div class="f"><small>Risiko pro Trade</small><div class="in"><b>1</b><span>%</span></div></div><div class="f"><small>Stop-Loss</small><div class="in"><b>5</b><span>$ · 50 Pips</span></div></div><div class="res late"><small>Deine Lotgröße</small><b>0,02 Lot</b></div></div>`,
+  topics: () => `${bar('GoldTraderBen | Community', 'Gruppe · Themen')}${[['💬 Talk', 'Austausch & Tagesumfrage'], ['📌 Start hier', 'Das Wichtigste · nur Admins'], ['📈 Signal-Talk', 'Fragen, Charts & Ergebnisse'], ['❓ Fragen', 'Keine Frage ist zu klein']].map(([a, b], k) => `<div class="topic late" data-d="${0.5 + k * 0.18}"><span>${a}</span><small>${b}</small></div>`).join('')}`,
+  join: () => `${bar('GoldTraderBen Bot', 'Bot')}<div class="msg late" data-d="0.6">👋 Hey Max!<br>Du möchtest <b>GoldTraderBen | Community</b> beitreten. Bitte bestätige kurz die Regeln:<br><br>1️⃣ Respekt · 2️⃣ Kein Spam<br>3️⃣ Richtiges Thema · 5️⃣ Keine DM-Tipps<br>7️⃣ Admins schreiben nie zuerst!</div><div class="btn late" data-d="1.0">✅ Regeln gelesen &amp; akzeptiert</div>
     <div class="msg late" data-d="2.6" style="margin-top:22px">✅ <b>Du bist drin!</b><br>Willkommen bei GoldTraderBen. 🥇</div>`,
-  updates: () => `${bar('GoldTraderBen | Signals', 'Kanal')}<div class="msg" style="font-size:28px;padding:24px 28px"><b>🟢 BUY · XAU/USD</b> · Entry-Zone <code>4147 – 4153</code> · SL <code>4140</code></div>
+  updates: () => `${bar('GoldTraderBen | Signale & News', 'Kanal')}<div class="msg" style="font-size:28px;padding:24px 28px"><b>🟢 BUY · XAU/USD</b> · Entry-Zone <code>4147 – 4153</code> · SL <code>4140</code></div>
     ${[['🎯 <b>TP1 erreicht!</b> <span class="grn">+150 Pips · +1,5R</span>'], ['💰 <b>Partials nehmen!</b> 50 % sichern, Rest läuft.'], ['🛡 <b>SL auf Break-Even ziehen!</b> Ab jetzt risikofrei.'], ['🎯 <b>TP2 erreicht!</b> <span class="grn">+300 Pips · +3,0R</span> 🔥']].map(([m], k) => `<div class="msg late" data-d="${0.7 + k * 0.7}" style="margin-top:16px;font-size:29px;padding:22px 28px"><div class="reply">↪ BUY · XAU/USD</div>${m}</div>`).join('')}`,
-  recap: () => `${bar('GoldTraderBen | Signals', 'Kanal')}<div class="msg late" data-d="0.6"><div class="t">📋 TAGES-RECAP</div><i>Mittwoch, 14. April</i><br><i>━━━━━━━━━━━━━━</i><br>🟢 XAU/USD BUY · ✅ TP2 · <b class="grn">+3,0R</b><br>🔴 XAU/USD SELL · 🛑 SL · <b>−1,0R</b><br>🟢 XAU/USD BUY · ⏳ läuft (TP1 ✔️)<br><i>━━━━━━━━━━━━━━</i><br>Heute: 3 Signale · ✅ 1 · 🛑 1 · ⏳ 1<br>Ergebnis: <b class="g">+2,0R</b></div>`,
-  challenge: () => `<div class="poll">${bar('GoldTraderBen | Challenges', 'Kanal')}<div class="msg"><div class="t">🏆 Wochen-Challenge</div>🎯 Level-Jäger: Markiere die 3 wichtigsten Gold-Level dieser Woche.</div>
+  recap: () => `${bar('GoldTraderBen | Signale & News', 'Kanal')}<div class="msg late" data-d="0.6"><div class="t">📋 TAGES-RECAP</div><i>Mittwoch, 14. April</i><br><i>━━━━━━━━━━━━━━</i><br>🟢 XAU/USD BUY · ✅ TP2 · <b class="grn">+3,0R</b><br>🔴 XAU/USD SELL · 🛑 SL · <b>−1,0R</b><br>🟢 XAU/USD BUY · ⏳ läuft (TP1 ✔️)<br><i>━━━━━━━━━━━━━━</i><br>Heute: 3 Signale · ✅ 1 · 🛑 1 · ⏳ 1<br>Ergebnis: <b class="g">+2,0R</b></div>`,
+  challenge: () => `<div class="poll">${bar('GoldTraderBen | Community', 'Talk')}<div class="msg"><div class="t">🏆 Wochen-Challenge</div>🎯 Level-Jäger: Markiere die 3 wichtigsten Gold-Level dieser Woche.</div>
     <div class="msg" style="margin-top:22px"><b>🔮 Wo steht Gold am Freitag?</b>${[['🚀 Über +1 %', 34], ['📈 0 bis +1 %', 29], ['📉 0 bis −1 %', 22], ['💥 Unter −1 %', 15]].map(([l, p]) => `<div class="opt"><div class="fill" data-p="${p}"></div><span>${l}</span><b data-p="${p}">0 %</b></div>`).join('')}</div></div>`,
 };
 
@@ -519,7 +519,7 @@ C.slides.forEach((s, i) => {
     const N = 22, W = 860, H = 560, ks = []; let p = 300;
     for (let k = 0; k < N - 1; k++) { const o = p, c = o + (r() - 0.5) * 34; ks.push([o, c, Math.max(o, c) + r() * 14, Math.min(o, c) - r() * 14]); p = c; }
     const avg = ks.reduce((a, k) => a + (k[2] - k[3]), 0) / ks.length;
-    ks.push([p, p + avg * 2.0, p + avg * 2.25, p - avg * 0.15]); // ≈ 2,4× die durchschnittliche Kerze
+    ks.push([p, p + avg * 2.9, p + avg * 3.15, p - avg * 0.15]); // ≈ 3,3× die durchschnittliche Kerze
     const lo = Math.min(...ks.map((k) => k[3])), hi = Math.max(...ks.map((k) => k[2]));
     const Y = (v) => 40 + (hi - v) / (hi - lo) * (H - 80), step = W / N;
     const body = ks.map((k, i) => { const x = step * (i + 0.5), up = k[1] > k[0], col = up ? '#3ddc84' : '#ff5a5a', last = i === N - 1;
@@ -528,7 +528,7 @@ C.slides.forEach((s, i) => {
     d.innerHTML = `<div class="abs h k0" style="top:200px;font-size:${(s.size || 96) * 1.1}px;padding:0 60px">${s.title}</div><div class="abs sub k1" style="top:${240 + (s.size || 96) * 2.3}px;font-size:44px">${s.sub || ''}</div>
       <div class="abs k2" style="top:620px;left:90px;right:auto;width:900px;height:600px;border-radius:34px;background:#11131c;border:7px solid #1d1b26;box-shadow:14px 16px 0 #00000066"></div>
       <svg class="abs k2" style="top:640px;left:110px;width:${W}px;height:${H}px" viewBox="0 0 ${W} ${H}"><rect class="band" x="0" width="${W}" y="${mid - (avg / (hi - lo)) * (H - 80) / 2}" height="${(avg / (hi - lo)) * (H - 80)}" fill="#e8b84a14" stroke="#e8b84a55" stroke-dasharray="10 8"/>${body}</svg>
-      <div class="abs k3" style="top:1270px"><span class="h gold fxn" style="font-size:170px">2,4×</span><div class="sub" style="font-size:46px;margin-top:10px">${s.note || 'größer als eine normale Kerze'}</div></div>`;
+      <div class="abs k3" style="top:1270px"><span class="h gold fxn" style="font-size:170px">3,3×</span><div class="sub" style="font-size:46px;margin-top:10px">${s.note || 'größer als eine normale Kerze'}</div></div>`;
   } else if (s.type === 'phone') {
     const heads = [{ title: s.title, sub: s.sub }, ...(s.focus || [])].map((f, k) => `<div class="abs head" data-h="${k}" style="top:150px"><div class="h" style="font-size:${(f.size || 100) * 1.1}px">${f.title}</div><div class="sub" style="font-size:44px;margin-top:22px">${f.sub || ''}</div></div>`).join('');
     d.innerHTML = `${heads}<div class="phone"><div class="island"></div><div class="screen"><div class="scr">${SCREENS[s.screen]()}</div></div><div class="glare"></div></div>`;

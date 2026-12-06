@@ -147,6 +147,7 @@ Schick mir einfach Text, Foto, Video oder Sprachnachricht ➜ ich frage, wohin d
 /stats – Performance
 /briefing – Gold-Briefing jetzt im Kanal senden
 /umfrage – Tagesumfrage jetzt in der Community senden
+/plan – geplante Posts (z. B. Kampagnen-Videos)
 /challenge – Wochen-Challenge + Prognose jetzt senden
 /quiz – Prognose-Auflösung + Quiz jetzt senden
 /vola – Gold-Volatilität jetzt prüfen (nur für dich)
@@ -242,7 +243,7 @@ export default {
       '0 7 * * MON': () => sendMondayChallenge(c),
       '0 16 * * FRI': () => sendFridayChallenge(c),
       '0 17 * * FRI': () => sendWeeklyRecap(c),
-      '12,27,42,57 * * * *': () => Promise.all([checkVolatility(c), maybeDailyRecap(c), recordGrowth(c)]),
+      '12,27,42,57 * * * *': () => Promise.all([checkVolatility(c), maybeDailyRecap(c), recordGrowth(c), runPlan(c)]),
     };
     const job = jobs[event.cron];
     if (job) ctx.waitUntil(job());
@@ -704,6 +705,8 @@ async function onPrivate(c, msg) {
       const r = await sendBriefing(c, true);
       return send(c, msg.chat.id, r ? '✅ Briefing im Kanal gesendet.' : '⚠️ Kein Ziel: SIGNALS_CHANNEL_ID fehlt.');
     }
+    case 'plan':
+      return send(c, msg.chat.id, await planText(c));
     case 'umfrage': {
       const r = await sendDailyPoll(c, true);
       return send(c, msg.chat.id, r ? '✅ Tagesumfrage in der Community gesendet.' : '⚠️ Umfrage konnte nicht gesendet werden.');
@@ -1839,6 +1842,51 @@ async function sendBriefing(c, force = false) {
   if (target === c.groupId && c.topics.news) extra.message_thread_id = c.topics.news;
   const r = await send(c, target, L.join('\n'), extra);
   return r.ok;
+}
+
+// ─────────────────────────────────────────────────────────────────────
+//  GEPLANTE POSTS  (z. B. Videos der Launch-Kampagne)
+//  KV „plan“ = [{ id, at (ms), chat: 'signals' | 'community', video (file_id), caption (HTML), pin, done }]
+//  Wird alle 15 Minuten geprüft. Mehr als 6 Stunden verpasst ➜ wird übersprungen statt verspätet gepostet.
+// ─────────────────────────────────────────────────────────────────────
+
+async function runPlan(c) {
+  if (!c.kv) return false;
+  const plan = (await c.kv.get('plan', 'json')) || [];
+  const now = Date.now();
+  let changed = false;
+  for (const p of plan) {
+    if (p.done || p.at > now) continue;
+    changed = true;
+    if (now - p.at > 6 * 3600e3) { p.done = 'übersprungen (zu spät)'; continue; }
+    const chat = p.chat === 'community' ? c.groupId : c.signalsId;
+    if (!chat) { p.done = 'kein Ziel'; continue; }
+    const extra = { caption: p.caption || '', parse_mode: 'HTML', supports_streaming: true, disable_notification: !!p.silent };
+    if (c.links.community && p.chat !== 'community') extra.reply_markup = { inline_keyboard: [[{ text: '💬 Zur Community', url: c.links.community }]] };
+    const r = await tg(c, 'sendVideo', { chat_id: chat, video: p.video, ...extra });
+    if (r.ok) {
+      p.done = 'gesendet';
+      p.messageId = r.result.message_id;
+      if (p.pin) await tg(c, 'pinChatMessage', { chat_id: chat, message_id: r.result.message_id, disable_notification: true });
+    } else {
+      p.tries = (p.tries || 0) + 1;
+      if (p.tries >= 3) p.done = 'Fehler: ' + (r.description || '?');
+    }
+  }
+  if (changed) await c.kv.put('plan', JSON.stringify(plan));
+  return true;
+}
+
+async function planText(c) {
+  const plan = c.kv ? (await c.kv.get('plan', 'json')) || [] : [];
+  if (!plan.length) return '🗓 Keine geplanten Posts.';
+  const fmt = (ms) => new Date(ms).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
+  const open = plan.filter((p) => !p.done).sort((a, b) => a.at - b.at);
+  const past = plan.filter((p) => p.done);
+  const L = ['🗓 <b>Geplante Posts</b>', LINE];
+  L.push(...(open.length ? open.map((p) => `⏳ ${fmt(p.at)} · ${p.chat === 'community' ? '💬' : '📈'} ${esc(p.title || p.id)}`) : ['Nichts mehr offen.']));
+  if (past.length) L.push('', `<i>Erledigt: ${past.length}</i>`);
+  return L.join('\n');
 }
 
 // Tagesumfrage in der Community (Di–Fr; montags kommt die Wochen-Prognose der Challenge)

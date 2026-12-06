@@ -15,7 +15,7 @@ L = lambda text, size=120, gold=False, sub=False, red=False: {'text': text, 'siz
 TAG = 'Das Comeback. Ehrlich &amp; transparent.'
 
 
-def end(t, cta='Sei dabei', small='Kostenlos · Telegram · Link in der Bio', tagline=TAG):
+def end(t, cta='Sei dabei', small='Kostenlos · Telegram · @GoldTraderBenBot', tagline=TAG):
     return {'type': 'end', 't': t, 'end': 99, 'cta': cta, 'small': small, 'tagline': tagline}
 
 
@@ -50,7 +50,7 @@ def sync(slide, words, a, b, at):
     return times
 
 
-def voiced(name, parts, gap=0.35, lead=0.2, tail=0.55, cta='Sei dabei', small='Kostenlos · Telegram · Link in der Bio', end_voice=None):
+def voiced(name, parts, gap=0.35, lead=0.2, tail=0.55, cta='Sei dabei', small='Kostenlos · Telegram · @GoldTraderBenBot', end_voice=None):
     """Folien nach der Sprecher-Datei takten. parts = [(folie, min_dauer, (von, bis) in der MP3 oder None)]."""
     words = json.load(open(os.path.join(ROOT, 'voice', name + '.words.json')))
     slides, segs, t = [], [], 0.15
@@ -116,7 +116,7 @@ SPOTS = {
         ({'type': 'text', 'y': 1020, 'art': 'promise', 'mood': 'night', 'lines': [L('Letztes Mal:', 70, sub=True), L('Versprechen.', 130, red=True), L('Diesmal:', 70, sub=True), L('Beweise.', 160, True)]}, 2.8, (2.06, 5.78)),
         ({'type': 'text', 'y': 1020, 'art': 'stats', 'lines': [L('Letztes Mal:', 70, sub=True), L('Signale ohne Statistik.', 96), L('Diesmal:', 70, sub=True), L('Jedes Signal gezählt.', 110, True)]}, 2.8, (6.17, 11.43)),
         ({'type': 'text', 'y': 1020, 'art': 'together', 'lines': [L('Letztes Mal:', 70, sub=True), L('allein.', 130), L('Diesmal:', 70, sub=True), L('mit euch.', 160, True)]}, 2.8, (11.75, 14.93)),
-        ({'type': 'chart', 'title': '600 €.', 'sub': 'Live. Öffentlich.<br>Gewinne und Verluste.'}, 3.0, (15.21, 18.19)),
+        ({'type': 'chart', 'title': 'Live.', 'sub': 'Öffentlich.<br>Gewinne und Verluste.'}, 2.6, (16.45, 18.19)),
         ({'type': 'text', 'y': 1040, 'art': 'birthday', 'lines': [L('8. April.', 200, True), L('Mein Geburtstag.', 104), L('Mein Comeback.', 104)]}, 2.8, (18.46, 21.9)),
     ]),
     # ── Feature: Signale ──
@@ -128,7 +128,7 @@ SPOTS = {
                    {'at': 6.8, 'row': 'f-sl', 'title': 'Der Stop-Loss.', 'sub': 'Hier ist Schluss. Dein Risiko ist begrenzt.'},
                    {'at': 9.0, 'row': 'f-tp', 'title': 'Die Ziele.', 'sub': 'Mit Pips und Chance-Risiko (R).'}]},
         {'type': 'trade', 't': 17.6, 'end': 27.6, 'title': 'So läuft der Trade.', 'sub': 'Ein Beispiel – Schritt für Schritt.'},
-        end(28.0, 'Sei dabei', 'Signale ab 8. April · Link in der Bio'),
+        end(28.0, 'Sei dabei', 'Live ab 8. April · @GoldTraderBenBot'),
     ]),
     # ── Feature: Live-Alarm ──
     '04-feature-alarm': spot(22, [
@@ -141,7 +141,7 @@ SPOTS = {
     '05-feature-rechner': voiced('05-feature-rechner', [
         ({'type': 'text', 'y': 1080, 'art': 'think', 'lines': [L('Mein größter Fehler', 110), L('damals?', 150, True)]}, 2.2, (0.0, 1.79)),
         ({'type': 'text', 'y': 1080, 'art': 'weight', 'lines': [L('Zu große', 150), L('Positionen.', 150, red=True)]}, 2.2, (2.13, 3.67)),
-        ({'type': 'text', 'y': 980, 'art': 'coins', 'lines': [L('1 % Risiko = 6 € ≈ 6,50 $', 92), L('Stop: 5 $ = 50 Pips', 104), L('6,50 $ ÷ (5 $ × 100 Unzen)', 80, True), L('≈ 0,01 Lot', 150, True)]}, 3.4, None),
+        ({'type': 'text', 'y': 980, 'art': 'coins', 'lines': [L('1 % von 1.000 € = 10 € ≈ 11 $', 84), L('Stop: 5 $ = 50 Pips', 104), L('11 $ ÷ (5 $ × 100 Unzen)', 80, True), L('≈ 0,02 Lot', 150, True)]}, 3.4, None),
         ({'type': 'phone', 'screen': 'calc', 'title': 'Heute: in 3 Sekunden.', 'sub': 'Direkt in Telegram – nur für dich.'}, 4.6, (4.01, 6.8)),
         ({'type': 'text', 'y': 1090, 'art': 'never', 'lines': [L('Nie wieder.', 180, True)]}, 2.2, (7.0, 7.93)),
     ]),
@@ -155,9 +155,9 @@ SPOTS = {
     # ── Launch-Tag ──
     '13-launch-heute': voiced('13-launch-heute', [
         ({'type': 'text', 'y': 1060, 'art': 'back', 'lines': [L('Ich bin', 150), L('zurück.', 220, True)]}, 2.4, (0.0, 0.72)),
-        ({'type': 'text', 'y': 1080, 'art': 'stay', 'lines': [L('Und diesmal', 130), L('bleibe ich.', 150, True)]}, 2.6, (0.72, 3.12)),
-        ({'type': 'text', 'y': 1080, 'art': 'live', 'lines': [L('Live mit 600 €.', 120), L('Jeder Trade öffentlich.', 104, True)]}, 2.8, (3.43, 6.94)),
-    ], small='8. April 2027 · Telegram · Link in der Bio', end_voice=(7.19, 8.05)),
+        ({'type': 'text', 'y': 1080, 'art': 'stay', 'lines': [L('Und diesmal', 130), L('bleibe ich live.', 140, True)]}, 2.6, (0.72, 3.88)),
+        ({'type': 'text', 'y': 1080, 'art': 'live', 'lines': [L('Jeder Trade', 130), L('öffentlich.', 160, True)]}, 2.4, (5.3, 6.94)),
+    ], small='8. April 2027 · @GoldTraderBenBot', end_voice=(7.19, 8.05)),
 }
 
 # ── Countdowns: „Comeback in …“ + Tipp des Tages ──

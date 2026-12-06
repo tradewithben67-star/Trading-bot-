@@ -624,7 +624,7 @@ window.renderAt = function (t) {
       big.style.opacity = bigA > 0 ? 1 : 0; big.style.transformOrigin = 'center bottom'; big.style.transformBox = 'fill-box'; big.style.transform = `scaleY(${Math.max(0.02, bigA)})`;
       q('.band')[0].style.opacity = clamp((t - s.t - 1.7) / 0.5);
       reveal(q('.k3')[0], t, s.t + 2.9, s.end, 40);
-      q('.fxn')[0].textContent = (1 + 1.4 * eo((t - s.t - 2.9) / 1.2)).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '×';
+      q('.fxn')[0].textContent = (1 + 2.3 * eo((t - s.t - 2.9) / 1.2)).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '×';
     }
     if (s.type === 'count') {
       reveal(q('.k0')[0], t, s.t, s.end, 30); reveal(q('.k2')[0], t, s.t + 0.9, s.end); reveal(q('.k3')[0], t, s.t + 1.2, s.end, 30);
@@ -650,7 +650,7 @@ window.renderAt = function (t) {
       ph.style.opacity = t < s.end ? pin : 1 - pout;
       ph.style.transform = `translateY(${(1 - pin) * 700 + pout * 400 + bob}px) perspective(2400px) rotateX(${(1 - pin) * 22}deg) rotate(${(1 - pin) * -6 + Math.sin((t - s.t) * 0.9) * 0.6}deg) scale(${0.92 + 0.08 * pin})`;
       q('.late').forEach((el) => { const v = eo((t - s.t - (el.dataset.d ? Number(el.dataset.d) + 0.6 : 1.8)) / 0.5); el.style.opacity = v; el.style.transform = `translateY(${(1 - v) * 40}px)`; });
-      q('.fx').forEach((el) => { el.textContent = (1 + 1.4 * eo((t - s.t - 1.3) / 1.6)).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '×'; });
+      q('.fx').forEach((el) => { el.textContent = (1 + 2.3 * eo((t - s.t - 1.3) / 1.6)).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '×'; });
       q('.fill').forEach((el) => { el.style.width = eo((t - s.t - 1.6) / 1.4) * el.dataset.p + '%'; });
       q('.opt b').forEach((el) => { el.textContent = Math.round(eo((t - s.t - 1.6) / 1.4) * el.dataset.p) + ' %'; });
     }

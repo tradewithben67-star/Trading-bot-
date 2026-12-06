@@ -145,7 +145,7 @@ add({'type': 'text', 'y': 1060, 'art': 'live', 'lines': [{'text': '8. April 2027
 add({'type': 'text', 'y': 640, 'lines': [{'text': 'Wichtig.', 'size': 130, 'gold': True},
                                           {'text': 'Alle Inhalte dienen der Bildung.', 'size': 50, 'sub': True},
                                           {'text': 'Meinung, keine Anlageberatung.', 'size': 50, 'sub': True},
-                                          {'text': 'Trading birgt hohe Risiken bis zum Totalverlust.', 'size': 50, 'sub': True},
+                                          {'text': 'Hohes Risiko bis zum Totalverlust.', 'size': 50, 'sub': True},
                                           {'text': 'Riskiere nur, was du verlieren kannst.', 'size': 50, 'sub': True}]}, 5.2)
 slides.append({'type': 'end', 't': round(t + 0.2, 2), 'end': 99, 'cta': 'Sei dabei', 'small': 'Kostenlos · Telegram · @GoldTraderBenBot', 'tagline': 'Das Comeback. Ehrlich &amp; transparent.'})
 cfg = {'duration': round(t + 0.2 + 5.5, 1), 'aura': True, 'slides': slides}

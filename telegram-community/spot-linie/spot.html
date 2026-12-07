@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=block" rel="stylesheet">
+<style>
+  /* „Vom Entry zum Ziel“ – Spot für den Telegram-Kanal, komplett in Code.
+     Eine goldene Lichtlinie (die Kerzen-Kurve aus dem Logo) übernimmt jede Aufgabe. Eine durchgehende Einstellung, keine Schnitte.
+     2.5D: Kamera, Perspektive und die Linie laufen über EINE gemeinsame Projektion (proj) und EINE Zeichenfunktion (light). */
+  :root { --gold1: #ffe3a1; --gold2: #e9bb5c; --gold3: #b98a32; --ink: #070707; --gray: #8e8e93; --gray2: #a1a1a6; --tg: #3e88f7; }
+  html, body { margin: 0; overflow: hidden; background: var(--ink); }
+  #stage { position: relative; overflow: hidden; background: var(--ink); color: #f5f5f7; font-family: Inter, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+  #amber { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, #e9bb5c33, #e9bb5c12 50%, transparent); pointer-events: none; }
+  #inkc { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, #1e2338aa, transparent 70%); pointer-events: none; }
+  #world, #rig, .ui { position: absolute; left: 0; top: 0; }
+  #rig { transform-origin: 0 0; transform-style: preserve-3d; }
+  #rig > * { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  canvas.full { position: absolute; left: 0; top: 0; pointer-events: none; }
+  #flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, #fff3d6, #e9bb5c 40%, transparent 75%); opacity: 0; mix-blend-mode: screen; pointer-events: none; }
+
+  /* Logo: nur bewegen, skalieren, ausblenden, maskieren – nie umfärben, nie übermalen */
+  #logo img { display: block; width: 100%; height: 100%; }
+  #sheen { border-radius: 50%; background: radial-gradient(closest-side, #e9bb5c40, transparent); }
+
+  /* iPhone + Telegram (dunkel) */
+  #phone { width: 780px; height: 1640px; border-radius: 128px; padding: 10px; box-sizing: border-box;
+    background: linear-gradient(140deg, #9a9aa0 0%, #3a3a3d 16%, #1c1c1e 46%, #4c4c50 76%, #a0a0a6 100%); box-shadow: 0 80px 160px #000c; }
+  #phone .bz { position: absolute; inset: 10px; border-radius: 118px; background: #000; }
+  #phone .scr { position: absolute; inset: 24px; border-radius: 100px; overflow: hidden; background: linear-gradient(180deg, #0d0d0f, #131316 60%, #0e0e11); }
+  #phone .island { position: absolute; left: 50%; top: 22px; width: 220px; height: 66px; margin-left: -110px; border-radius: 34px; background: #000; z-index: 9; }
+  #phone .glass { position: absolute; inset: 24px; border-radius: 100px; pointer-events: none; z-index: 8; background: linear-gradient(118deg, transparent 32%, #ffffff0f 46%, #ffffff04 54%, transparent 64%); }
+  .sbar { height: 100px; display: flex; justify-content: space-between; align-items: center; padding: 14px 70px 0; box-sizing: border-box; font: 600 32px Inter; }
+  .sig { display: flex; gap: 4px; align-items: flex-end; } .sig i { width: 7px; background: #fff; border-radius: 2px; display: block; }
+  .bat { width: 48px; height: 23px; border-radius: 7px; border: 2.5px solid #ffffff99; position: relative; box-sizing: border-box; margin-left: 10px; }
+  .bat::after { content: ''; position: absolute; left: 2px; top: 2px; bottom: 2px; width: 72%; background: #fff; border-radius: 3px; }
+  .nav { display: flex; align-items: center; gap: 18px; padding: 4px 30px 20px; border-bottom: 1.5px solid #ffffff12; }
+  .nav .bk { font: 500 60px/1 Inter; color: var(--tg); width: 36px; margin-top: -8px; }
+  .nav .ti { flex: 1; text-align: center; } .nav b { display: block; font: 600 30px/1.2 Inter; } .nav small { font: 500 24px Inter; color: #8e8e93; }
+  .av { width: 70px; height: 70px; border-radius: 50%; object-fit: cover; }
+  .card { position: absolute; left: 22px; top: 240px; width: 688px; height: 440px; border-radius: 34px; background: #19191c; border: 1.5px solid #ffffff10; overflow: hidden; }
+  .card .hd { display: flex; justify-content: space-between; padding: 26px 32px 0; font: 600 28px Inter; color: #c7c7cc; }
+  .card .hd b { font: 700 30px "JetBrains Mono", monospace; color: #fff; }
+  .card .grid { position: absolute; left: 40px; top: 96px; width: 608px; height: 300px;
+    background: repeating-linear-gradient(0deg, #ffffff0d 0 1.5px, transparent 1.5px 60px), repeating-linear-gradient(90deg, #ffffff08 0 1.5px, transparent 1.5px 76px); }
+  .lvl { position: absolute; left: 40px; width: 608px; height: 0; border-top: 2px dashed #ffffff55; opacity: 0; }
+  .lvl span { position: absolute; right: 0; top: -36px; font: 600 22px Inter; color: #d1d1d6; background: #19191ccc; padding: 2px 8px; border-radius: 8px; }
+  .bub { position: absolute; left: 22px; top: 704px; width: 600px; background: #212124; border-radius: 34px 34px 34px 12px; padding: 24px 30px 20px; font: 400 30px/1.55 Inter; color: #f2f2f4; box-sizing: border-box; transform-origin: 0 100%; }
+  .bub b { font-weight: 700; } .bub code { font: 500 28px "JetBrains Mono", monospace; }
+  .bub .meta { text-align: right; font: 500 22px Inter; color: #8e8e93; }
+  .tag { position: absolute; font: 700 24px "JetBrains Mono", monospace; color: #1c1405; background: linear-gradient(180deg, var(--gold1), var(--gold2)); padding: 6px 12px; border-radius: 10px; white-space: nowrap; }
+
+  /* Großer Chart im Raum (Live-Teil) */
+  #plane { border-radius: 40px; background: linear-gradient(180deg, #121214ee, #0b0b0ccc); border: 1.5px solid #ffffff14;
+    background-image: repeating-linear-gradient(0deg, #ffffff0b 0 2px, transparent 2px 100px), repeating-linear-gradient(90deg, #ffffff07 0 2px, transparent 2px 125px); }
+  #plane .pl { position: absolute; left: 0; right: 0; height: 0; border-top: 3px dashed #ffffff50; }
+  #plane .pl span { position: absolute; left: 30px; top: -46px; font: 600 30px Inter; color: #e5e5ea; }
+  #plane .ex { position: absolute; right: 34px; top: 26px; font: 600 26px Inter; color: #8e8e93; letter-spacing: .06em; text-transform: uppercase; }
+  .gcard { padding: 26px 36px; border-radius: 34px; font-size: 34px !important; background: #1c1c1e99; backdrop-filter: blur(24px); border: 1.5px solid #ffffff22; font: 500 38px/1.4 Inter; color: #f5f5f7; white-space: nowrap; box-shadow: 0 30px 80px #0009; }
+  .gcard b { font-weight: 700; } .gcard .g { color: var(--gold2); font-weight: 700; } .gcard small { display: block; font: 500 30px Inter; color: #a1a1a6; margin-top: 6px; }
+  #recap { width: 860px; border-radius: 44px; background: #161618ee; border: 1.5px solid #ffffff14; padding: 46px 52px; box-sizing: border-box; font: 500 38px/1.5 Inter; box-shadow: 0 40px 120px #000b; }
+  #recap .t { font: 700 44px Inter; letter-spacing: -0.02em; } #recap .d { color: #8e8e93; font-size: 30px; margin-bottom: 16px; }
+  #recap .row { padding: 10px 0; } #recap .sep { height: 1.5px; background: #ffffff14; margin: 12px 0; } #recap .g { color: var(--gold2); font-weight: 700; }
+
+  /* Schrift: groß, ruhig, eine Akzentfarbe */
+  .ty { position: absolute; font-weight: 800; letter-spacing: -0.045em; line-height: 1.02; color: #f5f5f7; will-change: opacity, transform, filter; white-space: nowrap; }
+  .acc { background: linear-gradient(180deg, var(--gold1), var(--gold2) 55%, var(--gold3)); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .06em; }
+  .tex { background-image: var(--tex); background-size: 260px 130px; -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { font-weight: 500; letter-spacing: -0.015em; color: var(--gray2); }
+  #note { position: absolute; border-radius: 44px; background: #2c2c2ecc; backdrop-filter: blur(30px); border: 1px solid #ffffff1a; display: flex; gap: 24px; padding: 26px 30px; box-sizing: border-box; box-shadow: 0 20px 60px #0008; }
+  #note img { width: 84px; height: 84px; border-radius: 20px; } #note .tx { flex: 1; font: 500 30px/1.35 Inter; color: #f5f5f7; }
+  #note .tx b { display: flex; justify-content: space-between; font: 600 30px Inter; } #note .tx b small { font: 500 26px Inter; color: #a1a1a6; }
+  .pill { display: inline-block; padding: 22px 46px; border-radius: 999px; background: #f5f5f7; color: #1d1d1f; font: 600 40px Inter; letter-spacing: -0.02em; }
+  .fine { font: 500 26px/1.45 Inter; color: #6e6e73; }
+</style></head>
+<body><div id="stage">
+  <div id="amber"></div><div id="inkc"></div>
+  <div id="world">
+    <div id="rig">
+      <div id="sheen"></div>
+      <div id="logo"><img id="logoimg" src="../assets/goldtraderben/GoldTraderBen-Profilbild.png"></div>
+      <div id="plane"><div class="ex">Beispiel</div></div>
+      <div id="phone"><div class="bz"></div><div class="scr">
+        <div class="sbar"><span>9:41</span><span style="display:flex;align-items:center"><span class="sig"><i style="height:10px"></i><i style="height:15px"></i><i style="height:20px"></i><i style="height:25px"></i></span><span class="bat"></span></span></div>
+        <div class="nav"><div class="bk">‹</div><div class="ti"><b>GoldTraderBen | Signale &amp; News</b><small>Kanal</small></div><img class="av" src="../assets/goldtraderben/GoldTraderBen-Profilbild.png"></div>
+        <div class="card"><div class="hd"><span>XAU/USD · 15 Min</span><b id="px">4.150,20</b></div><div class="grid"></div>
+          <div class="lvl" id="lvTP"><span>Ziel 4.165 · 4.180</span></div><div class="lvl" id="lvE" style="border-top-color:#ffffff99"><span>Entry 4.150</span></div><div class="lvl" id="lvS"><span>Stop 4.140</span></div></div>
+        <div class="bub" id="sigb"><div id="typed"></div><div class="meta">10:42</div></div>
+      </div><div class="island"></div><div class="glass"></div></div>
+      <div id="c1" class="gcard">🎯 <b>TP1 erreicht</b> · <span class="g">+150 Pips</span><small>🛡 Stop jetzt auf Entry – ohne Risiko</small></div>
+      <div id="c2" class="gcard">🎯 <b>TP2 erreicht</b> · <span class="g">+300 Pips</span> ✅<small>Trade abgeschlossen</small></div>
+      <div id="recap"><div class="t">📋 Tages-Recap</div><div class="d">Mittwoch, 14. April</div>
+        <div class="row" id="r1">🟢 BUY · ✅ TP2 · <span class="g">+3,0R</span></div><div class="row" id="r2">🔴 SELL · 🛑 Stop · <b>−1,0R</b></div><div class="row" id="r3">🟢 BUY · ⏳ läuft</div>
+        <div class="sep"></div><div class="row">Ergebnis (geschlossen): <span class="g">+2,0R</span></div></div>
+    </div>
+    <canvas class="full" id="lc"></canvas><canvas class="full" id="sc"></canvas>
+    <div class="tag" id="tag">4.150,20</div>
+  </div>
+  <div id="types"></div>
+  <div id="note"><img src="../assets/goldtraderben/GoldTraderBen-Profilbild.png"><div class="tx"><b>GoldTraderBen | Signale &amp; News <small>jetzt</small></b>📋 Tages-Recap: 3 Signale · ✅ 1 · 🛑 1 · ⏳ 1</div></div>
+  <div id="flash"></div>
+</div>
+<script>
+(() => {
+const S = window.SPEC, W = S.W, H = S.H, V = H > W, CX = W / 2, CY = H / 2;
+const $ = (id) => document.getElementById(id);
+const stage = $('stage'); stage.style.width = W + 'px'; stage.style.height = H + 'px';
+document.body.style.width = W + 'px'; document.body.style.height = H + 'px';
+for (const c of [$('lc'), $('sc')]) { c.width = W; c.height = H; }
+const lc = $('lc').getContext('2d'), sc = $('sc').getContext('2d');
+
+// ── Zeit & Easing ──
+const cl = (x) => Math.min(1, Math.max(0, x));
+const eo = (x) => 1 - Math.pow(1 - cl(x), 5);
+const eo3 = (x) => 1 - Math.pow(1 - cl(x), 3);
+const ei3 = (x) => Math.pow(cl(x), 3);
+const eio = (x) => { x = cl(x); return x < .5 ? 16 * x ** 5 : 1 - Math.pow(-2 * x + 2, 5) / 2; };
+const eio2 = (x) => { x = cl(x); return x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; };
+const seg = (t, a, b) => cl((t - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
+const spring = (x) => x <= 0 ? 0 : 1 - Math.exp(-7 * x) * Math.cos(11 * x);   // Landen mit leichtem Nachfedern
+
+// ── Layout: 9:16 ist eine echte Neuaufteilung, kein Ausschnitt ──
+const L = V ? {
+  logo: { x: 40, y: 380, s: 1000 }, phone: { x: 150, y: 560, s: 1 }, plane: { w: 980, h: 1180, cx: CX, cy: 1120 },
+  recap: { cx: CX, cy: 1080 }, type: { x: 70, y: 175, size: 112, w: W - 140, align: 'center' }, note: { x: 40, y: 56, w: W - 80 },
+  c1: { x: 20, y: 250 }, c2: { x: 150, y: -40 }, end: { y: 760 }, t5y: 1420,
+} : {
+  logo: { x: 560, y: 60, s: 800 }, phone: { x: 1250, y: 90, s: 0.56 }, plane: { w: 1100, h: 780, cx: 1320, cy: 580 },
+  recap: { cx: 1250, cy: 560 }, type: { x: 130, y: 330, size: 104, w: 760, align: 'left' }, note: { x: W - 820, y: 40, w: 780 },
+  c1: { x: 300, y: 150 }, c2: { x: 420, y: -60 }, end: { y: 330 }, t5y: 330,
+};
+
+// Hintergrund
+Object.assign($('amber').style, { width: 1600 + 'px', height: 1600 + 'px' });
+Object.assign($('inkc').style, { width: 1400 + 'px', height: 1400 + 'px', left: (W - 700) + 'px', top: '-700px' });
+$('logo').style.width = $('logo').style.height = L.logo.s + 'px';
+const SH = L.logo.s * 0.9; Object.assign($('sheen').style, { width: SH + 'px', height: SH * 0.42 + 'px' });
+$('plane').style.width = L.plane.w + 'px'; $('plane').style.height = L.plane.h + 'px';
+
+// ── Die Kerzen-Kurve aus dem Logo (in Logo-Pixeln von 2048) ──
+const CURVE = [[217,1261],[254,1309],[292,1330],[329,1330],[366,1302],[435,1251],[472,1219],[509,1179],[541,1150],[578,1145],[615,1159],[678,1174],[758,1203],[827,1242],[864,1253],[896,1277],[933,1330],[965,1367],[1002,1408],[1044,1413],[1076,1410],[1113,1399],[1145,1397],[1182,1367],[1219,1333],[1256,1348],[1293,1338],[1325,1306],[1357,1256],[1399,1179],[1436,1161],[1473,1177],[1505,1153],[1542,1113],[1579,1081],[1616,1042],[1648,970],[1685,909],[1722,808],[1760,776],[1791,765],[1828,721]];
+
+// ── Geometrie-Helfer ──
+function catmull(P, n = 6) {   // weiche Kurve durch Kontrollpunkte
+  const o = [];
+  for (let i = 0; i < P.length - 1; i++) {
+    const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)];
+    for (let k = 0; k < n; k++) { const t = k / n, t2 = t * t, t3 = t2 * t;
+      o.push([0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+              0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)]); }
+  }
+  o.push(P[P.length - 1]); return o;
+}
+function resample(P, n = 180) {
+  const d = [0]; for (let i = 1; i < P.length; i++) d.push(d[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+  const tot = d[d.length - 1] || 1, o = []; let j = 0;
+  for (let k = 0; k < n; k++) { const s = tot * k / (n - 1); while (j < d.length - 2 && d[j + 1] < s) j++;
+    const f = d[j + 1] > d[j] ? (s - d[j]) / (d[j + 1] - d[j]) : 0; o.push([lerp(P[j][0], P[j + 1 < P.length ? j + 1 : j][0], f), lerp(P[j][1], P[j + 1 < P.length ? j + 1 : j][1], f)]); }
+  return o;
+}
+const morph = (A, B, k) => { const a = resample(A), b = resample(B); return a.map((p, i) => [lerp(p[0], b[i][0], k), lerp(p[1], b[i][1], k)]); };
+const curveSmooth = catmull(CURVE, 5);
+
+// ── 2.5D-Kamera: EINE Projektion für DOM und Linie ──
+const M = () => new DOMMatrix();
+function persp(d) { const m = new DOMMatrix([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -1 / d, 0, 0, 0, 1]); return M().translate(CX, CY).multiply(m).translate(-CX, -CY); }
+let RIG = M();
+const proj = (O, P) => { const m = RIG.multiply(O); return P.map(([x, y]) => { const q = m.transformPoint(new DOMPoint(x, y, 0, 1)); return [q.x / q.w, q.y / q.w]; }); };
+const setT = (el, O) => { el.style.transform = O.toString(); };
+
+// ── EINE Zeichenfunktion für das Licht ──
+function light(P, a, b, o = {}) {
+  if (!P || P.length < 2 || b <= a || (o.alpha ?? 1) <= 0.002) return;
+  const d = [0]; for (let i = 1; i < P.length; i++) d.push(d[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+  const tot = d[d.length - 1], s0 = a * tot, s1 = b * tot, pts = [];
+  const at = (s) => { let j = 0; while (j < d.length - 2 && d[j + 1] < s) j++; const f = d[j + 1] > d[j] ? (s - d[j]) / (d[j + 1] - d[j]) : 0; return [lerp(P[j][0], P[j + 1][0], f), lerp(P[j][1], P[j + 1][1], f)]; };
+  pts.push(at(s0)); for (let i = 0; i < P.length; i++) if (d[i] > s0 && d[i] < s1) pts.push(P[i]); pts.push(at(s1));
+  const w = o.w || 5, al = o.alpha ?? 1, heat = o.heat ?? 1;
+  lc.save(); lc.globalCompositeOperation = 'lighter'; lc.lineCap = 'round'; lc.lineJoin = 'round';
+  const path = () => { lc.beginPath(); lc.moveTo(pts[0][0], pts[0][1]); for (const p of pts) lc.lineTo(p[0], p[1]); };
+  for (const [ww, c, aa] of [[w * 7, '233,187,92', .07], [w * 3, '240,196,110', .22], [w * 1.3, '255,214,140', .85], [w * .45, '255,246,225', .9 * heat]]) {
+    path(); lc.strokeStyle = `rgba(${c},${aa * al})`; lc.lineWidth = ww; lc.stroke(); }
+  if (o.head !== false) { const [hx, hy] = pts[pts.length - 1], r = w * (o.headR || 9);
+    const g = lc.createRadialGradient(hx, hy, 0, hx, hy, r); g.addColorStop(0, `rgba(255,250,235,${al * heat})`); g.addColorStop(.25, `rgba(255,214,140,${.55 * al * heat})`); g.addColorStop(1, 'rgba(233,187,92,0)');
+    lc.fillStyle = g; lc.beginPath(); lc.arc(hx, hy, r, 0, 7); lc.fill(); }
+  lc.restore();
+}
+function dot(x, y, r, al) { lc.save(); lc.globalCompositeOperation = 'lighter';
+  const g = lc.createRadialGradient(x, y, 0, x, y, r * 6); g.addColorStop(0, `rgba(255,250,235,${al})`); g.addColorStop(.18, `rgba(255,214,140,${.8 * al})`); g.addColorStop(1, 'rgba(233,187,92,0)');
+  lc.fillStyle = g; lc.beginPath(); lc.arc(x, y, r * 6, 0, 7); lc.fill(); lc.restore(); }
+
+// ── Objekte und ihre Matrizen ──
+const logoM = (dy = 0, sc = 1) => M().translate(L.logo.x + L.logo.s * (1 - sc) / 2, L.logo.y + dy + L.logo.s * (1 - sc) / 2).scale(sc);
+const logoCurve = (O) => proj(O, curveSmooth.map(([x, y]) => [x * L.logo.s / 2048, y * L.logo.s / 2048]));
+const phoneM = (dy = 0) => M().translate(L.phone.x, L.phone.y + dy).scale(L.phone.s);
+// Chart im Handy (Handy-Koordinaten): Bereich x 86..694, y 360..660 · Preis 4128–4184
+const CH = { x: 86, y: 360, w: 608, h: 300, lo: 4128, hi: 4184 };
+const pyC = (p) => CH.y + CH.h * (1 - (p - CH.lo) / (CH.hi - CH.lo));
+const N = 120, SER = [];
+for (let i = 0; i < N; i++) SER.push(4141 + 5.5 * Math.sin(i * .19) + 3.4 * Math.sin(i * .53 + 1) + 2.2 * Math.sin(i * 1.31 + 2) + 1.2 * Math.sin(i * 2.9) + i * .06);
+{ const k = Math.round(.85 * (N - 1)), off = 4150 - SER[k]; for (let i = 0; i < N; i++) SER[i] += off * (i / k); }
+const chartLocal = (u) => { const n = Math.max(2, Math.round(u * (N - 1)) + 1), P = []; for (let i = 0; i < n; i++) P.push([CH.x + CH.w * i / (N - 1), pyC(SER[i])]);
+  const f = u * (N - 1) - (n - 1); if (f > 0 && n < N) P.push([CH.x + CH.w * (n - 1 + f) / (N - 1), pyC(lerp(SER[n - 1], SER[n], f))]); return P; };
+const priceAt = (u) => { const x = u * (N - 1), i = Math.min(N - 2, Math.floor(x)); return lerp(SER[i], SER[i + 1], x - i); };
+// Großer Chart im Raum
+const PL = L.plane, pyP = (p) => PL.h * (0.92 - 0.84 * (p - 4134) / (4186 - 4134));
+const LIVE = (() => { const K = [[0, 4150], [.08, 4148.5], [.16, 4152], [.24, 4150.5], [.33, 4156], [.40, 4154], [.48, 4161], [.55, 4165], [.60, 4163], [.66, 4167], [.72, 4171], [.78, 4169], [.85, 4180], [.92, 4178], [1, 4182]];
+  const P = catmull(K.map(([u, p]) => [PL.w * (0.06 + 0.88 * u), pyP(p)]), 8);
+  return P.map(([x, y], i) => [x, y + 2.2 * Math.sin(i * 1.7) + 1.4 * Math.sin(i * 3.1)]); })();
+const liveUpto = (u) => { const P = resample(LIVE, 220); return P.slice(0, Math.max(2, Math.round(u * 219) + 1)); };
+for (const [p, lab, al] of [[4180, 'TP2 4.180', .5], [4165, 'TP1 4.165', .5], [4150, 'Entry 4.150', .85], [4140, 'Stop 4.140', .4]]) {
+  const e = document.createElement('div'); e.className = 'pl'; e.style.top = pyP(p) + 'px'; e.style.borderTopColor = `rgba(255,255,255,${al})`; e.dataset.p = p;
+  e.innerHTML = `<span>${lab}</span>`; $('plane').appendChild(e); }
+const stopLine = [...document.querySelectorAll('#plane .pl')].find((e) => e.dataset.p === '4140');
+
+// Signal tippt sich selbst
+const TYPED = S.typed, seg8 = new Intl.Segmenter('de', { granularity: 'grapheme' });
+$('typed').innerHTML = TYPED.map((l) => `<div>${[...seg8.segment(l)].map((g) => `<span class="ch" style="opacity:0">${g.segment === ' ' ? '&nbsp;' : g.segment}</span>`).join('')}</div>`).join('');
+const CHARS = [...document.querySelectorAll('#typed .ch')];
+
+// ── Schrift ──
+const tyRoot = $('types');
+function mkType(id, html, o = {}) {
+  const e = document.createElement('div'); e.className = 'ty'; e.id = id; e.innerHTML = html; tyRoot.appendChild(e);
+  const size = o.size || L.type.size; e.style.fontSize = size + 'px';
+  if (o.center || L.type.align === 'center') { e.style.left = '0'; e.style.width = W + 'px'; e.style.textAlign = 'center'; }
+  else { e.style.left = (o.x ?? L.type.x) + 'px'; }
+  e.style.top = (o.y ?? L.type.y) + 'px'; return e;
+}
+const T = {
+  t2: mkType('t2', 'Gold <span class="acc">bewegt</span> sich.'),
+  t3: mkType('t3', V ? 'Ein <span class="acc">Plan</span>.<br>Vor jedem Trade.' : 'Ein <span class="acc">Plan</span>.<br>Vor jedem<br>Trade.'),
+  t4: mkType('t4', '<span class="acc">Live</span> begleitet.'),
+  t5: mkType('t5', V ? '<span class="acc">Ehrlich</span>.<br>Auch die Verluste.' : '<span class="acc">Ehrlich</span>.<br>Auch die<br>Verluste.', { y: L.t5y }),
+  t6a: mkType('t6a', `<span class="tex">Alles, was du</span><br><span class="tex">brauchst.</span>`, { center: true, size: V ? 128 : 150, y: V ? 760 : 330 }),
+  t6w: mkType('t6w', `Alles, was du<br><span class="acc">brauchst.</span>`, { center: true, size: V ? 128 : 150, y: V ? 760 : 330 }),
+  t6b: mkType('t6b', 'Vom <span id="wE">Entry</span> zum <span id="wZ" class="acc">Ziel</span>.', { center: true, size: V ? 96 : 150, y: V ? 840 : 400 }),
+  t7: mkType('t7', 'GoldTraderBen', { center: true, size: V ? 92 : 80, y: V ? 1330 : 860 }),
+  e1: mkType('e1', 'GoldTraderBen', { center: true, size: V ? 104 : 96, y: L.end.y + 60 }),
+  e2: mkType('e2', '<span class="sub">Signale &amp; News · kostenlos auf Telegram</span>', { center: true, size: V ? 40 : 38, y: L.end.y + (V ? 196 : 180) }),
+  e3: mkType('e3', '<span class="pill">@GoldTraderBenBot</span>', { center: true, size: 40, y: L.end.y + (V ? 300 : 270) }),
+  e4: mkType('e4', '<span class="fine">Meinung, keine Anlageberatung. Trading birgt hohe Verlustrisiken.</span>', { center: true, size: 26, y: V ? H - 170 : H - 90 }),
+};
+// Textur für die Buchstaben: kleine Kerzen
+{ let s = '<svg xmlns="http://www.w3.org/2000/svg" width="520" height="260"><rect width="520" height="260" fill="#d6ab55"/>';
+  for (let i = 0; i < 26; i++) { const x = 10 + i * 20, y = 130 - 70 * Math.sin(i * .5) - i * 2, h = 30 + 30 * Math.abs(Math.sin(i * 1.7)), c = i % 3 ? '#fff1cf' : '#5a4419';
+    s += `<rect x="${x + 6}" y="${y - h / 2 - 14}" width="2" height="${h + 28}" fill="${c}"/><rect x="${x}" y="${y - h / 2}" width="14" height="${h}" rx="2" fill="${c}"/>`; }
+  s += '</svg>'; document.documentElement.style.setProperty('--tex', `url("data:image/svg+xml;utf8,${encodeURIComponent(s)}")`); }
+function show(e, t, tin, tout, dy = 50) {   // weich hoch aus der Unschärfe, raus mit Unschärfe
+  const a = eo((t - tin) / .9), b = eio((t - tout) / .5), v = t < tin ? 0 : t < tout ? a : 1 - b;
+  e.style.opacity = v; e.style.filter = v > .995 ? 'none' : `blur(${(1 - v) * 18}px)`;
+  e.style.transform = `translateY(${t < tout ? (1 - a) * dy : -b * dy * .5}px)`;
+}
+Object.assign($('note').style, { left: L.note.x + 'px', top: L.note.y + 'px', width: L.note.w + 'px' });
+
+// ── Splitter beim Aufprall ──
+const rnd = (() => { let q = 7; return () => (q = (q * 16807) % 2147483647) / 2147483647; })();
+const SHARDS = Array.from({ length: 46 }, () => ({ u: rnd(), vx: (rnd() - .5) * 1500, vy: -200 - rnd() * 900, rot: rnd() * 6, vr: (rnd() - .5) * 18, s: 4 + rnd() * 10 }));
+
+window.READY = document.fonts.ready.then(() => Promise.all([...document.images].map((i) => i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; })))).then(() => true);
+
+// ════════════════ RENDER ════════════════
+window.renderAt = (t) => {
+  // Bühne atmet
+  $('amber').style.transform = `translate(${CX - 800 + Math.sin(t * .23) * 180}px, ${CY - 900 + Math.cos(t * .19) * 220}px) scale(${1 + .06 * Math.sin(t * .8)})`;
+  // Kamera: driftet immer, lange Eases
+  let cam = { x: Math.sin(t * .31) * 10, y: Math.cos(t * .27) * 8, s: 1, ry: Math.sin(t * .21) * 1.2, rx: Math.cos(t * .17) * .8, fx: CX, fy: CY, blur: 0 };
+  if (t >= .17 && t < .9) { const k = Math.exp(-(t - .17) * 9); cam.x += Math.sin((t - .17) * 70) * 26 * k; cam.y += Math.cos((t - .17) * 83) * 20 * k; }   // Aufprall-Wackler
+  // Push auf den Chart (S2/S3) und Flug durch den Bildschirm (S3 → S4)
+  const chartC = [L.phone.x + (CH.x + CH.w * .6) * L.phone.s, L.phone.y + (CH.y + CH.h * .5) * L.phone.s];
+  if (t >= 3.4 && t < 7.2) { const k = eio2(seg(t, 3.4, 6.4)) * .1; cam.s += k; cam.fx = lerp(CX, chartC[0], k * 4); cam.fy = lerp(CY, chartC[1], k * 4); }
+  if (t >= 6.6 && t < 7.2) { const k = ei3(seg(t, 6.6, 7.2)); const hx = L.phone.x + (CH.x + CH.w * .85) * L.phone.s, hy = L.phone.y + pyC(4150) * L.phone.s;
+    cam.s = 1.1 + 5 * k; cam.fx = lerp(cam.fx, hx, k); cam.fy = lerp(cam.fy, hy, k); cam.blur = 14 * k; }
+  if (t >= 7.2 && t < 7.7) cam.blur = 14 * (1 - eo(seg(t, 7.2, 7.7)));
+  if (t >= 9.6 && t < 10.3) cam.blur = 16 * Math.sin(Math.PI * seg(t, 9.6, 10.3));   // ins Unscharfe tauchen
+  if (t >= 12.9 && t < 13.35) cam.blur = 20 * eio(seg(t, 12.9, 13.35));
+  if (t >= 18.6 && t < 19.4) cam.blur = 22 * eio(seg(t, 18.6, 19.2));
+  RIG = persp(2600).translate(CX + cam.x, CY + cam.y).rotate(cam.rx, cam.ry, 0).scale(cam.s).translate(-cam.fx, -cam.fy);
+  setT($('rig'), RIG);
+  $('world').style.filter = cam.blur > .05 ? `blur(${cam.blur}px)` : 'none';
+  lc.clearRect(0, 0, W, H); sc.clearRect(0, 0, W, H);
+
+  // ── Logo (S1 und S7) ──
+  const lg = $('logo'), li = $('logoimg'); let lgA = 0, lgDy = 0, lgS = 1, mask = 100;
+  if (t < 2.1) { lgA = t < .23 ? 0 : 1; mask = t < .23 ? 0 : 100 * eo3(seg(t, .23, .67));
+    if (t > 1.6) { const k = eio(seg(t, 1.6, 2.1)); lgDy = -520 * k; lgS = 1 - .12 * k; lgA = 1 - k; } }
+  if (t >= 16.8) { lgA = 1; mask = 100 * eo3(seg(t, 16.8, 17.1)); lgS = 1 + .015 * eo(seg(t, 16.8, 19)); }
+  if (t >= 18.9) lgA *= 1 - eio(seg(t, 18.9, 19.35));
+  lg.style.opacity = lgA; lg.style.display = lgA > 0 ? 'block' : 'none';
+  const edge = 'radial-gradient(closest-side, #000 72%, transparent)', wipe = `linear-gradient(90deg, #000 ${mask - 6}%, transparent ${mask + 2}%)`;
+  li.style.webkitMaskImage = li.style.maskImage = mask >= 100 ? edge : `${wipe}, ${edge}`;
+  li.style.maskComposite = 'intersect'; li.style.webkitMaskComposite = 'source-in';
+  setT(lg, logoM(lgDy, lgS));
+  // Licht, das unter dem Logo durchwandert (S7)
+  const sh = $('sheen'); const shk = seg(t, 17.0, 18.8);
+  sh.style.opacity = t > 16.9 && t < 19.2 ? Math.sin(Math.PI * shk) * .9 : 0;
+  setT(sh, M().translate(L.logo.x + lerp(-.1, .75, eo3(shk)) * L.logo.s, L.logo.y + L.logo.s * .58));
+
+  // ── Handy (S2–S3) ──
+  const ph = $('phone'); let phDy = 3000;
+  if (t >= 2.1 && t < 7.3) phDy = (1 - spring(seg(t, 2.1, 2.4) * .3 + Math.max(0, t - 2.4) * .9)) * (H * 1.1);
+  if (t < 2.4 && t >= 2.1) phDy = (1 - eo3(seg(t, 2.1, 2.4))) * H * 1.1;
+  if (t >= 2.4 && t < 7.3) phDy = -(spring(t - 2.4) - 1) * 0 + Math.exp(-(t - 2.4) * 8) * Math.sin((t - 2.4) * 22) * 14;
+  ph.style.display = t >= 2.1 && t < 7.3 ? 'block' : 'none';
+  setT(ph, phoneM(phDy));
+  const PM = phoneM(phDy);
+  // Signal-Ebenen und Text im Handy
+  const lv = (id, p, tin) => { const e = $(id); e.style.top = (pyC(p) - 264) + 'px'; e.style.opacity = eo(seg(t, tin, tin + .4)); };
+  lv('lvE', 4150, 5.0); lv('lvS', 4140, 5.25); lv('lvTP', 4165, 5.45);
+  const nType = Math.floor(CHARS.length * seg(t, S.typeA, S.typeB));
+  CHARS.forEach((c, i) => { c.style.opacity = i < nType ? 1 : 0; });
+  const sb = $('sigb'); sb.style.opacity = t >= S.typeA - .2 ? eo(seg(t, S.typeA - .2, S.typeA)) : 0;
+  const pop = t >= 6.03 ? Math.exp(-(t - 6.03) * 9) * Math.sin((t - 6.03) * 30) * .035 : 0;
+  sb.style.transform = `scale(${1 + pop})`;
+
+  // ── Großer Chart (S4–S5) ──
+  const pl = $('plane'); const plOn = t >= 7.05 && t < 10.7; pl.style.display = plOn ? 'block' : 'none';
+  const sw = eo(seg(t, 7.2, 8.3));   // Kamera schwenkt in die 3/4-Ansicht
+  const plRY = lerp(-58, V ? -16 : -20, sw), plRX = lerp(14, 7, sw), plZ = lerp(-900, 0, sw) - 500 * eio(seg(t, 9.7, 10.5));
+  const PLM = M().translate(PL.cx, PL.cy, plZ).rotate(plRX, plRY, 0).translate(-PL.w / 2, -PL.h / 2);
+  setT(pl, PLM); pl.style.opacity = plOn ? cl(seg(t, 7.05, 7.35)) * (1 - seg(t, 10.0, 10.6)) : 0;
+  stopLine.style.top = lerp(pyP(4140), pyP(4150), eio(seg(t, 8.75, 9.2))) + 'px';
+  stopLine.querySelector('span').textContent = t > 9.0 ? 'Stop → Entry (ohne Risiko)' : 'Stop 4.140';
+  const card = (id, pos, tin, tout) => { const e = $(id), k = eo(seg(t, tin, tin + .45)), out = seg(t, tout, tout + .4);
+    e.style.display = t > tin - .05 && t < tout + .45 ? 'block' : 'none'; e.style.opacity = k * (1 - out);
+    setT(e, PLM.translate(pos.x, pos.y, 80 + 40 * (1 - k)).scale(.94 + .06 * k)); };
+  card('c1', L.c1, 8.6, 9.55); card('c2', L.c2, 9.6, 10.2);
+
+  // ── Recap (S5) ──
+  const rc = $('recap'), rk = eo(seg(t, 10.0, 10.6)), rOut = seg(t, 12.9, 13.3);
+  rc.style.display = t > 9.95 && t < 13.35 ? 'block' : 'none'; rc.style.opacity = rk * (1 - rOut);
+  const RW = 860, RH = rc.offsetHeight || 520;
+  const RCM = M().translate(L.recap.cx - RW / 2, L.recap.cy - RH / 2, -200 * (1 - rk)).rotate(0, lerp(10, 0, rk), 0);
+  setT(rc, RCM);
+
+  // ── Schrift ──
+  show(T.t2, t, 2.55, 4.6); show(T.t3, t, 5.0, 6.55); show(T.t4, t, 7.6, 9.6); show(T.t5, t, 10.45, 12.85);
+  show(T.t6a, t, 13.35, 13.95); show(T.t6w, t, 13.85, 14.55, 0); show(T.t6b, t, 14.6, 16.5);
+  show(T.t7, t, 17.45, 18.6); show(T.e1, t, 19.45, 99); show(T.e2, t, 19.7, 99); show(T.e3, t, 19.95, 99); show(T.e4, t, 20.1, 99);
+  T.t6a.style.opacity = Math.min(+T.t6a.style.opacity, 1 - seg(t, 13.85, 14.25));
+  // Benachrichtigung (S5, 12.00)
+  const nt = $('note'), nIn = eo(seg(t, 12.0, 12.45)), nOut = eio(seg(t, 13.0, 13.35));
+  nt.style.display = t > 11.95 && t < 13.4 ? 'flex' : 'none'; nt.style.transform = `translateY(${(1 - nIn) * -260 - nOut * 260}px)`; nt.style.opacity = nIn * (1 - nOut);
+  // Blitz beim Aufprall und beim Helden-Schlag
+  $('flash').style.opacity = Math.max(t >= .17 ? .42 * Math.exp(-(t - .17) * 14) : 0, t >= 16.8 ? .3 * Math.exp(-(t - 16.8) * 10) : 0, t >= 7.2 ? .22 * Math.exp(-(t - 7.2) * 12) : 0);
+
+  // ════════ DIE LINIE ════════
+  const restCurve = logoCurve(logoM(0, 1));
+  const tag = $('tag'); tag.style.display = 'none';
+  if (t < .17) {                                  // S1: Lichtstreifen rast aus der Tiefe heran
+    const m = ei3(t / .17), c = [restCurve.reduce((s, p) => s + p[0], 0) / restCurve.length, restCurve.reduce((s, p) => s + p[1], 0) / restCurve.length];
+    const f = [W * .82, H * .14], sc2 = .04 + .96 * m;
+    const P = restCurve.map(([x, y]) => [lerp(f[0], c[0], m) + (x - c[0]) * sc2, lerp(f[1], c[1], m) + (y - c[1]) * sc2]);
+    light(P, 0, 1, { w: 3 + 5 * m, alpha: .4 + .6 * m });
+  } else if (t < 1.0) {                           // Aufprall, dann läuft das Licht a → z und deckt das Logo auf
+    const h = eo3(seg(t, .23, .67)), base = t < .23 ? 1 : .5 * (1 - seg(t, .67, .95));
+    light(restCurve, 0, 1, { w: 5, alpha: base, head: false, heat: .6 });
+    if (t >= .23 && t < .8) light(restCurve, Math.max(0, h - .14), Math.max(.001, h), { w: 7, alpha: 1 - seg(t, .67, .8), headR: 11 });
+    // Splitter
+    const st = t - .17; sc.save(); sc.globalCompositeOperation = 'lighter';
+    for (const s of SHARDS) { const p = restCurve[Math.floor(s.u * (restCurve.length - 1))], x = p[0] + s.vx * st, y = p[1] + s.vy * st + 900 * st * st, a = Math.max(0, 1 - st / .7);
+      if (a <= 0) continue; sc.save(); sc.translate(x, y); sc.rotate(s.rot + s.vr * st); sc.fillStyle = `rgba(255,222,150,${a})`;
+      sc.beginPath(); sc.moveTo(0, -s.s); sc.lineTo(s.s * .5, s.s * .6); sc.lineTo(-s.s * .5, s.s * .4); sc.fill(); sc.restore(); }
+    sc.restore();
+  } else if (t >= 1.6 && t < 2.4) {               // S2: eine Licht-Kopie löst sich und wird zum Chart im Handy
+    const a = eo(seg(t, 1.6, 1.78)), k = eio(seg(t, 1.75, 2.4));
+    light(morph(restCurve, proj(PM, chartLocal(.6)), k), 0, 1, { w: lerp(5, 4, k), alpha: a });
+  } else if (t >= 2.4 && t < 7.25) {              // S2–S3: Live-Chart, dann wird das Licht zur Entry-Linie
+    const u = .6 + .25 * eo3(seg(t, 2.4, 4.5));
+    let P = chartLocal(u); const head = P[P.length - 1];
+    let b = 1;
+    if (t >= 4.8) { const ext = [CH.x + CH.w, pyC(4150)]; const P2 = P.concat([ext]);
+      const lenA = resample(P, 2).length; const k = eo3(seg(t, 4.8, 5.3)); P = P2;
+      const dd = (Q) => { let s = 0; for (let i = 1; i < Q.length; i++) s += Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]); return s; };
+      const fA = dd(chartLocal(u)) / dd(P2); b = fA + (1 - fA) * k; }
+    const SP = proj(PM, P);
+    const pulse = t > 5.3 && t < 6.6 ? .85 + .15 * Math.sin((t - 5.3) * 6) : 1;
+    light(SP, 0, b, { w: 4, alpha: 1, headR: 8 * pulse, heat: t > 6.03 && t < 6.4 ? 1 + .5 * Math.exp(-(t - 6.03) * 6) : 1 });
+    if (t < 4.8) { const hp = proj(PM, [head])[0]; tag.style.display = 'block'; tag.style.left = (hp[0] + 16) + 'px'; tag.style.top = (hp[1] - 52) + 'px';
+      const pr = priceAt(u); tag.textContent = pr.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); $('px').textContent = tag.textContent; }
+  }
+  if (t >= 7.1 && t < 10.2) {                     // S4: live bis zum Ziel – im Raum, mit Perspektive
+    const u = t < 8.0 ? .25 * eo3(seg(t, 7.2, 8.0)) : t < 8.6 ? .25 + .30 * seg(t, 8.0, 8.6) : t < 9.6 ? .55 + .30 * eio2(seg(t, 8.6, 9.6)) : .85 + .15 * eo(seg(t, 9.6, 10.1));
+    const P = proj(PLM, liveUpto(Math.max(.01, u)));
+    light(P, 0, 1, { w: 5, alpha: cl(seg(t, 7.1, 7.3)) * (1 - seg(t, 9.95, 10.2)), headR: 10, heat: (t > 8.6 && t < 9.0) || (t > 9.6 && t < 10) ? 1.6 : 1 });
+  }
+  if (t >= 10.0 && t < 13.3) {                    // S5: das Licht umrundet den Recap einmal und landet unter dem Verlust
+    const r = 44, x0 = 0, y0 = 0, x1 = RW, y1 = RH, loop = [];
+    const arc = (cx, cy, a0, a1) => { for (let k = 0; k <= 6; k++) { const a = lerp(a0, a1, k / 6); loop.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } };
+    loop.push([x0, y1 * .45]); arc(x0 + r, y0 + r, Math.PI, Math.PI * 1.5); arc(x1 - r, y0 + r, -Math.PI / 2, 0); arc(x1 - r, y1 - r, 0, Math.PI / 2); arc(x0 + r, y1 - r, Math.PI / 2, Math.PI); loop.push([x0, y1 * .45]);
+    const row = $('r2'), ry = row.offsetTop + row.offsetHeight - 2, rx0 = 52, rx1 = 52 + Math.min(row.scrollWidth, 640);
+    const path = loop.concat([[rx0 - 10, ry - 20], [rx0, ry], [rx1, ry]]);
+    const LP = proj(RCM, path), full = resample(path, 400);
+    const loopFrac = (() => { let a = 0, b = 0; for (let i = 1; i < path.length; i++) { const d = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); b += d; if (i < loop.length) a += d; } return a / b; })();
+    const h = eio2(seg(t, 10.05, 11.3)), tail = t < 11.3 ? Math.max(0, h - .38) : lerp(Math.max(0, 1 - .38), loopFrac + .01, eo(seg(t, 11.3, 11.7)));
+    const cool = seg(t, 11.3, 11.9);
+    light(LP, tail, Math.max(tail + .001, h), { w: lerp(5, 3, cool), alpha: (1 - seg(t, 12.85, 13.2)), heat: 1 - .6 * cool, headR: lerp(9, 2, cool), head: cool < .95 });
+  }
+  if (t >= 15.2 && t < 16.8) {                    // S6: von unter „Entry“ bis unter „Ziel“, mit Haken nach oben wie im Logo
+    const P = hookPath(); const h = eo3(seg(t, 15.2, 16.0));
+    if (t < 16.5) light(P, 0, h, { w: 5, alpha: 1 - .0, headR: 9 * (t > 16 ? .9 + .1 * Math.sin((t - 16) * 9) : 1) });
+    else light(morph(P, restCurve, ei3(seg(t, 16.5, 16.8))), 0, 1, { w: 5, headR: 9 });   // rastet auf den Schlag in die Logo-Kurve ein
+  }
+  if (t >= 16.8 && t < 17.4) light(restCurve, 0, 1, { w: 5, alpha: 1 - seg(t, 17.0, 17.35), headR: 10 });
+  if (t >= 18.6) {                                // Licht schrumpft zu einem einzigen Punkt
+    const P = restCurve, end = P[P.length - 1];
+    if (t < 19.2) light(P, eio(seg(t, 18.65, 19.2)) * .999, 1, { w: 4, alpha: .9 * seg(t, 18.6, 18.75), headR: 8 });
+    const ep = [CX, L.end.y]; const k = eio(seg(t, 19.2, 19.9)), x = lerp(end[0], ep[0], k), y = lerp(end[1], ep[1], k);
+    if (t >= 19.1) dot(x, y, 10, cl(seg(t, 19.1, 19.25)) * (.85 + .15 * Math.sin(t * 3)));
+  }
+};
+function hookPath() {
+  const sr = $('stage').getBoundingClientRect(), e = $('wE').getBoundingClientRect(), z = $('wZ').getBoundingClientRect();
+  const fs = parseFloat(getComputedStyle(T.t6b).fontSize), by = (r) => r.bottom - sr.top - fs * .02;
+  const ex0 = e.left - sr.left, ex1 = e.right - sr.left, zx0 = z.left - sr.left, zx1 = z.right - sr.left;
+  const g = fs * .14, P = [[ex0, by(e) + g], [ex1, by(e) + g], [(ex1 + zx0) / 2, by(e) + g + fs * .3], [zx0, by(z) + g], [zx1 - fs * .1, by(z) + g * .8], [zx1 + fs * .35, by(z) - fs * .38]];
+  return catmull(P, 10);
+}
+})();
+</script></body></html>

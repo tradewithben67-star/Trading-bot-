@@ -1,0 +1,135 @@
+{
+ "id": "5-community",
+ "title": "Die Community",
+ "duration": 49.65,
+ "scenes": [
+  {
+   "type": "hero",
+   "eyebrow": "Teil 5 · Community",
+   "lines": [
+    {
+     "text": "Zusammen"
+    },
+    {
+     "text": "lernt man schneller.",
+     "gold": true
+    }
+   ],
+   "sub": "Fragen stellen. Charts teilen. Besser werden.",
+   "size": "h2",
+   "t": 0.25,
+   "end": 4.45
+  },
+  {
+   "type": "phone",
+   "screen": "join",
+   "eyebrow": "Beitreten",
+   "title": "Ein Tipp. Fertig.",
+   "sub": "Regeln bestätigen – Spam-Bots bleiben draußen.",
+   "t": 5.0,
+   "end": 11.0
+  },
+  {
+   "type": "phone",
+   "screen": "topics",
+   "eyebrow": "Die Community",
+   "title": "Vier Themen.",
+   "sub": "Jedes mit seiner Aufgabe.",
+   "focus": [
+    {
+     "at": 2.4,
+     "row": "t0",
+     "title": "💬 Talk",
+     "sub": "Austausch, Hallo sagen, Tagesumfrage."
+    },
+    {
+     "at": 4.6,
+     "row": "t1",
+     "title": "📌 Start hier",
+     "sub": "Das Wichtigste auf einen Blick."
+    },
+    {
+     "at": 6.8,
+     "row": "t2",
+     "title": "📈 Signal-Talk",
+     "sub": "Fragen, Charts und Ergebnisse zu Signalen."
+    },
+    {
+     "at": 9.0,
+     "row": "t3",
+     "title": "❓ Fragen",
+     "sub": "Keine Frage ist zu klein."
+    }
+   ],
+   "t": 11.55,
+   "end": 22.95
+  },
+  {
+   "type": "phone",
+   "screen": "poll",
+   "eyebrow": "Mitmachen",
+   "title": "Jeden Tag dabei.",
+   "sub": "Tagesumfrage und Wochen-Challenge.",
+   "t": 23.5,
+   "end": 30.1
+  },
+  {
+   "type": "list",
+   "eyebrow": "Die Regeln",
+   "title": "Damit es hier<br>gut bleibt.",
+   "step": 0.3,
+   "top": 680,
+   "items": [
+    {
+     "icon": "heart",
+     "col": "pink",
+     "title": "Respekt",
+     "text": "Keine Beleidigungen, kein Flamen."
+    },
+    {
+     "icon": "block",
+     "col": "red",
+     "title": "Kein Spam",
+     "text": "Keine fremden Links oder Werbung."
+    },
+    {
+     "icon": "folder",
+     "col": "blue",
+     "title": "Richtiges Thema",
+     "text": "Signale im Signal-Talk, Fragen in Fragen."
+    },
+    {
+     "icon": "chat",
+     "col": "green",
+     "title": "Keine DM-Tipps",
+     "text": "Fragen offen stellen – alle lernen mit."
+    }
+   ],
+   "t": 30.65,
+   "end": 37.65
+  },
+  {
+   "type": "hero",
+   "eyebrow": "Sicherheit",
+   "lines": [
+    {
+     "text": "Admins schreiben"
+    },
+    {
+     "text": "dich nie zuerst.",
+     "gold": true
+    }
+   ],
+   "sub": "Bekommst du eine DM mit „Signalen“ oder<br>„Investments“: Betrug. Blockieren & melden.",
+   "size": "h2",
+   "t": 38.2,
+   "end": 43.8
+  },
+  {
+   "type": "end",
+   "badge": "Teil 5 von 5 · Die Community",
+   "t": 44.35,
+   "end": 999
+  }
+ ]
+}

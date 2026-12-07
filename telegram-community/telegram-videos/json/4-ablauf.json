@@ -1,0 +1,124 @@
+{
+ "id": "4-ablauf",
+ "title": "Dein Tag",
+ "duration": 44.65,
+ "scenes": [
+  {
+   "type": "hero",
+   "eyebrow": "Teil 4 · Ablauf",
+   "lines": [
+    {
+     "text": "Jeden Werktag."
+    },
+    {
+     "text": "Gleicher Rhythmus.",
+     "gold": true
+    }
+   ],
+   "sub": "So sieht ein Tag bei GoldTraderBen aus.",
+   "size": "h2",
+   "t": 0.25,
+   "end": 4.45
+  },
+  {
+   "type": "timeline",
+   "eyebrow": "Ein Tag im Kanal",
+   "title": "Von morgens<br>bis abends.",
+   "top": 700,
+   "step": 0.85,
+   "items": [
+    {
+     "icon": "sun",
+     "col": "orange",
+     "time": "Morgens",
+     "title": "Gold-Briefing",
+     "text": "Preis, wichtige Zeiten, Termine."
+    },
+    {
+     "icon": "chart",
+     "col": "blue",
+     "time": "9 – 18 Uhr",
+     "title": "Signale",
+     "text": "Mit Entry, Stop, Zielen und Warum."
+    },
+    {
+     "icon": "bolt",
+     "col": "red",
+     "time": "8 – 21 Uhr",
+     "title": "Live-Alarm",
+     "text": "Wenn Gold plötzlich stark springt."
+    },
+    {
+     "icon": "moon",
+     "col": "indigo",
+     "time": "Abends",
+     "title": "Tages-Recap",
+     "text": "Alle Ergebnisse – auch die Verluste."
+    }
+   ],
+   "t": 5.0,
+   "end": 12.8
+  },
+  {
+   "type": "phone",
+   "screen": "briefing",
+   "eyebrow": "Morgens",
+   "title": "Das Gold-Briefing.",
+   "sub": "Damit du weißt, was heute wichtig ist.",
+   "t": 13.35,
+   "end": 19.15
+  },
+  {
+   "type": "phone",
+   "screen": "alert",
+   "eyebrow": "Live-Alarm",
+   "title": "Du weißt es zuerst.",
+   "sub": "Ab 3× größerer Kerze als normal –<br>mit möglichen Gründen.",
+   "t": 19.7,
+   "end": 25.5
+  },
+  {
+   "type": "phone",
+   "screen": "recap",
+   "eyebrow": "Abends",
+   "title": "Das Tages-Recap.",
+   "sub": "Ehrlich. Jedes Signal zählt.",
+   "t": 26.05,
+   "end": 31.85
+  },
+  {
+   "type": "list",
+   "eyebrow": "Die Woche",
+   "title": "Und jede Woche.",
+   "step": 0.35,
+   "items": [
+    {
+     "icon": "trophy",
+     "col": "gold",
+     "title": "Montag",
+     "text": "Neue Challenge und Gold-Prognose."
+    },
+    {
+     "icon": "poll",
+     "col": "green",
+     "title": "Dienstag – Freitag",
+     "text": "Tagesumfrage: Wohin geht Gold?"
+    },
+    {
+     "icon": "cal",
+     "col": "blue",
+     "title": "Freitag",
+     "text": "Auflösung, Gold-Quiz und Wochen-Recap."
+    }
+   ],
+   "t": 32.4,
+   "end": 38.8
+  },
+  {
+   "type": "end",
+   "badge": "Teil 4 von 5 · Dein Tag",
+   "t": 39.35,
+   "end": 999
+  }
+ ]
+}

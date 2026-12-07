@@ -1,0 +1,133 @@
+{
+ "id": "1-willkommen",
+ "title": "Willkommen",
+ "duration": 50.0,
+ "scenes": [
+  {
+   "type": "hero",
+   "eyebrow": "Willkommen bei GoldTraderBen",
+   "lines": [
+    {
+     "text": "Gold-Trading."
+    },
+    {
+     "text": "Klar und ehrlich.",
+     "gold": true
+    }
+   ],
+   "sub": "In einer Minute weißt du,<br>wie hier alles funktioniert.",
+   "t": 0.25,
+   "end": 4.85
+  },
+  {
+   "type": "bento",
+   "eyebrow": "Der Aufbau",
+   "title": "Drei Teile.<br>Ein Ort.",
+   "top": 640,
+   "cards": [
+    {
+     "icon": "kanal",
+     "col": "blue",
+     "title": "Kanal",
+     "text": "Signale, Briefing, Updates und Recaps.",
+     "w2": true
+    },
+    {
+     "icon": "chat",
+     "col": "green",
+     "title": "Community",
+     "text": "Austausch, Fragen und Tagesumfrage."
+    },
+    {
+     "icon": "bot",
+     "col": "purple",
+     "title": "Bot",
+     "text": "Regeln, FAQ und Lot-Rechner."
+    }
+   ],
+   "t": 5.4,
+   "end": 11.8
+  },
+  {
+   "type": "phone",
+   "screen": "signal",
+   "eyebrow": "Der Kanal",
+   "title": "Hier kommen die Signale.",
+   "sub": "Mit Entry, Stop, Zielen – und einem kurzen Warum.",
+   "t": 12.35,
+   "end": 18.35
+  },
+  {
+   "type": "phone",
+   "screen": "topics",
+   "eyebrow": "Die Community",
+   "title": "Nur vier Themen.",
+   "sub": "Kein Suchen. Alles hat seinen Platz.",
+   "t": 18.9,
+   "end": 24.5
+  },
+  {
+   "type": "phone",
+   "screen": "bot",
+   "eyebrow": "Der Bot",
+   "title": "Dein persönliches Menü.",
+   "sub": "Regeln, FAQ, Performance und Lot-Rechner.",
+   "t": 25.05,
+   "end": 30.65
+  },
+  {
+   "type": "list",
+   "eyebrow": "Unser Versprechen",
+   "title": "Was dich erwartet.",
+   "items": [
+    {
+     "icon": "eye",
+     "col": "blue",
+     "title": "Jeder Trade mit Ergebnis",
+     "text": "Auch die Verluste. Nichts wird gelöscht."
+    },
+    {
+     "icon": "shield",
+     "col": "green",
+     "title": "Risiko zuerst",
+     "text": "Max. 1–2 % pro Trade. Immer mit Stop."
+    },
+    {
+     "icon": "heart",
+     "col": "pink",
+     "title": "Kostenlos",
+     "text": "Ändert sich daran etwas, erfährst du es zuerst."
+    }
+   ],
+   "t": 31.2,
+   "end": 37.4
+  },
+  {
+   "type": "steps",
+   "eyebrow": "Los geht’s",
+   "title": "Drei Schritte.",
+   "items": [
+    {
+     "title": "Kanal-Mitteilungen an",
+     "text": "Damit du kein Signal verpasst."
+    },
+    {
+     "title": "Regeln & FAQ lesen",
+     "text": "Im Bot: @GoldTraderBenBot"
+    },
+    {
+     "title": "Im Talk Hallo sagen",
+     "text": "Kurz vorstellen – wir freuen uns."
+    }
+   ],
+   "t": 37.95,
+   "end": 44.15
+  },
+  {
+   "type": "end",
+   "badge": "Teil 1 von 5 · Willkommen",
+   "t": 44.7,
+   "end": 999
+  }
+ ]
+}

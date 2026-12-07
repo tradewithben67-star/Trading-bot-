@@ -104,6 +104,15 @@ Max. 1–2 % Risiko pro Trade · immer mit Stop · kein Signal ist eine Garantie
 ⚠️ Meinung, keine Anlageberatung. Trading birgt hohe Verlustrisiken.
 ```
 
+## Erklärvideos
+
+Es gibt fünf kurze Videos im Apple-Look, die nur die Gruppe erklären (Quelle: `telegram-videos/`):
+1 Willkommen · 2 Signale lesen · 3 Risiko & Lot-Rechner · 4 Dein Tag · 5 Die Community.
+
+- **Kanal:** Teil 1 ist angepinnt, mit dem Hinweis auf alle fünf Teile.
+- **Community → 📌 Start hier:** Alle fünf Teile stehen unter dem Start-hier-Beitrag, und dessen Button „🎬 Videos: So funktioniert’s“ führt direkt hin.
+- Story- und Countdown-Videos (Bens Geschichte, Road to 8. April …) sind **nur für Social Media** gedacht und werden nicht in Telegram gepostet.
+
 ## Signale posten
 
 Häng an jedes Signal mit `|` kurz an, **warum** du den Trade nimmst. Es erscheint als „💡 Warum:“ im Kanal:

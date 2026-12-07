@@ -1,0 +1,169 @@
+{
+ "id": "2-signale",
+ "title": "Signale lesen",
+ "duration": 56.65,
+ "scenes": [
+  {
+   "type": "hero",
+   "eyebrow": "Teil 2 · Signale",
+   "lines": [
+    {
+     "text": "Ein Signal."
+    },
+    {
+     "text": "Jede Zeile zählt.",
+     "gold": true
+    }
+   ],
+   "sub": "So liest du es in zehn Sekunden.",
+   "t": 0.25,
+   "end": 4.25
+  },
+  {
+   "type": "phone",
+   "screen": "signal",
+   "eyebrow": "Im Kanal",
+   "title": "So sieht ein Signal aus.",
+   "sub": "Gold · XAU/USD",
+   "focus": [
+    {
+     "at": 2.6,
+     "row": "dir",
+     "title": "Die Richtung.",
+     "sub": "BUY: Gold soll steigen.<br>SELL: Gold soll fallen."
+    },
+    {
+     "at": 5.2,
+     "row": "entry",
+     "title": "Die Entry-Zone.",
+     "sub": "In diesem Bereich steigst du ein."
+    },
+    {
+     "at": 7.8,
+     "row": "sl",
+     "title": "Der Stop-Loss.",
+     "sub": "Hier ist Schluss. Dein Risiko ist begrenzt."
+    },
+    {
+     "at": 10.4,
+     "row": "tp",
+     "title": "Die Ziele.",
+     "sub": "TP1 und TP2 – mit Pips und R."
+    },
+    {
+     "at": 13.0,
+     "row": "why",
+     "title": "Das Warum.",
+     "sub": "Der Grund für den Trade. Zum Mitlernen."
+    },
+    {
+     "at": 15.6,
+     "row": "be",
+     "title": "Die Absicherung.",
+     "sub": "Spätestens bei TP1 kommt der Stop auf Entry."
+    }
+   ],
+   "t": 4.8,
+   "end": 23.2
+  },
+  {
+   "type": "bento",
+   "eyebrow": "Kurz erklärt",
+   "title": "Pips und R.",
+   "top": 600,
+   "cards": [
+    {
+     "big": "10",
+     "title": "Pips",
+     "text": "Bei Gold sind 1 $ Bewegung genau 10 Pips."
+    },
+    {
+     "big": "2R",
+     "title": "Chance",
+     "text": "Doppelt so viel Gewinn wie Risiko."
+    },
+    {
+     "icon": "cal",
+     "col": "blue",
+     "title": "Werktags 9–18 Uhr",
+     "text": "In dieser Zeit kommen die Signale.",
+     "w2": true
+    }
+   ],
+   "t": 23.75,
+   "end": 30.35
+  },
+  {
+   "type": "phone",
+   "screen": "updates",
+   "eyebrow": "Updates",
+   "title": "Direkt unter dem Signal.",
+   "sub": "Jedes Update als Antwort. Du verpasst nichts.",
+   "t": 30.9,
+   "end": 37.3
+  },
+  {
+   "type": "list",
+   "eyebrow": "Alle Updates",
+   "title": "Das bedeuten sie.",
+   "step": 0.28,
+   "top": 560,
+   "items": [
+    {
+     "icon": "target",
+     "col": "green",
+     "title": "TP erreicht",
+     "text": "Ziel getroffen – mit Pips und R."
+    },
+    {
+     "icon": "shield",
+     "col": "blue",
+     "title": "Stop auf Entry",
+     "text": "Ab jetzt ohne Risiko."
+    },
+    {
+     "icon": "stop",
+     "col": "red",
+     "title": "SL erreicht",
+     "text": "Gehört dazu. Das Risiko war begrenzt."
+    },
+    {
+     "icon": "redo",
+     "col": "orange",
+     "title": "Re-Entry",
+     "text": "Setup wieder aktiv – neues Update."
+    },
+    {
+     "icon": "x",
+     "col": "gray",
+     "title": "Storno",
+     "text": "Entry nicht erreicht. Nicht mehr handeln."
+    }
+   ],
+   "t": 37.85,
+   "end": 45.25
+  },
+  {
+   "type": "hero",
+   "eyebrow": "Wichtig",
+   "lines": [
+    {
+     "text": "Kein Signal"
+    },
+    {
+     "text": "ist eine Garantie.",
+     "gold": true
+    }
+   ],
+   "sub": "Handle nur mit Stop – und nur mit Geld,<br>das du verlieren kannst.",
+   "t": 45.8,
+   "end": 50.8
+  },
+  {
+   "type": "end",
+   "badge": "Teil 2 von 5 · Signale lesen",
+   "t": 51.35,
+   "end": 999
+  }
+ ]
+}

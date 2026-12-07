@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=block" rel="stylesheet">
+<style>
+  /* Telegram-Erklärvideos im Apple-Look: schwarz, ruhig, große klare Schrift, iPhone mit echten Telegram-Ansichten.
+     Inhalt kommt als Konfiguration (window.TIMELINE), gebaut von videos.py. */
+  :root { --gold1: #f6dc94; --gold2: #e2b65a; --gold3: #b98a32; --gray: #86868b; --gray2: #a1a1a6; --card: #141415; --line: #ffffff17;
+    --blue: #0a84ff; --green: #30d158; --purple: #bf5af2; --orange: #ff9f0a; --red: #ff453a; --indigo: #5e5ce6; --teal: #40c8e0; --pink: #ff375f; --tg: #3e88f7; }
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #000; color: #f5f5f7;
+    font-family: Inter, -apple-system, "SF Pro Display", sans-serif; -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01"; }
+  .glow { position: absolute; width: 1500px; height: 1500px; border-radius: 50%; pointer-events: none; }
+  #g1 { background: radial-gradient(closest-side, #e2b65a2e, #e2b65a10 45%, transparent); }
+  #g2 { background: radial-gradient(closest-side, #5e5ce61c, transparent 70%); }
+  .scene { position: absolute; inset: 0; will-change: opacity, transform, filter; }
+  .r { will-change: opacity, transform, filter; }
+  .eyebrow { font: 600 40px/1.2 Inter; letter-spacing: -0.01em; color: var(--gold2); }
+  .h1 { font: 700 150px/1.02 Inter; letter-spacing: -0.045em; }
+  .h2 { font: 700 104px/1.04 Inter; letter-spacing: -0.04em; }
+  .h3 { font: 700 76px/1.08 Inter; letter-spacing: -0.035em; }
+  .sub { font: 500 44px/1.32 Inter; letter-spacing: -0.015em; color: var(--gray2); }
+  .gold { background: linear-gradient(180deg, var(--gold1) 0%, var(--gold2) 55%, var(--gold3) 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+    padding-bottom: 0.08em; }
+  .center { position: absolute; left: 80px; right: 80px; text-align: center; }
+  .top { position: absolute; left: 80px; right: 80px; top: 190px; text-align: center; }
+
+  /* Icon-Kacheln wie iOS */
+  .tile { width: 104px; height: 104px; border-radius: 28px; display: grid; place-items: center; flex: none; box-shadow: inset 0 1px 0 #ffffff40, 0 8px 24px #0006; }
+  .tile svg { width: 60px; height: 60px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .tile.sm { width: 88px; height: 88px; border-radius: 24px; } .tile.sm svg { width: 50px; height: 50px; }
+
+  /* Bento */
+  .bento { position: absolute; left: 70px; right: 70px; top: 560px; display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .card { background: linear-gradient(180deg, #1a1a1c, #111112); border: 1.5px solid var(--line); border-radius: 48px; padding: 50px 46px; box-sizing: border-box; }
+  .card.w2 { grid-column: span 2; display: flex; gap: 40px; align-items: center; }
+  .card b { display: block; font: 700 58px/1.1 Inter; letter-spacing: -0.03em; margin-top: 34px; }
+  .card.w2 b { margin-top: 0; }
+  .card span { display: block; font: 500 34px/1.36 Inter; color: var(--gray2); margin-top: 12px; letter-spacing: -0.01em; }
+  .card .big { font: 800 128px/1 Inter; letter-spacing: -0.05em; margin-top: 30px; }
+
+  /* Gruppierte Liste wie iOS-Einstellungen */
+  .list { position: absolute; left: 70px; right: 70px; top: 600px; background: #141415; border: 1.5px solid var(--line); border-radius: 48px; overflow: hidden; }
+  .li { display: flex; gap: 36px; align-items: center; padding: 34px 44px; position: relative; }
+  .li + .li::before { content: ''; position: absolute; left: 168px; right: 0; top: 0; height: 1.5px; background: var(--line); }
+  .li b { display: block; font: 600 46px/1.15 Inter; letter-spacing: -0.025em; }
+  .li span { display: block; font: 500 33px/1.35 Inter; color: var(--gray2); margin-top: 6px; letter-spacing: -0.01em; }
+
+  /* Schritte */
+  .steps { position: absolute; left: 90px; right: 90px; top: 640px; }
+  .step { display: flex; gap: 44px; align-items: center; margin-bottom: 64px; }
+  .num { width: 132px; height: 132px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 700 64px Inter; color: #1d1405;
+    background: linear-gradient(180deg, var(--gold1), var(--gold2) 60%, var(--gold3)); box-shadow: 0 10px 40px #e2b65a40, inset 0 2px 0 #fff7; }
+  .step b { display: block; font: 600 52px/1.18 Inter; letter-spacing: -0.03em; }
+  .step span { display: block; font: 500 36px/1.35 Inter; color: var(--gray2); margin-top: 8px; }
+
+  /* Zeitleiste */
+  .tl { position: absolute; left: 110px; right: 80px; top: 600px; }
+  .tl .rail { position: absolute; left: 50px; top: 50px; width: 4px; background: #2a2a2c; border-radius: 2px; }
+  .tl .fill { position: absolute; left: 0; top: 0; width: 4px; border-radius: 2px; background: linear-gradient(180deg, var(--gold1), var(--gold2)); transform-origin: 0 0; }
+  .tli { position: relative; display: flex; gap: 46px; align-items: flex-start; margin-bottom: 70px; }
+  .tli .tile { position: relative; z-index: 2; }
+  .tli small { display: block; font: 600 34px Inter; color: var(--gold2); letter-spacing: -0.01em; margin-top: 2px; }
+  .tli b { display: block; font: 700 54px/1.12 Inter; letter-spacing: -0.03em; margin-top: 4px; }
+  .tli span { display: block; font: 500 35px/1.35 Inter; color: var(--gray2); margin-top: 6px; }
+
+  /* iPhone */
+  .iphone { position: absolute; left: 50%; width: 800px; height: 1690px; margin-left: -400px; top: 620px; border-radius: 132px; padding: 11px; box-sizing: border-box;
+    background: linear-gradient(140deg, #8a8a8f 0%, #3a3a3d 18%, #1f1f21 45%, #4a4a4e 75%, #9a9aa0 100%);
+    box-shadow: 0 80px 160px #000, 0 0 120px #e2b65a14; transform-origin: 50% 0; }
+  .iphone .bz { position: absolute; inset: 11px; border-radius: 122px; background: #000; padding: 18px; box-sizing: border-box; }
+  .iphone .btn-s { position: absolute; width: 10px; border-radius: 4px; background: linear-gradient(90deg, #2a2a2c, #6a6a6e); }
+  .screen { position: absolute; inset: 18px; border-radius: 106px; overflow: hidden; background: #000; }
+  .island { position: absolute; left: 50%; top: 26px; width: 236px; height: 70px; margin-left: -118px; border-radius: 40px; background: #000; z-index: 9; }
+  .glare { position: absolute; inset: 0; border-radius: 106px; pointer-events: none; z-index: 8; background: linear-gradient(118deg, transparent 30%, #ffffff10 46%, #ffffff05 54%, transparent 64%); }
+
+  /* Telegram (iOS, dunkles Design) */
+  .tg { position: absolute; inset: 0; font-family: Inter, sans-serif; color: #fff; background: linear-gradient(180deg, #0d0d0f, #141417 60%, #0f0f12); }
+  .tg .wall { position: absolute; inset: 0; opacity: .5; background:
+     radial-gradient(circle at 20% 30%, #e2b65a14, transparent 40%), radial-gradient(circle at 80% 70%, #3e88f714, transparent 45%); }
+  .sbar { position: relative; height: 112px; display: flex; justify-content: space-between; align-items: center; padding: 18px 74px 0; box-sizing: border-box; font: 600 34px Inter; }
+  .sbar .ic { display: flex; gap: 12px; align-items: center; }
+  .sig { display: flex; gap: 4px; align-items: flex-end; } .sig i { width: 7px; background: #fff; border-radius: 2px; display: block; }
+  .bat { width: 50px; height: 24px; border-radius: 7px; border: 2.5px solid #ffffff99; position: relative; box-sizing: border-box; }
+  .bat::after { content: ''; position: absolute; left: 2px; top: 2px; bottom: 2px; width: 70%; background: #fff; border-radius: 3px; }
+  .nav { position: relative; display: flex; align-items: center; gap: 20px; padding: 6px 34px 22px; border-bottom: 1.5px solid #ffffff12; background: #0d0d0fcc; }
+  .nav .bk { font: 500 64px/1 Inter; color: var(--tg); width: 40px; margin-top: -8px; }
+  .nav .ti { flex: 1; text-align: center; } .nav .ti b { display: block; font: 600 32px/1.2 Inter; letter-spacing: -0.01em; } .nav .ti small { font: 500 25px Inter; color: #8e8e93; }
+  .av { width: 74px; height: 74px; border-radius: 50%; object-fit: cover; background: #000; flex: none; }
+  .av.e { display: grid; place-items: center; font-size: 36px; }
+  .chat { position: relative; padding: 26px 26px 0; }
+  .bub { background: #212124; border-radius: 34px 34px 34px 12px; padding: 24px 30px 18px; font: 400 30px/1.5 Inter; color: #f2f2f4; margin-bottom: 14px; position: relative; letter-spacing: -0.005em; }
+  .bub b { font-weight: 700; } .bub .mut { color: #9a9aa2; } .bub .pos { color: #4cd97b; } .bub .neg { color: #ff6a5e; } .bub .gd { color: #e8be62; }
+  .bub code { font: 500 28px "JetBrains Mono", monospace; color: #fff; }
+  .bub .sep { height: 1.5px; background: #ffffff18; margin: 12px 0; }
+  .bub .meta { text-align: right; font: 500 22px Inter; color: #8e8e93; margin-top: 4px; }
+  .bub .fi { font-style: italic; color: #9a9aa2; font-size: 25px; }
+  .bub .q { border-left: 5px solid var(--tg); background: #3e88f714; border-radius: 8px; padding: 8px 16px; font-size: 25px; color: #b9c9e8; margin-bottom: 12px; }
+  .kb { display: grid; gap: 10px; margin-bottom: 14px; }
+  .kb .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kb div.k { background: #ffffff1c; border-radius: 18px; padding: 20px 10px; text-align: center; font: 600 28px Inter; color: #fff; backdrop-filter: blur(10px); }
+  [data-row] { border-radius: 14px; margin: 0 -12px; padding: 2px 12px; }
+  .topic { display: flex; gap: 26px; align-items: center; padding: 24px 34px; position: relative; }
+  .topic + .topic::before { content: ''; position: absolute; left: 140px; right: 0; top: 0; height: 1.5px; background: #ffffff12; }
+  .topic .ti2 { flex: 1; } .topic b { display: block; font: 600 34px Inter; } .topic span { display: block; font: 400 28px Inter; color: #8e8e93; margin-top: 4px; }
+  .topic .av { width: 88px; height: 88px; font-size: 44px; }
+  .topic small { font: 500 24px Inter; color: #8e8e93; align-self: flex-start; margin-top: 8px; }
+  .poll .pq { font: 700 32px/1.3 Inter; } .poll .pt { font: 500 24px Inter; color: #8e8e93; margin: 6px 0 14px; }
+  .opt { position: relative; padding: 12px 0 18px; font: 500 29px Inter; }
+  .opt .lbl { display: flex; justify-content: space-between; } .opt .lbl em { font-style: normal; font-weight: 700; width: 90px; }
+  .opt .bar { height: 8px; border-radius: 4px; background: var(--tg); margin-top: 10px; transform-origin: 0 50%; }
+  .mini { position: absolute; inset: 0; background: #000; }
+  .mini .hd { display: flex; justify-content: space-between; align-items: center; padding: 24px 40px 30px; font: 500 30px Inter; color: var(--tg); }
+  .mini .hd b { color: #fff; font: 700 34px Inter; }
+  .mini .grp { margin: 0 34px 22px; background: #1c1c1e; border-radius: 30px; padding: 26px 34px; }
+  .mini .grp small { display: block; font: 500 25px Inter; color: #8e8e93; text-transform: uppercase; letter-spacing: .04em; }
+  .mini .grp .v { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; font: 700 54px Inter; letter-spacing: -0.03em; }
+  .mini .grp .v span { font: 500 30px Inter; color: #8e8e93; letter-spacing: 0; }
+  .mini .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #2c2c2e; border-radius: 16px; padding: 5px; margin-top: 14px; }
+  .mini .seg div { text-align: center; padding: 12px; font: 600 30px Inter; border-radius: 12px; color: #c7c7cc; } .mini .seg .on { background: #636366; color: #fff; }
+  .mini .res { margin: 34px 34px 0; border-radius: 36px; padding: 40px; text-align: center; background: linear-gradient(180deg, #2a2007, #120e04); border: 1.5px solid #e2b65a55; }
+  .mini .res small { font: 500 28px Inter; color: #c9b88f; } .mini .res b { display: block; font: 800 116px/1.1 Inter; letter-spacing: -0.05em; margin-top: 8px; }
+
+  /* Endkarte */
+  .logo { position: absolute; left: 50%; top: 380px; width: 900px; height: 900px; margin-left: -450px; }
+  .logo img { width: 100%; height: 100%; object-fit: cover; -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent); mask-image: radial-gradient(closest-side, #000 70%, transparent); }
+  .pill { display: inline-flex; gap: 18px; align-items: center; padding: 30px 56px; border-radius: 999px; background: #f5f5f7; color: #1d1d1f; font: 600 44px Inter; letter-spacing: -0.02em; }
+  .fine { font: 500 28px/1.45 Inter; color: #6e6e73; }
+  .badge { display: inline-block; padding: 12px 28px; border-radius: 999px; border: 1.5px solid #e2b65a66; color: var(--gold1); font: 600 32px Inter; letter-spacing: 0.01em; }
+</style></head>
+<body><div id="stage">
+  <div class="glow" id="g1"></div><div class="glow" id="g2"></div>
+  <div id="scenes"></div>
+</div>
+<script>
+(() => {
+const C = window.TIMELINE;
+const LOGO = '../assets/goldtraderben/GoldTraderBen-Profilbild.jpg';
+const clamp = (x) => Math.min(1, Math.max(0, x));
+const eo = (x) => 1 - Math.pow(1 - clamp(x), 5);            // weich auslaufen (Apple-artig)
+const eio = (x) => { x = clamp(x); return x < 0.5 ? 16 * x ** 5 : 1 - Math.pow(-2 * x + 2, 5) / 2; };
+
+// ── Icons (Linien, 24er Raster) ──
+const P = {
+  kanal: '<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>',
+  chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/>',
+  bot: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15.5l.7 1.8 1.8.7-1.8.7L19 20.5l-.7-1.8-1.8-.7 1.8-.7z"/>',
+  chart: '<path d="M4 19h16"/><path d="M6 15l4-5 3 3 5-7"/><path d="M15 6h3v3"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  cal: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4"/>',
+  poll: '<path d="M5 20V11M12 20V4M19 20v-6"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  calc: '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  stop: '<path d="M8.5 3h7L21 8.5v7L15.5 21h-7L3 15.5v-7z"/><path d="M8 12h8"/>',
+  pin: '<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>',
+  bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  block: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  quest: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/>',
+  redo: '<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v4h-4"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  bell: '<path d="M6 9a6 6 0 0 1 12 0c0 6 3 8 3 8H3s3-2 3-8"/><path d="M10 21h4"/>',
+  wave: '<path d="M7 11V6.5a1.5 1.5 0 0 1 3 0V11M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M16 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5A6.5 6.5 0 0 1 6 18l-2.7-4.5a1.5 1.5 0 0 1 2.6-1.5L7 14"/>',
+  doc: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
+  pct: '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/>',
+  coins: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  scale: '<path d="M12 3v18M7 21h10M5 7h14"/><path d="M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/>',
+};
+const COL = { blue: ['#3d9cff', '#0a6fe0'], green: ['#4fe07a', '#1fae47'], purple: ['#d07cff', '#9a36d6'], orange: ['#ffb340', '#f08700'], red: ['#ff6b61', '#e02e24'],
+  indigo: ['#7d7bff', '#4442d0'], teal: ['#66dcf0', '#1fa9c6'], pink: ['#ff6383', '#e01e4a'], gray: ['#9a9aa0', '#5d5d62'], gold: ['#f6dc94', '#c08f33'] };
+const tile = (ic, col = 'gold', cls = '') => { const [a, b] = COL[col] || COL.gold;
+  return `<div class="tile ${cls}" style="background:linear-gradient(180deg,${a},${b})"><svg viewBox="0 0 24 24" ${col === 'gold' ? 'style="stroke:#2a1d05"' : ''}>${P[ic] || ''}</svg></div>`; };
+
+// ── Telegram-Ansichten ──
+const sbar = () => `<div class="sbar"><span>9:41</span><span class="ic"><span class="sig"><i style="height:10px"></i><i style="height:15px"></i><i style="height:20px"></i><i style="height:25px"></i></span><span class="bat"></span></span></div>`;
+const nav = (t, s, av) => `<div class="nav"><div class="bk">‹</div><div class="ti"><b>${t}</b><small>${s}</small></div>${av === 'logo' ? `<img class="av" src="${LOGO}">` : `<div class="av e" style="background:#2c2c2e">${av}</div>`}</div>`;
+const kb = (rows) => `<div class="kb">${rows.map((r) => Array.isArray(r) ? `<div class="row2">${r.map((k) => `<div class="k">${k}</div>`).join('')}</div>` : `<div class="k">${r}</div>`).join('')}</div>`;
+const CH = () => nav('GoldTraderBen | Signale & News', 'Kanal', 'logo');
+const COM = (s = 'Gruppe · 4 Themen') => nav('GoldTraderBen | Community', s, 'logo');
+const SIGNAL = `<div data-row="dir"><b>🟢 BUY · XAU/USD</b></div><div class="sep"></div>
+  <div data-row="entry">📍 Entry-Zone <code>4147 – 4153</code></div>
+  <div data-row="sl">🛑 Stop <code>4140</code> <span class="mut">(−100 Pips · −1R)</span></div>
+  <div data-row="tp">🎯 TP1 <code>4165</code> <span class="pos">(+150 Pips · 1,5R)</span><br>🎯 TP2 <code>4180</code> <span class="pos">(+300 Pips · 3,0R)</span></div><div class="sep"></div>
+  <div data-row="why">💡 <b>Warum:</b> Retest 4150 nach Ausbruch</div>
+  <div data-row="be">🛡 Stop auf Entry spätestens bei TP1 – Update kommt hier</div>
+  <div class="fi" style="margin-top:10px">Meinung, keine Anlageberatung · GoldTraderBen</div>`;
+const SCREENS = {
+  signal: () => `${CH()}<div class="chat"><div class="bub">${SIGNAL}<div class="meta">10:42</div></div>${kb(['💬 Zur Community'])}</div>`,
+  updates: () => `${CH()}<div class="chat">
+    <div class="bub"><b>🟢 BUY · XAU/USD</b><br>Entry-Zone <code>4147 – 4153</code> · SL <code>4140</code><div class="meta">10:42</div></div>
+    <div class="bub late" data-d="0.9"><div class="q">🟢 BUY · XAU/USD</div>🎯 <b>TP1 erreicht</b> · <span class="pos">+150 Pips · +1,5R</span><br>💰 Teilgewinn sichern<br>🛡 Stop jetzt auf Entry – ohne Risiko<div class="meta">11:58</div></div>
+    <div class="bub late" data-d="2.2"><div class="q">🟢 BUY · XAU/USD</div>🎯 <b>TP2 erreicht</b> · <span class="pos">+300 Pips · +3,0R</span> ✅<br>Trade abgeschlossen.<div class="meta">14:37</div></div></div>`,
+  briefing: () => `${CH()}<div class="chat"><div class="bub">☀️ <b>Guten Morgen, Gold-Trader!</b><br><span class="fi" style="font-size:28px">Mittwoch, 14. April</span><br><br>
+    <b>Gold-Check</b><br>🟢 XAU/USD <code>$4.152,30</code> <span class="pos">+0,42 %</span> (24h)<br><br>
+    <b>Wichtige Zeiten (deutsche Zeit)</b><br>🇬🇧 London-Open 09:00<br>🇺🇸 US-Daten meist 14:30 · NY-Open 15:30<br><br>
+    📅 CPI, NFP oder FED heute? Gold kann stark schwanken – check den Kalender.<div class="meta">08:30</div></div>${kb([['📅 Wirtschaftskalender', '💬 Community']])}</div>`,
+  alert: () => `${CH()}<div class="chat"><div class="bub"><b>⚡ Starke Bewegung bei Gold!</b><br>🕒 15-Min-Kerze 14:30–14:45<br>🟢 <b>+$18,40</b> · 184 Pips<br>
+    📏 <b class="gd" style="font-size:40px">3,3×</b> größer als normal<br><br><b>Mögliche Gründe</b><br>📅 US-Termin 14:30: <b>CPI</b><br>📰 „Gold jumps after US data“<div class="meta">14:46</div></div></div>`,
+  recap: () => `${CH()}<div class="chat"><div class="bub"><b>📋 TAGES-RECAP</b><br><span class="fi" style="font-size:28px">Mittwoch, 14. April</span><div class="sep"></div>
+    <div class="late" data-d="0.5">🟢 BUY · ✅ TP2 · <b class="pos">+3,0R</b></div><div class="late" data-d="0.8">🔴 SELL · 🛑 SL · <b class="neg">−1,0R</b></div>
+    <div class="late" data-d="1.1">🟢 BUY · ⏳ läuft (TP1 ✔️)</div><div class="sep"></div>
+    <div class="late" data-d="1.5">Heute: 3 Signale · ✅ 1 · 🛑 1 · ⏳ 1<br>Ergebnis heute (geschlossen): <b class="gd">+2,0R</b></div>
+    <div class="fi" style="margin-top:10px">Meinung, keine Anlageberatung</div><div class="meta">21:50</div></div></div>`,
+  topics: () => `${COM()}<div style="padding-top:12px">${[['💬', 'Talk', 'Austausch & Tagesumfrage', '#30d15833'], ['📌', 'Start hier', 'Das Wichtigste · nur Admins', '#ff9f0a33'],
+    ['📈', 'Signal-Talk', 'Fragen, Charts & Ergebnisse', '#0a84ff33'], ['❓', 'Fragen', 'Keine Frage ist zu klein', '#bf5af233']].map(([e, a, b, bg], k) =>
+    `<div class="topic late" data-d="${0.4 + k * 0.16}" data-row="t${k}"><div class="av e" style="background:${bg}">${e}</div><div class="ti2"><b>${a}</b><span>${b}</span></div></div>`).join('')}</div>`,
+  bot: () => `${nav('GoldTraderBen Bot', 'Bot', 'logo')}<div class="chat"><div class="bub"><b>Willkommen bei GoldTraderBen</b> 👋<br><br>Gold-Signale (XAU/USD) mit klarem Entry, Stop und Zielen – jeder Trade transparent mit Ergebnis, auch die Verluste. Kostenlos.<br><br>Wähle unten aus 👇<div class="meta">09:12</div></div>
+    ${kb(['📈 Kanal: Signale & News', '💬 Community', ['📜 Regeln', '⚠️ Risiko'], ['📊 Performance', '❓ FAQ'], ['🧮 Lot-Rechner', '🌐 Website']])}</div>`,
+  join: () => `${nav('GoldTraderBen Bot', 'Bot', 'logo')}<div class="chat"><div class="bub late" data-d="0.5">👋 Hey!<br>Du möchtest <b>GoldTraderBen | Community</b> beitreten. Bitte bestätige kurz die Regeln:<br><br>1️⃣ Respekt · 2️⃣ Kein Spam<br>3️⃣ Richtiges Thema · 5️⃣ Keine DM-Tipps<br>7️⃣ Admins schreiben nie zuerst!<div class="meta">09:12</div></div>
+    <div class="late" data-d="0.9">${kb(['✅ Regeln gelesen & akzeptiert'])}</div><div class="bub late" data-d="2.0" style="background:#1f3a24">✅ <b>Willkommen!</b> Du bist jetzt in der Community.<div class="meta">09:12</div></div></div>`,
+  poll: () => `${COM('Talk')}<div class="chat"><div class="bub poll"><div class="pq">🥇 Gold heute – wohin geht die Reise?</div><div class="pt">Öffentliche Umfrage</div>
+    ${[['📈 Hoch', 46], ['📉 Runter', 27], ['↔️ Seitwärts', 18], ['👀 Ich schaue nur zu', 9]].map(([o, p]) => `<div class="opt"><div class="lbl"><span>${o}</span><em class="pp" data-p="${p}">0 %</em></div><div class="bar pb" data-p="${p}"></div></div>`).join('')}
+    <div class="meta">08:31</div></div>
+    <div class="bub late" data-d="2.4"><b>🏆 WOCHEN-CHALLENGE</b><br><b>Level-Jäger</b><br>Markiere die 3 wichtigsten Gold-Level dieser Woche.<br>📤 Poste dein Ergebnis bis Freitag im <b>Talk</b> mit <code>#Challenge</code><div class="meta">Mo 09:00</div></div></div>`,
+  calc: () => `<div class="mini">${sbar()}<div class="hd"><span>Schließen</span><b>Lot-Rechner</b><span>⋯</span></div>
+    <div class="grp" data-row="acc"><small>Kontogröße</small><div class="v">1.000<span>€</span></div></div>
+    <div class="grp" data-row="risk"><small>Risiko pro Trade</small><div class="seg"><div>0,5 %</div><div class="on">1 %</div><div>2 %</div></div></div>
+    <div class="grp" data-row="sl"><small>Stop-Abstand</small><div class="v">5 $<span>= 50 Pips</span></div></div>
+    <div class="res" data-row="res"><small>Deine Lotgröße</small><b class="gold">0,02 Lot</b><small>Risiko: 10 € · 1 %</small></div></div>`,
+};
+
+// ── Szenen bauen ──
+const root = document.getElementById('scenes');
+const lines = (ls, cls) => ls.map((l, k) => `<div class="r ${cls} ${l.gold ? 'gold' : ''}" data-d="${0.15 + k * 0.14}">${l.text}</div>`).join('');
+const B = {
+  hero: (s) => `<div class="center" style="top:${s.y || 640}px">${s.eyebrow ? `<div class="r eyebrow" data-d="0">${s.eyebrow}</div><div style="height:34px"></div>` : ''}
+    ${lines(s.lines, s.size || 'h1')}${s.sub ? `<div style="height:44px"></div><div class="r sub" data-d="${0.3 + s.lines.length * 0.14}">${s.sub}</div>` : ''}</div>`,
+  bento: (s) => `<div class="top"><div class="r eyebrow" data-d="0">${s.eyebrow}</div><div style="height:22px"></div><div class="r h2" data-d="0.12">${s.title}</div></div>
+    <div class="bento" style="top:${s.top || 600}px">${s.cards.map((c, k) => `<div class="card r ${c.w2 ? 'w2' : ''}" data-d="${0.45 + k * 0.16}">${c.icon ? tile(c.icon, c.col) : ''}<div>${c.big ? `<div class="big gold">${c.big}</div>` : ''}<b>${c.title}</b><span>${c.text}</span></div></div>`).join('')}</div>`,
+  list: (s) => `<div class="top"><div class="r eyebrow" data-d="0">${s.eyebrow}</div><div style="height:22px"></div><div class="r h2" data-d="0.12">${s.title}</div></div>
+    <div class="list r" data-d="0.35" style="top:${s.top || 600}px">${s.items.map((it, k) => `<div class="li r" data-d="${0.5 + k * (s.step || 0.3)}">${tile(it.icon, it.col, 'sm')}<div><b>${it.title}</b><span>${it.text}</span></div></div>`).join('')}</div>`,
+  steps: (s) => `<div class="top"><div class="r eyebrow" data-d="0">${s.eyebrow}</div><div style="height:22px"></div><div class="r h2" data-d="0.12">${s.title}</div></div>
+    <div class="steps">${s.items.map((it, k) => `<div class="step r" data-d="${0.5 + k * 0.45}"><div class="num">${k + 1}</div><div><b>${it.title}</b>${it.text ? `<span>${it.text}</span>` : ''}</div></div>`).join('')}</div>`,
+  timeline: (s) => `<div class="top"><div class="r eyebrow" data-d="0">${s.eyebrow}</div><div style="height:22px"></div><div class="r h2" data-d="0.12">${s.title}</div></div>
+    <div class="tl" style="top:${s.top || 600}px"><div class="rail"><div class="fill"></div></div>${s.items.map((it, k) => `<div class="tli r" data-d="${0.5 + k * (s.step || 0.9)}">${tile(it.icon, it.col)}<div><small>${it.time}</small><b>${it.title}</b><span>${it.text}</span></div></div>`).join('')}</div>`,
+  stat: (s) => `<div class="center" style="top:${s.y || 560}px"><div class="r eyebrow" data-d="0">${s.eyebrow}</div><div style="height:20px"></div>
+    <div class="r gold" data-d="0.15" style="font:800 330px/1 Inter;letter-spacing:-0.06em">${s.value}</div><div style="height:30px"></div>
+    <div class="r h3" data-d="0.4">${s.label}</div><div style="height:40px"></div><div class="r sub" data-d="0.6">${s.sub || ''}</div></div>`,
+  phone: (s) => {
+    const heads = [{ title: s.title, sub: s.sub, eyebrow: s.eyebrow }, ...(s.focus || [])].map((h, k) =>
+      `<div class="head" data-k="${k}" style="position:absolute;left:0;right:0;top:0">${h.eyebrow ? `<div class="r eyebrow" data-d="0">${h.eyebrow}</div><div style="height:20px"></div>` : ''}<div class="r h3" data-d="0.1">${h.title}</div><div style="height:22px"></div><div class="r sub" data-d="0.25" style="font-size:40px">${h.sub || ''}</div></div>`).join('');
+    return `<div class="top" style="top:150px;height:420px">${heads}</div>
+      <div class="iphone"><div class="btn-s" style="left:-8px;top:300px;height:90px"></div><div class="btn-s" style="left:-8px;top:420px;height:150px"></div><div class="btn-s" style="right:-8px;top:380px;height:200px"></div>
+      <div class="bz"><div class="screen"><div class="island"></div><div class="tg"><div class="wall"></div>${s.screen === 'calc' ? '' : sbar()}${SCREENS[s.screen]()}</div><div class="glare"></div></div></div></div>`;
+  },
+  end: (s) => `<div class="logo r" data-d="0"><img src="${LOGO}"></div>
+    <div class="center" style="top:1150px"><div class="r h2" data-d="0.4">GoldTraderBen</div><div style="height:26px"></div>
+    <div class="r sub" data-d="0.55">${s.sub || 'Gold-Trading. Klar und ehrlich.'}</div><div style="height:60px"></div>
+    ${s.badge ? `<div class="r" data-d="0.75"><span class="badge">${s.badge}</span></div><div style="height:70px"></div>` : ''}
+    <div class="r fine" data-d="0.9">Meinung, keine Anlageberatung.<br>Trading birgt hohe Verlustrisiken bis zum Totalverlust.</div></div>`,
+};
+const S = C.scenes.map((s) => {
+  const d = document.createElement('div'); d.className = 'scene'; d.innerHTML = B[s.type](s); root.appendChild(d);
+  const o = { s, el: d, rs: [...d.querySelectorAll('.r')].map((e) => ({ e, d: +e.dataset.d || 0, head: e.closest('.head') })), lates: [...d.querySelectorAll('.late')],
+    heads: [...d.querySelectorAll('.head')], rows: [...d.querySelectorAll('[data-row]')], phone: d.querySelector('.iphone'), fill: d.querySelector('.fill'),
+    rail: d.querySelector('.rail'), pp: [...d.querySelectorAll('.pp')], pb: [...d.querySelectorAll('.pb')], logo: d.querySelector('.logo') };
+  return o;
+});
+window.READY = document.fonts.ready.then(() => Promise.all([...document.images].map((i) => i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; })))).then(() => {
+  // Überschriften nie mitten im Wort umbrechen: zu breite Zeilen verkleinern
+  for (const e of document.querySelectorAll('.h1, .h2, .h3')) {
+    e.style.whiteSpace = 'nowrap'; let fs = parseFloat(getComputedStyle(e).fontSize);
+    while (e.scrollWidth > e.clientWidth + 1 && fs > 50) { fs -= 3; e.style.fontSize = fs + 'px'; }
+  }
+  for (const o of S) if (o.rail) {   // Schiene: vom ersten bis zum letzten Punkt
+    const it = o.el.querySelectorAll('.tli'); const a = it[0].offsetTop, b = it[it.length - 1].offsetTop;
+    o.rail.style.height = (b - a) + 'px'; o.fill.style.height = (b - a) + 'px'; o.tl = [...it].map((e) => e.offsetTop - a); o.tlLen = b - a;
+  }
+  return true;
+});
+
+function rev(e, x, dy = 46) {   // Apple-typisch: weich hochgleiten, aus der Unschärfe
+  const a = eo(x / 1.0);
+  e.style.opacity = a; e.style.transform = `translateY(${(1 - a) * dy}px)`; e.style.filter = a > 0.995 ? 'none' : `blur(${(1 - a) * 16}px)`;
+}
+
+window.renderAt = (t) => {
+  const g1 = document.getElementById('g1'), g2 = document.getElementById('g2');
+  g1.style.transform = `translate(${-210 + Math.sin(t * 0.21) * 160}px, ${-300 + Math.cos(t * 0.17) * 220}px)`;
+  g2.style.transform = `translate(${-100 + Math.cos(t * 0.13) * 200}px, ${900 + Math.sin(t * 0.19) * 160}px)`;
+  for (const o of S) {
+    const { s, el } = o, lt = t - s.t;
+    if (t < s.t - 0.01 || t > s.end + 0.8) { el.style.display = 'none'; continue; }
+    el.style.display = 'block';
+    const k = eio((t - s.end) / 0.7);
+    el.style.opacity = 1 - k; el.style.transform = `scale(${1 - 0.035 * k})`; el.style.filter = k > 0.005 ? `blur(${k * 14}px)` : 'none';
+    // Überschriften-Wechsel bei Fokus-Punkten
+    let hk = 0; (s.focus || []).forEach((f, i) => { if (lt >= f.at) hk = i + 1; });
+    const hstart = hk === 0 ? 0 : s.focus[hk - 1].at, hnext = (s.focus || [])[hk] ? s.focus[hk].at : 1e9;
+    for (const r of o.rs) {
+      if (r.head) {
+        const k2 = +r.head.dataset.k;
+        if (k2 === hk) rev(r.e, lt - hstart - (hk ? 0.2 : 0) - r.d);
+        else if (k2 === hk - 1 && lt - hstart < 0.5) { const q = eio((lt - hstart) / 0.45); r.e.style.opacity = 1 - q; r.e.style.transform = `translateY(${-q * 30}px)`; r.e.style.filter = `blur(${q * 12}px)`; }
+        else r.e.style.opacity = 0;
+        continue;
+      }
+      rev(r.e, lt - r.d, r.e.classList.contains('card') || r.e.classList.contains('li') ? 70 : 46);
+    }
+    if (o.logo) { const a = eo(lt / 1.6); o.logo.style.transform = `scale(${0.86 + 0.14 * a + lt * 0.006})`; }
+    if (o.phone) {
+      const a = eo((lt - 0.25) / 1.3);
+      o.phone.style.transform = `translateY(${(1 - a) * 700 - lt * 7}px) scale(${0.94 + 0.06 * a})`;
+      o.phone.style.opacity = clamp((lt - 0.2) / 0.4);
+      for (const l of o.lates) { const x = eo((lt - 0.3 - (+l.dataset.d || 0)) / 0.6); l.style.opacity = x; l.style.transform = `translateY(${(1 - x) * 30}px)`; }
+      const f = hk ? s.focus[hk - 1] : null, fa = f ? eo((lt - f.at) / 0.5) : 0;
+      for (const rw of o.rows) {
+        const on = f && rw.dataset.row === f.row;
+        rw.style.background = on ? `rgba(226,182,90,${0.20 * fa})` : 'transparent';
+        rw.style.boxShadow = on ? `0 0 0 ${3 * fa}px rgba(226,182,90,${0.9 * fa})` : 'none';
+        if (!rw.classList.contains('late')) rw.style.opacity = f && !on ? 1 - 0.6 * fa : 1;
+        else if (f && !on) rw.style.opacity = Math.min(+rw.style.opacity || 1, 1 - 0.6 * fa);
+      }
+      o.pp.forEach((e, i) => { const x = eo((lt - 1.0) / 1.4); e.textContent = Math.round(+e.dataset.p * x) + ' %'; o.pb[i].style.transform = `scaleX(${x * e.dataset.p / 100})`; });
+    }
+    if (o.fill && o.tl) {
+      const step = s.step || 0.9; const prog = clamp((lt - 0.7) / (step * (o.tl.length - 1) + 0.01));
+      o.fill.style.transform = `scaleY(${eo(prog * 1.02) })`;
+    }
+  }
+};
+})();
+</script></body></html>

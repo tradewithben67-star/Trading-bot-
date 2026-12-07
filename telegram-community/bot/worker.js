@@ -134,6 +134,9 @@ Am einfachsten über die Buttons unter dem geposteten Signal.
 Oder: <code>/update ID tp1</code> · <code>running 85</code> (läuft mit +85 Pips) · <code>partial 50</code> (Partials nehmen) · <code>slbe</code> (SL auf BE ziehen) · <code>be</code> (BE erreicht) · <code>reentry</code> · <code>sl</code> · <code>cancel</code> · <code>close 1.5</code>
 Freitext: <code>/update ID Teilgewinne sichern!</code>
 
+<b>🚨 Alle Positionen schließen</b>
+Knopf unten im Chat (oder /schliessen) ➜ Sicherheitsabfrage ➜ der Kanal bekommt sofort die Nachricht „Alle Positionen schließen“. Laufende Signale werden als geschlossen markiert.
+
 <b>Beitritte</b>
 Jede Anfrage kommt als Karte mit ✅ Annehmen / ❌ Ablehnen (auffällige Profile sind markiert).
 /anfragen – offene Anfragen, „Alle unauffälligen annehmen“
@@ -440,6 +443,11 @@ async function dashboardApi(c, request, ctx) {
       const r = await publishUpdate(c, id, act, String(body.extra || ''), null, act === 'running' || act === 'close' ? num : null, rec && rec.status === 'win');
       return J(r.ok ? { ok: true } : { error: r.error });
     }
+    if (a === 'close_all') {
+      if (!c.signalsId) return J({ error: 'Kein Signals-Kanal eingestellt.' });
+      const r = await closeAll(c, String(body.note || '').trim());
+      return J(r.ok ? { ok: true, n: r.n } : { error: r.error });
+    }
     if (a === 'join') {
       const kind = { approve: 'ja', decline: 'jn', ban: 'jb' }[body.kind];
       if (!kind) return J({ error: 'Unbekannt' });
@@ -641,6 +649,7 @@ async function onPrivate(c, msg) {
   if (!cmd) {
     const rt = msg.reply_to_message;
     if (admin && rt && rt.from && rt.from.is_bot && RUN_ASK.test(rt.text || '')) return runningReply(c, msg);
+    if (admin && (msg.text || '').trim() === CLOSE_ALL_BTN) return closeAllAsk(c, msg.chat.id);
     if (admin) return askPostTarget(c, msg);
     return sendHome(c, msg.chat.id);
   }
@@ -676,14 +685,18 @@ async function onPrivate(c, msg) {
       return send(c, msg.chat.id, `🪪 Deine User-ID: <code>${msg.from.id}</code>\n\nTipp: Leite mir einen Beitrag aus einem Kanal weiter, dann zeige ich dir die Kanal-ID.`);
     case 'hilfe':
     case 'help':
-      return send(c, msg.chat.id, fill(c, admin ? TEXT.adminHelp : TEXT.faq), { reply_markup: admin ? undefined : backKb() });
+      return send(c, msg.chat.id, fill(c, admin ? TEXT.adminHelp : TEXT.faq), { reply_markup: admin ? adminKeyboard() : backKb() });
   }
 
   if (!admin) return sendHome(c, msg.chat.id);
 
   switch (cmd.name) {
     case 'admin':
-      return send(c, msg.chat.id, fill(c, TEXT.adminHelp));
+      return send(c, msg.chat.id, fill(c, TEXT.adminHelp), { reply_markup: adminKeyboard() });
+    case 'schliessen':
+    case 'closeall':
+    case 'alleschliessen':
+      return closeAllAsk(c, msg.chat.id);
     case 'signal':
     case 'signale':
       return previewSignal(c, msg);
@@ -1166,6 +1179,14 @@ async function onCallback(c, q) {
     await editText(c, msg, `🚪 <b>Beitritte</b>\n\nJetzt: ${mode === 'manual' ? '👮 <b>Manuell</b> – du bestätigst jede Anfrage.' : '⚡ <b>Automatisch</b> – wer die Regeln bestätigt, ist sofort drin.'}`, null);
     return answer('Gespeichert ✅');
   }
+  if (data === 'ca:ask') { await closeAllAsk(c, msg.chat.id); return answer('Bitte bestätigen 👇'); }
+  if (data === 'ca:x') { await editText(c, msg, '✖️ Abgebrochen – nichts gepostet.', null); return answer(); }
+  if (data === 'ca:go') {
+    await editText(c, msg, '⏳ Wird gepostet …', null);   // Knöpfe sofort weg: kein doppeltes Posten
+    const r = await closeAll(c);
+    await editText(c, msg, r.ok ? closeAllDone(r) : `❌ Fehler: ${esc(r.error)}`, null);
+    return answer(r.ok ? '🚨 Gepostet ✅' : 'Fehler', !r.ok);
+  }
   if (data.startsWith('ur:')) return askRunningPips(c, q, Number(data.slice(3)), answer);
   if (/^u[cb]?:/.test(data)) return quickUpdate(c, q, data, answer);
   return answer();
@@ -1480,6 +1501,7 @@ function quickKb(id, nTps, hits) {
     { text: '❌ Storno', callback_data: `u:${id}:cancel:${hits}` },
     { text: '🔁 Re-Entry', callback_data: `u:${id}:reentry:${hits}` },
   ]);
+  rows.push([{ text: CLOSE_ALL_BTN, callback_data: 'ca:ask' }]);
   return { inline_keyboard: rows };
 }
 
@@ -1794,6 +1816,56 @@ async function openSignalsText(c) {
   });
   return `⏳ <b>Laufende Signale</b>\n\n${lines.join('\n')}\n\nUpdate: <code>/update ID tp1</code> · <code>/update ID running 85</code>`;
 }
+
+// ── 🚨 Alle Positionen schließen: ein Knopf ➜ Sicherheitsabfrage ➜ automatische Nachricht im Kanal ──
+const CLOSE_ALL_BTN = '🚨 Alle Positionen schließen';
+// Fester Knopf unten im Bot-Chat (nur für Admins)
+const adminKeyboard = () => ({ keyboard: [[{ text: CLOSE_ALL_BTN }]], resize_keyboard: true, is_persistent: true, input_field_placeholder: 'Signal, Befehl oder Post …' });
+const openList = async (c) => Object.values(await loadSignals(c)).filter((s) => !s.done && s.status !== 'cancel').sort((a, b) => a.created - b.created);
+const channelLink = (c, id) => (/^-100\d+$/.test(String(c.signalsId)) ? `https://t.me/c/${String(c.signalsId).slice(4)}/${id}` : null);
+
+function closeAllText(c, open, note = '') {
+  const lines = open.slice(0, 12).map((s) => {
+    const link = channelLink(c, s.id);
+    const label = `${s.dir === 'LONG' ? '🟢' : '🔴'} ${esc(s.pair)} ${dirLabel(s)}${s.hits.length ? ` · TP${Math.max(...s.hits)} ✔️` : ''}`;
+    return `• ${link ? `<a href="${link}">${label}</a>` : label}`;
+  });
+  return [
+    `🚨 <b>ALLE POSITIONEN SCHLIESSEN</b>`,
+    '',
+    'Bitte schließt jetzt <b>alle offenen Positionen</b> – auch Teilpositionen und Runner.',
+    'Offene Orders, die noch nicht ausgelöst wurden, bitte <b>löschen</b>.',
+    ...(lines.length ? ['', '<b>Betrifft:</b>', ...lines] : []),
+    ...(note ? ['', `💬 ${esc(note)}`] : []),
+    '',
+    'Danke fürs schnelle Umsetzen! 🙏',
+    '<i>Meinung, keine Anlageberatung.</i>',
+  ].join('\n');
+}
+
+async function closeAllAsk(c, chatId) {
+  if (!c.signalsId) return send(c, chatId, '⚠️ Kein Signals-Kanal eingestellt (SIGNALS_CHANNEL_ID).');
+  const open = await openList(c);
+  const info = open.length ? `Laufende Signale: <b>${open.length}</b> – werden danach als geschlossen markiert.` : 'Laut Liste läuft gerade kein Signal – die Nachricht geht trotzdem raus.';
+  return send(c, chatId, `<b>${CLOSE_ALL_BTN}?</b>\n\nDiese Nachricht geht <b>sofort</b> in den Kanal:\n${LINE}\n${closeAllText(c, open)}\n${LINE}\n${info}`, {
+    reply_markup: { inline_keyboard: [[{ text: '✅ Ja, jetzt posten', callback_data: 'ca:go' }, { text: '✖️ Abbrechen', callback_data: 'ca:x' }]] },
+    link_preview_options: { is_disabled: true },
+  });
+}
+
+async function closeAll(c, note = '') {
+  const open = await openList(c);
+  const r = await send(c, c.signalsId, closeAllText(c, open, note), { link_preview_options: { is_disabled: true } });
+  if (!r.ok) return { ok: false, error: r.description };
+  if (open.length && c.kv) {
+    const all = await loadSignals(c);
+    for (const s of open) if (all[s.id]) { applyResult(all[s.id], 'close', null); all[s.id].closedAll = Date.now(); }
+    await saveSignals(c, all);
+  }
+  return { ok: true, id: r.result.message_id, n: open.length, ids: open.map((s) => s.id) };
+}
+
+const closeAllDone = (r) => `✅ <b>Gepostet:</b> „Alle Positionen schließen“ ist im Kanal.\n${r.n ? `${r.n} Signal${r.n > 1 ? 'e' : ''} als geschlossen markiert (<code>${r.ids.join('</code>, <code>')}</code>). Gewinner bleiben Gewinner, offene ohne Ziel zählen als Break-Even.` : 'Es lief laut Liste kein Signal.'}`;
 
 // ─────────────────────────────────────────────────────────────────────
 //  AUTOMATISCHE POSTS
@@ -2339,6 +2411,7 @@ async function runSetup(c, origin) {
     { command: 'dashboard', description: '🖥 Control Center öffnen' },
     { command: 'signal', description: '📈 Neues Signal – z. B. /signal buy 3652' },
     { command: 'offen', description: '⏳ Laufende Signale' },
+    { command: 'schliessen', description: '🚨 Alle Positionen schließen (Nachricht in den Kanal)' },
     { command: 'update', description: '🔄 Update zu einem Signal' },
     { command: 'running', description: '🏃 Running – Pips zu einem Signal posten' },
     { command: 'anfragen', description: '🚪 Offene Beitrittsanfragen' },

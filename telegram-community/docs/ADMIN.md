@@ -131,6 +131,25 @@ Die anderen Buttons fragen einmal nach („Ja, posten“), damit nichts aus Vers
 
 Die ID (`512`) steht auf der Signal-Karte. `/offen` zeigt alle laufenden Signale mit ID.
 
+### 🚨 Alle Positionen schließen
+
+Für den Notfall, zum Beispiel vor News oder kurz vor Wochenschluss: **ein Knopf, und alle bekommen sofort Bescheid.**
+
+1. Drück **🚨 Alle Positionen schließen**. Der Knopf liegt fest unten im Bot-Chat. Es gibt ihn auch unter jeder Signal-Karte, im Control Center (Tab *Signale*) und als `/schliessen`.
+2. Der Bot zeigt dir zuerst die Vorschau. Mit **✅ Ja, jetzt posten** geht sie raus, mit **✖️ Abbrechen** passiert nichts.
+3. Im Signals-Kanal erscheint sofort:
+
+```
+🚨 ALLE POSITIONEN SCHLIESSEN
+Bitte schließt jetzt alle offenen Positionen – auch Teilpositionen und Runner.
+Offene Orders, die noch nicht ausgelöst wurden, bitte löschen.
+Betrifft:
+• 🟢 XAU/USD BUY            (Link zum Signal)
+• 🔴 XAU/USD SELL · TP1 ✔️
+```
+
+Alle laufenden Signale werden dabei als geschlossen markiert. Signale mit getroffenem Ziel bleiben Gewinner, Signale ohne Ziel zählen als Break-Even. Willst du ein genaues Ergebnis eintragen, nutze danach `/update ID close 1.2`. Das postet allerdings ein eigenes Update unter das Signal.
+
 ## Beitritte annehmen
 
 Community und Signals laufen über **Beitrittsanfragen**. Ablauf:
@@ -181,6 +200,7 @@ Tipp: Formatierung (fett, kursiv, Links) bleibt erhalten.
 | Befehl | Wo | Was |
 |---|---|---|
 | `/offen` | Bot | Laufende Signale |
+| `/schliessen` | Bot | 🚨 „Alle Positionen schließen“ in den Kanal (mit Sicherheitsabfrage) |
 | `/stats` | Bot & Gruppe | Trefferquote und Ergebnis in R |
 | `/briefing` | Bot | Gold-Briefing sofort senden (gut zum Testen) |
 | `/rueckblick` | Bot | Wochenrückblick sofort senden |

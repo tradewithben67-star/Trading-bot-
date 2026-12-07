@@ -495,6 +495,7 @@ function viewSignals() {
         <button class="btn primary block" id="sPost" style="margin-top:14px" disabled>📤 Signal posten</button></div>
     </div>
     <h3>Laufende Trades · ${D.open.length}</h3>
+    <button class="btn bad block" id="closeAll" style="margin-bottom:12px">🚨 Alle Positionen schließen</button>
     ${D.open.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${D.open.map(signalCard).join('')}</div>` : '<div class="card empty">Keine laufenden Trades.</div>'}
     <h3>Performance</h3>
     <div class="grid g4">
@@ -519,6 +520,11 @@ function bindSignals() {
     if (!ok) return;
     await act(e.currentTarget, () => api('post_signal', { text: sigText() }), (r) => `✅ Signal gepostet (ID ${r.id})`);
     draft = { dir: draft.dir, price: '', note: '' }; render();
+  };
+  $('#closeAll').onclick = async (e) => {
+    const ok = await confirmBox('🚨 Alle Positionen schließen?', `Geht sofort als Nachricht in den Signals-Kanal:\n„Bitte schließt jetzt alle offenen Positionen.“${D.open.length ? `\n\n${D.open.length} laufende Signal${D.open.length > 1 ? 'e werden' : ' wird'} als geschlossen markiert.` : ''}`, 'Jetzt posten', true);
+    if (!ok) return;
+    await act(e.currentTarget, () => api('close_all', {}), (r) => `🚨 Gepostet · ${r.n} Signal${r.n === 1 ? '' : 'e'} geschlossen`);
   };
   document.querySelectorAll('.sig').forEach((card) => card.querySelectorAll('[data-u]').forEach((b) => b.onclick = () => signalAction(Number(card.dataset.id), b.dataset.u, b)));
 }

@@ -1,7 +1,9 @@
 {
  "id": "5-community",
  "title": "Die Community",
- "duration": 49.65,
+ "intro": 1.8,
+ "beat": 0.6,
+ "duration": 52.4,
  "scenes": [
   {
    "type": "hero",
@@ -17,8 +19,8 @@
    ],
    "sub": "Fragen stellen. Charts teilen. Besser werden.",
    "size": "h2",
-   "t": 0.25,
-   "end": 4.45
+   "t": 1.8,
+   "end": 6.0
   },
   {
    "type": "phone",
@@ -26,8 +28,8 @@
    "eyebrow": "Beitreten",
    "title": "Ein Tipp. Fertig.",
    "sub": "Regeln bestätigen – Spam-Bots bleiben draußen.",
-   "t": 5.0,
-   "end": 11.0
+   "t": 6.6,
+   "end": 12.6
   },
   {
    "type": "phone",
@@ -61,8 +63,8 @@
      "sub": "Keine Frage ist zu klein."
     }
    ],
-   "t": 11.55,
-   "end": 22.95
+   "t": 13.2,
+   "end": 24.6
   },
   {
    "type": "phone",
@@ -70,8 +72,8 @@
    "eyebrow": "Mitmachen",
    "title": "Jeden Tag dabei.",
    "sub": "Tagesumfrage und Wochen-Challenge.",
-   "t": 23.5,
-   "end": 30.1
+   "t": 25.2,
+   "end": 31.8
   },
   {
    "type": "list",
@@ -105,8 +107,8 @@
      "text": "Fragen offen stellen – alle lernen mit."
     }
    ],
-   "t": 30.65,
-   "end": 37.65
+   "t": 32.4,
+   "end": 39.4
   },
   {
    "type": "hero",
@@ -122,13 +124,13 @@
    ],
    "sub": "Bekommst du eine DM mit „Signalen“ oder<br>„Investments“: Betrug. Blockieren & melden.",
    "size": "h2",
-   "t": 38.2,
-   "end": 43.8
+   "t": 40.2,
+   "end": 45.8
   },
   {
    "type": "end",
    "badge": "Teil 5 von 5 · Die Community",
-   "t": 44.35,
+   "t": 46.8,
    "end": 999
   }
  ]

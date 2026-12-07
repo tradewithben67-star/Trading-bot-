@@ -1,7 +1,9 @@
 {
  "id": "4-ablauf",
  "title": "Dein Tag",
- "duration": 44.65,
+ "intro": 1.8,
+ "beat": 0.6,
+ "duration": 47.6,
  "scenes": [
   {
    "type": "hero",
@@ -17,8 +19,8 @@
    ],
    "sub": "So sieht ein Tag bei GoldTraderBen aus.",
    "size": "h2",
-   "t": 0.25,
-   "end": 4.45
+   "t": 1.8,
+   "end": 6.0
   },
   {
    "type": "timeline",
@@ -56,8 +58,8 @@
      "text": "Alle Ergebnisse – auch die Verluste."
     }
    ],
-   "t": 5.0,
-   "end": 12.8
+   "t": 6.6,
+   "end": 14.4
   },
   {
    "type": "phone",
@@ -65,8 +67,8 @@
    "eyebrow": "Morgens",
    "title": "Das Gold-Briefing.",
    "sub": "Damit du weißt, was heute wichtig ist.",
-   "t": 13.35,
-   "end": 19.15
+   "t": 15.0,
+   "end": 20.8
   },
   {
    "type": "phone",
@@ -74,8 +76,8 @@
    "eyebrow": "Live-Alarm",
    "title": "Du weißt es zuerst.",
    "sub": "Ab 3× größerer Kerze als normal –<br>mit möglichen Gründen.",
-   "t": 19.7,
-   "end": 25.5
+   "t": 21.6,
+   "end": 27.4
   },
   {
    "type": "phone",
@@ -83,8 +85,8 @@
    "eyebrow": "Abends",
    "title": "Das Tages-Recap.",
    "sub": "Ehrlich. Jedes Signal zählt.",
-   "t": 26.05,
-   "end": 31.85
+   "t": 28.2,
+   "end": 34.0
   },
   {
    "type": "list",
@@ -111,13 +113,13 @@
      "text": "Auflösung, Gold-Quiz und Wochen-Recap."
     }
    ],
-   "t": 32.4,
-   "end": 38.8
+   "t": 34.8,
+   "end": 41.2
   },
   {
    "type": "end",
    "badge": "Teil 4 von 5 · Dein Tag",
-   "t": 39.35,
+   "t": 42.0,
    "end": 999
   }
  ]

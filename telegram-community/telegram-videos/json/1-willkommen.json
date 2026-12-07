@@ -1,7 +1,9 @@
 {
  "id": "1-willkommen",
  "title": "Willkommen",
- "duration": 50.0,
+ "intro": 1.8,
+ "beat": 0.6,
+ "duration": 54.2,
  "scenes": [
   {
    "type": "hero",
@@ -16,8 +18,8 @@
     }
    ],
    "sub": "In einer Minute weißt du,<br>wie hier alles funktioniert.",
-   "t": 0.25,
-   "end": 4.85
+   "t": 1.8,
+   "end": 6.4
   },
   {
    "type": "bento",
@@ -45,8 +47,8 @@
      "text": "Regeln, FAQ und Lot-Rechner."
     }
    ],
-   "t": 5.4,
-   "end": 11.8
+   "t": 7.2,
+   "end": 13.6
   },
   {
    "type": "phone",
@@ -54,8 +56,8 @@
    "eyebrow": "Der Kanal",
    "title": "Hier kommen die Signale.",
    "sub": "Mit Entry, Stop, Zielen – und einem kurzen Warum.",
-   "t": 12.35,
-   "end": 18.35
+   "t": 14.4,
+   "end": 20.4
   },
   {
    "type": "phone",
@@ -63,8 +65,8 @@
    "eyebrow": "Die Community",
    "title": "Nur vier Themen.",
    "sub": "Kein Suchen. Alles hat seinen Platz.",
-   "t": 18.9,
-   "end": 24.5
+   "t": 21.0,
+   "end": 26.6
   },
   {
    "type": "phone",
@@ -72,8 +74,8 @@
    "eyebrow": "Der Bot",
    "title": "Dein persönliches Menü.",
    "sub": "Regeln, FAQ, Performance und Lot-Rechner.",
-   "t": 25.05,
-   "end": 30.65
+   "t": 27.6,
+   "end": 33.2
   },
   {
    "type": "list",
@@ -99,8 +101,8 @@
      "text": "Ändert sich daran etwas, erfährst du es zuerst."
     }
    ],
-   "t": 31.2,
-   "end": 37.4
+   "t": 34.2,
+   "end": 40.4
   },
   {
    "type": "steps",
@@ -120,13 +122,13 @@
      "text": "Kurz vorstellen – wir freuen uns."
     }
    ],
-   "t": 37.95,
-   "end": 44.15
+   "t": 41.4,
+   "end": 47.6
   },
   {
    "type": "end",
    "badge": "Teil 1 von 5 · Willkommen",
-   "t": 44.7,
+   "t": 48.6,
    "end": 999
   }
  ]

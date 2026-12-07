@@ -1,30 +1,31 @@
 #!/usr/bin/env python3
-"""Fünf kurze Erklärvideos für die Telegram-Gruppe (Apple-Look). Erzeugt json/<id>.json für apple.html.
-Zeiten werden fortlaufend berechnet: jede Szene bekommt Start (t) und Ende (end)."""
-import json, os
+"""Fünf kurze Erklärvideos für die Telegram-Gruppe (Look wie der Spot „Vom Entry zum Ziel“). Erzeugt json/<id>.json für film.html.
+Zeiten werden fortlaufend berechnet: jede Szene bekommt Start (t) und Ende (end). Vorher läuft das Logo-Intro (INTRO),
+und jede Szene beginnt auf einem Schlag der Musik (BEAT = 0,6 s bei 100 BPM)."""
+import json, math, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(os.path.join(HERE, 'json'), exist_ok=True)
-GAP = 0.55  # Überblendung zwischen zwei Szenen
+GAP = 0.55   # Überblendung zwischen zwei Szenen
+INTRO = 1.8  # Logo-Einschlag vor der ersten Szene
+BEAT = 0.6   # Szenen starten auf dem Schlag
+on_beat = lambda x: round(math.ceil(x / BEAT - 1e-6) * BEAT, 2)
 
 
 def build(vid, title, scenes):
-    t, out = 0.25, []
+    t, out = INTRO, []
     for s, dur in scenes:
-        s = dict(s, t=round(t, 2), end=round(t + dur, 2))
-        out.append(s)
-        t += dur + GAP
-    cfg = {'id': vid, 'title': title, 'duration': round(t + 0.4, 2), 'scenes': out}
-    # letzte Szene (Endkarte) bleibt stehen
-    out[-1]['end'] = 999
-    cfg['duration'] = round(out[-1]['t'] + scenes[-1][1] + 0.3, 2)
+        out.append(dict(s, t=round(t, 2), end=round(t + dur, 2)))
+        t = on_beat(t + dur + GAP)
+    out[-1]['end'] = 999   # Endkarte bleibt stehen
+    cfg = {'id': vid, 'title': title, 'intro': INTRO, 'beat': BEAT, 'duration': round(out[-1]['t'] + scenes[-1][1], 2), 'scenes': out}
     json.dump(cfg, open(os.path.join(HERE, 'json', f'{vid}.json'), 'w'), ensure_ascii=False, indent=1)
     print(f'{vid:16} {cfg["duration"]:5.1f} s  {len(out)} Szenen')
     return cfg
 
 
 hero = lambda eyebrow, l1, l2, sub=None, **k: {'type': 'hero', 'eyebrow': eyebrow, 'lines': [{'text': l1}, {'text': l2, 'gold': True}], 'sub': sub, **k}
-end = lambda badge: ({'type': 'end', 'badge': badge}, 5.0)
+end = lambda badge: ({'type': 'end', 'badge': badge}, 5.6)
 
 VIDEOS = [
     ('1-willkommen', 'Willkommen', [

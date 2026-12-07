@@ -2,61 +2,58 @@
 <html lang="de"><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=block" rel="stylesheet">
 <style>
-  /* Telegram-Erklärvideos im Apple-Look: schwarz, ruhig, große klare Schrift, iPhone mit echten Telegram-Ansichten.
+  /* Telegram-Erklärvideos im Look des Spots „Vom Entry zum Ziel“: fast schwarze Bühne mit wanderndem Bernstein-Schein,
+     EINE Akzentfarbe (Gold), eine goldene Lichtlinie, die durch das ganze Video führt, und eine Kamera, die immer leicht driftet.
      Inhalt kommt als Konfiguration (window.TIMELINE), gebaut von videos.py. */
-  :root { --gold1: #f6dc94; --gold2: #e2b65a; --gold3: #b98a32; --gray: #86868b; --gray2: #a1a1a6; --card: #141415; --line: #ffffff17;
-    --blue: #0a84ff; --green: #30d158; --purple: #bf5af2; --orange: #ff9f0a; --red: #ff453a; --indigo: #5e5ce6; --teal: #40c8e0; --pink: #ff375f; --tg: #3e88f7; }
-  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
-  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #000; color: #f5f5f7;
+  :root { --gold1: #ffe3a1; --gold2: #e9bb5c; --gold3: #b98a32; --ink: #070707; --gray: #8e8e93; --gray2: #a1a1a6; --line: #ffffff17; --tg: #3e88f7; }
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--ink); }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--ink); color: #f5f5f7;
     font-family: Inter, -apple-system, "SF Pro Display", sans-serif; -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01"; }
-  .glow { position: absolute; width: 1500px; height: 1500px; border-radius: 50%; pointer-events: none; }
-  #g1 { background: radial-gradient(closest-side, #e2b65a2e, #e2b65a10 45%, transparent); }
-  #g2 { background: radial-gradient(closest-side, #5e5ce61c, transparent 70%); }
+  #amber { position: absolute; width: 1600px; height: 1600px; border-radius: 50%; background: radial-gradient(closest-side, #e9bb5c30, #e9bb5c10 50%, transparent); pointer-events: none; }
+  #inkc { position: absolute; width: 1400px; height: 1400px; left: 380px; top: -700px; border-radius: 50%; background: radial-gradient(closest-side, #1e2338aa, transparent 70%); pointer-events: none; }
+  #cam { position: absolute; inset: 0; transform-origin: 540px 960px; }
+  #logo { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #logo img { display: block; width: 100%; height: 100%; }
+  #sheen { position: absolute; left: 0; top: 0; border-radius: 50%; background: radial-gradient(closest-side, #e9bb5c40, transparent); transform-origin: 0 0; }
+  canvas.full { position: absolute; left: 0; top: 0; pointer-events: none; }
+  #flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, #fff3d6, #e9bb5c 40%, transparent 75%); opacity: 0; mix-blend-mode: screen; pointer-events: none; }
   .scene { position: absolute; inset: 0; will-change: opacity, transform, filter; }
   .r { will-change: opacity, transform, filter; }
   .eyebrow { font: 600 40px/1.2 Inter; letter-spacing: -0.01em; color: var(--gold2); }
-  .h1 { font: 700 150px/1.02 Inter; letter-spacing: -0.045em; }
-  .h2 { font: 700 104px/1.04 Inter; letter-spacing: -0.04em; }
-  .h3 { font: 700 76px/1.08 Inter; letter-spacing: -0.035em; }
+  .h1 { font: 800 150px/1.02 Inter; letter-spacing: -0.05em; }
+  .h2 { font: 800 104px/1.04 Inter; letter-spacing: -0.045em; }
+  .h3 { font: 800 76px/1.08 Inter; letter-spacing: -0.04em; }
   .sub { font: 500 44px/1.32 Inter; letter-spacing: -0.015em; color: var(--gray2); }
-  .gold { background: linear-gradient(180deg, var(--gold1) 0%, var(--gold2) 55%, var(--gold3) 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
-    padding-bottom: 0.08em; }
+  .gold { background: linear-gradient(180deg, var(--gold1) 0%, var(--gold2) 55%, var(--gold3) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: 0.08em; }
   .center { position: absolute; left: 80px; right: 80px; text-align: center; }
   .top { position: absolute; left: 80px; right: 80px; top: 190px; text-align: center; }
 
-  /* Icon-Kacheln wie iOS */
-  .tile { width: 104px; height: 104px; border-radius: 28px; display: grid; place-items: center; flex: none; box-shadow: inset 0 1px 0 #ffffff40, 0 8px 24px #0006; }
-  .tile svg { width: 60px; height: 60px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .tile.sm { width: 88px; height: 88px; border-radius: 24px; } .tile.sm svg { width: 50px; height: 50px; }
+  /* Icon-Kacheln: dunkles Glas, Linien in Gold – eine Akzentfarbe */
+  .tile { width: 104px; height: 104px; border-radius: 28px; display: grid; place-items: center; flex: none; box-sizing: border-box;
+    background: linear-gradient(180deg, #221c12, #100d09); border: 1.5px solid #e9bb5c55; box-shadow: inset 0 1px 0 #ffe3a12a, 0 10px 30px #0009; }
+  .tile svg { width: 58px; height: 58px; fill: none; stroke: var(--gold1); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .tile.sm { width: 88px; height: 88px; border-radius: 24px; } .tile.sm svg { width: 48px; height: 48px; }
 
-  /* Bento */
   .bento { position: absolute; left: 70px; right: 70px; top: 560px; display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
-  .card { background: linear-gradient(180deg, #1a1a1c, #111112); border: 1.5px solid var(--line); border-radius: 48px; padding: 50px 46px; box-sizing: border-box; }
+  .card { background: linear-gradient(180deg, #17171a, #0f0f10); border: 1.5px solid var(--line); border-radius: 48px; padding: 50px 46px; box-sizing: border-box; box-shadow: 0 40px 90px #0009; }
   .card.w2 { grid-column: span 2; display: flex; gap: 40px; align-items: center; }
   .card b { display: block; font: 700 58px/1.1 Inter; letter-spacing: -0.03em; margin-top: 34px; }
   .card.w2 b { margin-top: 0; }
   .card span { display: block; font: 500 34px/1.36 Inter; color: var(--gray2); margin-top: 12px; letter-spacing: -0.01em; }
   .card .big { font: 800 128px/1 Inter; letter-spacing: -0.05em; margin-top: 30px; }
-
-  /* Gruppierte Liste wie iOS-Einstellungen */
-  .list { position: absolute; left: 70px; right: 70px; top: 600px; background: #141415; border: 1.5px solid var(--line); border-radius: 48px; overflow: hidden; }
+  .list { position: absolute; left: 70px; right: 70px; top: 600px; background: #121214; border: 1.5px solid var(--line); border-radius: 48px; overflow: hidden; box-shadow: 0 40px 90px #0009; }
   .li { display: flex; gap: 36px; align-items: center; padding: 34px 44px; position: relative; }
   .li + .li::before { content: ''; position: absolute; left: 168px; right: 0; top: 0; height: 1.5px; background: var(--line); }
   .li b { display: block; font: 600 46px/1.15 Inter; letter-spacing: -0.025em; }
   .li span { display: block; font: 500 33px/1.35 Inter; color: var(--gray2); margin-top: 6px; letter-spacing: -0.01em; }
-
-  /* Schritte */
   .steps { position: absolute; left: 90px; right: 90px; top: 640px; }
   .step { display: flex; gap: 44px; align-items: center; margin-bottom: 64px; }
-  .num { width: 132px; height: 132px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 700 64px Inter; color: #1d1405;
-    background: linear-gradient(180deg, var(--gold1), var(--gold2) 60%, var(--gold3)); box-shadow: 0 10px 40px #e2b65a40, inset 0 2px 0 #fff7; }
+  .num { width: 132px; height: 132px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 800 64px Inter; color: #1d1405;
+    background: linear-gradient(180deg, var(--gold1), var(--gold2) 60%, var(--gold3)); box-shadow: 0 10px 40px #e9bb5c40, inset 0 2px 0 #fff7; }
   .step b { display: block; font: 600 52px/1.18 Inter; letter-spacing: -0.03em; }
   .step span { display: block; font: 500 36px/1.35 Inter; color: var(--gray2); margin-top: 8px; }
-
-  /* Zeitleiste */
   .tl { position: absolute; left: 110px; right: 80px; top: 600px; }
-  .tl .rail { position: absolute; left: 50px; top: 50px; width: 4px; background: #2a2a2c; border-radius: 2px; }
-  .tl .fill { position: absolute; left: 0; top: 0; width: 4px; border-radius: 2px; background: linear-gradient(180deg, var(--gold1), var(--gold2)); transform-origin: 0 0; }
+  .tl .rail { position: absolute; left: 50px; top: 50px; width: 3px; background: #26262a; border-radius: 2px; }
   .tli { position: relative; display: flex; gap: 46px; align-items: flex-start; margin-bottom: 70px; }
   .tli .tile { position: relative; z-index: 2; }
   .tli small { display: block; font: 600 34px Inter; color: var(--gold2); letter-spacing: -0.01em; margin-top: 2px; }
@@ -65,8 +62,8 @@
 
   /* iPhone */
   .iphone { position: absolute; left: 50%; width: 800px; height: 1690px; margin-left: -400px; top: 620px; border-radius: 132px; padding: 11px; box-sizing: border-box;
-    background: linear-gradient(140deg, #8a8a8f 0%, #3a3a3d 18%, #1f1f21 45%, #4a4a4e 75%, #9a9aa0 100%);
-    box-shadow: 0 80px 160px #000, 0 0 120px #e2b65a14; transform-origin: 50% 0; }
+    background: linear-gradient(140deg, #9a9aa0 0%, #3a3a3d 16%, #1c1c1e 46%, #4c4c50 76%, #a0a0a6 100%);
+    box-shadow: 0 80px 160px #000, 0 0 140px #e9bb5c18; transform-origin: 50% 0; }
   .iphone .bz { position: absolute; inset: 11px; border-radius: 122px; background: #000; padding: 18px; box-sizing: border-box; }
   .iphone .btn-s { position: absolute; width: 10px; border-radius: 4px; background: linear-gradient(90deg, #2a2a2c, #6a6a6e); }
   .screen { position: absolute; inset: 18px; border-radius: 106px; overflow: hidden; background: #000; }
@@ -76,7 +73,7 @@
   /* Telegram (iOS, dunkles Design) */
   .tg { position: absolute; inset: 0; font-family: Inter, sans-serif; color: #fff; background: linear-gradient(180deg, #0d0d0f, #141417 60%, #0f0f12); }
   .tg .wall { position: absolute; inset: 0; opacity: .5; background:
-     radial-gradient(circle at 20% 30%, #e2b65a14, transparent 40%), radial-gradient(circle at 80% 70%, #3e88f714, transparent 45%); }
+     radial-gradient(circle at 20% 30%, #e9bb5c14, transparent 40%), radial-gradient(circle at 80% 70%, #3e88f714, transparent 45%); }
   .sbar { position: relative; height: 112px; display: flex; justify-content: space-between; align-items: center; padding: 18px 74px 0; box-sizing: border-box; font: 600 34px Inter; }
   .sbar .ic { display: flex; gap: 12px; align-items: center; }
   .sig { display: flex; gap: 4px; align-items: flex-end; } .sig i { width: 7px; background: #fff; border-radius: 2px; display: block; }
@@ -117,27 +114,33 @@
   .mini .grp .v span { font: 500 30px Inter; color: #8e8e93; letter-spacing: 0; }
   .mini .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #2c2c2e; border-radius: 16px; padding: 5px; margin-top: 14px; }
   .mini .seg div { text-align: center; padding: 12px; font: 600 30px Inter; border-radius: 12px; color: #c7c7cc; } .mini .seg .on { background: #636366; color: #fff; }
-  .mini .res { margin: 34px 34px 0; border-radius: 36px; padding: 40px; text-align: center; background: linear-gradient(180deg, #2a2007, #120e04); border: 1.5px solid #e2b65a55; }
+  .mini .res { margin: 34px 34px 0; border-radius: 36px; padding: 40px; text-align: center; background: linear-gradient(180deg, #2a2007, #120e04); border: 1.5px solid #e9bb5c55; }
   .mini .res small { font: 500 28px Inter; color: #c9b88f; } .mini .res b { display: block; font: 800 116px/1.1 Inter; letter-spacing: -0.05em; margin-top: 8px; }
 
-  /* Endkarte */
-  .logo { position: absolute; left: 50%; top: 380px; width: 900px; height: 900px; margin-left: -450px; }
-  .logo img { width: 100%; height: 100%; object-fit: cover; -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent); mask-image: radial-gradient(closest-side, #000 70%, transparent); }
-  .pill { display: inline-flex; gap: 18px; align-items: center; padding: 30px 56px; border-radius: 999px; background: #f5f5f7; color: #1d1d1f; font: 600 44px Inter; letter-spacing: -0.02em; }
+    .pill { display: inline-flex; gap: 18px; align-items: center; padding: 26px 52px; border-radius: 999px; background: #f5f5f7; color: #1d1d1f; font: 600 42px Inter; letter-spacing: -0.02em; }
   .fine { font: 500 28px/1.45 Inter; color: #6e6e73; }
-  .badge { display: inline-block; padding: 12px 28px; border-radius: 999px; border: 1.5px solid #e2b65a66; color: var(--gold1); font: 600 32px Inter; letter-spacing: 0.01em; }
+  .badge { display: inline-block; padding: 12px 28px; border-radius: 999px; border: 1.5px solid #e9bb5c66; color: var(--gold1); font: 600 32px Inter; letter-spacing: 0.01em; }
 </style></head>
 <body><div id="stage">
-  <div class="glow" id="g1"></div><div class="glow" id="g2"></div>
-  <div id="scenes"></div>
+  <div id="amber"></div><div id="inkc"></div>
+  <div id="cam"><div id="sheen"></div><div id="logo"><img id="logoimg" src="../assets/goldtraderben/GoldTraderBen-Profilbild.png"></div><div id="scenes"></div></div>
+  <canvas class="full" id="lc" width="1080" height="1920"></canvas><canvas class="full" id="sc" width="1080" height="1920"></canvas>
+  <div id="flash"></div>
 </div>
 <script>
 (() => {
-const C = window.TIMELINE;
+const C = window.TIMELINE, W = 1080, H = 1920, CX = W / 2, CY = H / 2;
+const $ = (id) => document.getElementById(id);
 const LOGO = '../assets/goldtraderben/GoldTraderBen-Profilbild.jpg';
-const clamp = (x) => Math.min(1, Math.max(0, x));
-const eo = (x) => 1 - Math.pow(1 - clamp(x), 5);            // weich auslaufen (Apple-artig)
+const lc = $('lc').getContext('2d'), sc = $('sc').getContext('2d');
+const clamp = (x) => Math.min(1, Math.max(0, x)), cl = clamp;
+const eo = (x) => 1 - Math.pow(1 - clamp(x), 5);
+const eo3 = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const ei3 = (x) => Math.pow(clamp(x), 3);
 const eio = (x) => { x = clamp(x); return x < 0.5 ? 16 * x ** 5 : 1 - Math.pow(-2 * x + 2, 5) / 2; };
+const eio2 = (x) => { x = clamp(x); return x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; };
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
 
 // ── Icons (Linien, 24er Raster) ──
 const P = {
@@ -173,10 +176,7 @@ const P = {
   eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   scale: '<path d="M12 3v18M7 21h10M5 7h14"/><path d="M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/>',
 };
-const COL = { blue: ['#3d9cff', '#0a6fe0'], green: ['#4fe07a', '#1fae47'], purple: ['#d07cff', '#9a36d6'], orange: ['#ffb340', '#f08700'], red: ['#ff6b61', '#e02e24'],
-  indigo: ['#7d7bff', '#4442d0'], teal: ['#66dcf0', '#1fa9c6'], pink: ['#ff6383', '#e01e4a'], gray: ['#9a9aa0', '#5d5d62'], gold: ['#f6dc94', '#c08f33'] };
-const tile = (ic, col = 'gold', cls = '') => { const [a, b] = COL[col] || COL.gold;
-  return `<div class="tile ${cls}" style="background:linear-gradient(180deg,${a},${b})"><svg viewBox="0 0 24 24" ${col === 'gold' ? 'style="stroke:#2a1d05"' : ''}>${P[ic] || ''}</svg></div>`; };
+const tile = (ic, cls = '') => `<div class="tile ${cls}"><svg viewBox="0 0 24 24">${P[ic] || ''}</svg></div>`;   // eine Akzentfarbe: Gold
 
 // ── Telegram-Ansichten ──
 const sbar = () => `<div class="sbar"><span>9:41</span><span class="ic"><span class="sig"><i style="height:10px"></i><i style="height:15px"></i><i style="height:20px"></i><i style="height:25px"></i></span><span class="bat"></span></span></div>`;
@@ -226,22 +226,68 @@ const SCREENS = {
     <div class="res" data-row="res"><small>Deine Lotgröße</small><b class="gold">0,02 Lot</b><small>Risiko: 10 € · 1 %</small></div></div>`,
 };
 
+// ── Die Kerzen-Kurve aus dem Logo (in Logo-Pixeln von 2048) ──
+const CURVE = [[217,1261],[254,1309],[292,1330],[329,1330],[366,1302],[435,1251],[472,1219],[509,1179],[541,1150],[578,1145],[615,1159],[678,1174],[758,1203],[827,1242],[864,1253],[896,1277],[933,1330],[965,1367],[1002,1408],[1044,1413],[1076,1410],[1113,1399],[1145,1397],[1182,1367],[1219,1333],[1256,1348],[1293,1338],[1325,1306],[1357,1256],[1399,1179],[1436,1161],[1473,1177],[1505,1153],[1542,1113],[1579,1081],[1616,1042],[1648,970],[1685,909],[1722,808],[1760,776],[1791,765],[1828,721]];
+function catmull(P, n = 6) {
+  const o = [];
+  for (let i = 0; i < P.length - 1; i++) {
+    const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)];
+    for (let k = 0; k < n; k++) { const t = k / n, t2 = t * t, t3 = t2 * t;
+      o.push([0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+              0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)]); }
+  }
+  o.push(P[P.length - 1]); return o;
+}
+function resample(P, n = 180) {
+  const d = [0]; for (let i = 1; i < P.length; i++) d.push(d[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+  const tot = d[d.length - 1] || 1, o = []; let j = 0;
+  for (let k = 0; k < n; k++) { const s = tot * k / (n - 1); while (j < d.length - 2 && d[j + 1] < s) j++;
+    const f = d[j + 1] > d[j] ? (s - d[j]) / (d[j + 1] - d[j]) : 0; o.push([lerp(P[j][0], P[Math.min(j + 1, P.length - 1)][0], f), lerp(P[j][1], P[Math.min(j + 1, P.length - 1)][1], f)]); }
+  return o;
+}
+const morph = (A, B, k) => { const a = resample(A), b = resample(B); return a.map((p, i) => [lerp(p[0], b[i][0], k), lerp(p[1], b[i][1], k)]); };
+const curveSmooth = catmull(CURVE, 5);
+
+// ── EINE Zeichenfunktion für das Licht (wie im Spot) ──
+function light(P, a, b, o = {}) {
+  if (!P || P.length < 2 || b <= a || (o.alpha ?? 1) <= 0.002) return;
+  const d = [0]; for (let i = 1; i < P.length; i++) d.push(d[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+  const tot = d[d.length - 1], s0 = a * tot, s1 = b * tot, pts = [];
+  const at = (s) => { let j = 0; while (j < d.length - 2 && d[j + 1] < s) j++; const f = d[j + 1] > d[j] ? (s - d[j]) / (d[j + 1] - d[j]) : 0; return [lerp(P[j][0], P[j + 1][0], f), lerp(P[j][1], P[j + 1][1], f)]; };
+  pts.push(at(s0)); for (let i = 0; i < P.length; i++) if (d[i] > s0 && d[i] < s1) pts.push(P[i]); pts.push(at(s1));
+  const w = o.w || 5, al = o.alpha ?? 1, heat = o.heat ?? 1;
+  lc.save(); lc.globalCompositeOperation = 'lighter'; lc.lineCap = 'round'; lc.lineJoin = 'round';
+  const path = () => { lc.beginPath(); lc.moveTo(pts[0][0], pts[0][1]); for (const p of pts) lc.lineTo(p[0], p[1]); };
+  for (const [ww, c, aa] of [[w * 7, '233,187,92', .07], [w * 3, '240,196,110', .22], [w * 1.3, '255,214,140', .85], [w * .45, '255,246,225', .9 * heat]]) {
+    path(); lc.strokeStyle = `rgba(${c},${aa * al})`; lc.lineWidth = ww; lc.stroke(); }
+  if (o.head !== false) { const [hx, hy] = pts[pts.length - 1], r = w * (o.headR || 9);
+    const g = lc.createRadialGradient(hx, hy, 0, hx, hy, r); g.addColorStop(0, `rgba(255,250,235,${al * heat})`); g.addColorStop(.25, `rgba(255,214,140,${.55 * al * heat})`); g.addColorStop(1, 'rgba(233,187,92,0)');
+    lc.fillStyle = g; lc.beginPath(); lc.arc(hx, hy, r, 0, 7); lc.fill(); }
+  lc.restore();
+}
+
+// ── Logo: nur bewegen, skalieren, ausblenden, maskieren ──
+const LG1 = { x: 40, y: 380, s: 1000 }, LG2 = { x: 140, y: 300, s: 800 };
+const logoCurve = (G, dy = 0, s = 1) => curveSmooth.map(([x, y]) => [G.x + G.s * (1 - s) / 2 + x * G.s * s / 2048, G.y + dy + G.s * (1 - s) / 2 + y * G.s * s / 2048]);
+const rnd = (() => { let q = 7; return () => (q = (q * 16807) % 2147483647) / 2147483647; })();
+const SHARDS = Array.from({ length: 46 }, () => ({ u: rnd(), vx: (rnd() - .5) * 1500, vy: -200 - rnd() * 900, rot: rnd() * 6, vr: (rnd() - .5) * 18, s: 4 + rnd() * 10 }));
+
 // ── Szenen bauen ──
-const root = document.getElementById('scenes');
-const lines = (ls, cls) => ls.map((l, k) => `<div class="r ${cls} ${l.gold ? 'gold' : ''}" data-d="${0.15 + k * 0.14}">${l.text}</div>`).join('');
+const root = $('scenes');
+const lines = (ls, cls) => ls.map((l, k) => `<div class="r ${cls} ${l.gold ? 'gold ul' : ''}" data-d="${0.15 + k * 0.14}">${l.text}</div>`).join('');
 const B = {
   hero: (s) => `<div class="center" style="top:${s.y || 640}px">${s.eyebrow ? `<div class="r eyebrow" data-d="0">${s.eyebrow}</div><div style="height:34px"></div>` : ''}
-    ${lines(s.lines, s.size || 'h1')}${s.sub ? `<div style="height:44px"></div><div class="r sub" data-d="${0.3 + s.lines.length * 0.14}">${s.sub}</div>` : ''}</div>`,
+    ${lines(s.lines, s.size || 'h1')}${s.sub ? `<div style="height:56px"></div><div class="r sub" data-d="${0.45 + s.lines.length * 0.14}">${s.sub}</div>` : ''}</div>`,
   bento: (s) => `<div class="top"><div class="r eyebrow" data-d="0">${s.eyebrow}</div><div style="height:22px"></div><div class="r h2" data-d="0.12">${s.title}</div></div>
-    <div class="bento" style="top:${s.top || 600}px">${s.cards.map((c, k) => `<div class="card r ${c.w2 ? 'w2' : ''}" data-d="${0.45 + k * 0.16}">${c.icon ? tile(c.icon, c.col) : ''}<div>${c.big ? `<div class="big gold">${c.big}</div>` : ''}<b>${c.title}</b><span>${c.text}</span></div></div>`).join('')}</div>`,
+    <div class="bento" style="top:${s.top || 600}px">${s.cards.map((c, k) => `<div class="card r ${c.w2 ? 'w2' : ''}" data-d="${0.45 + k * 0.16}">${c.icon ? tile(c.icon) : ''}<div>${c.big ? `<div class="big gold">${c.big}</div>` : ''}<b>${c.title}</b><span>${c.text}</span></div></div>`).join('')}</div>`,
   list: (s) => `<div class="top"><div class="r eyebrow" data-d="0">${s.eyebrow}</div><div style="height:22px"></div><div class="r h2" data-d="0.12">${s.title}</div></div>
-    <div class="list r" data-d="0.35" style="top:${s.top || 600}px">${s.items.map((it, k) => `<div class="li r" data-d="${0.5 + k * (s.step || 0.3)}">${tile(it.icon, it.col, 'sm')}<div><b>${it.title}</b><span>${it.text}</span></div></div>`).join('')}</div>`,
+    <div class="list r" data-d="0.35" style="top:${s.top || 600}px">${s.items.map((it, k) => `<div class="li r" data-d="${0.5 + k * (s.step || 0.3)}">${tile(it.icon, 'sm')}<div><b>${it.title}</b><span>${it.text}</span></div></div>`).join('')}</div>`,
   steps: (s) => `<div class="top"><div class="r eyebrow" data-d="0">${s.eyebrow}</div><div style="height:22px"></div><div class="r h2" data-d="0.12">${s.title}</div></div>
     <div class="steps">${s.items.map((it, k) => `<div class="step r" data-d="${0.5 + k * 0.45}"><div class="num">${k + 1}</div><div><b>${it.title}</b>${it.text ? `<span>${it.text}</span>` : ''}</div></div>`).join('')}</div>`,
   timeline: (s) => `<div class="top"><div class="r eyebrow" data-d="0">${s.eyebrow}</div><div style="height:22px"></div><div class="r h2" data-d="0.12">${s.title}</div></div>
-    <div class="tl" style="top:${s.top || 600}px"><div class="rail"><div class="fill"></div></div>${s.items.map((it, k) => `<div class="tli r" data-d="${0.5 + k * (s.step || 0.9)}">${tile(it.icon, it.col)}<div><small>${it.time}</small><b>${it.title}</b><span>${it.text}</span></div></div>`).join('')}</div>`,
+    <div class="tl" style="top:${s.top || 600}px"><div class="rail"></div>${s.items.map((it, k) => `<div class="tli r" data-d="${0.5 + k * (s.step || 0.9)}">${tile(it.icon)}<div><small>${it.time}</small><b>${it.title}</b><span>${it.text}</span></div></div>`).join('')}</div>`,
   stat: (s) => `<div class="center" style="top:${s.y || 560}px"><div class="r eyebrow" data-d="0">${s.eyebrow}</div><div style="height:20px"></div>
-    <div class="r gold" data-d="0.15" style="font:800 330px/1 Inter;letter-spacing:-0.06em">${s.value}</div><div style="height:30px"></div>
+    <div class="r gold ul" data-d="0.15" style="font:800 330px/1 Inter;letter-spacing:-0.06em">${s.value}</div><div style="height:50px"></div>
     <div class="r h3" data-d="0.4">${s.label}</div><div style="height:40px"></div><div class="r sub" data-d="0.6">${s.sub || ''}</div></div>`,
   phone: (s) => {
     const heads = [{ title: s.title, sub: s.sub, eyebrow: s.eyebrow }, ...(s.focus || [])].map((h, k) =>
@@ -250,50 +296,96 @@ const B = {
       <div class="iphone"><div class="btn-s" style="left:-8px;top:300px;height:90px"></div><div class="btn-s" style="left:-8px;top:420px;height:150px"></div><div class="btn-s" style="right:-8px;top:380px;height:200px"></div>
       <div class="bz"><div class="screen"><div class="island"></div><div class="tg"><div class="wall"></div>${s.screen === 'calc' ? '' : sbar()}${SCREENS[s.screen]()}</div><div class="glare"></div></div></div></div>`;
   },
-  end: (s) => `<div class="logo r" data-d="0"><img src="${LOGO}"></div>
-    <div class="center" style="top:1150px"><div class="r h2" data-d="0.4">GoldTraderBen</div><div style="height:26px"></div>
-    <div class="r sub" data-d="0.55">${s.sub || 'Gold-Trading. Klar und ehrlich.'}</div><div style="height:60px"></div>
-    ${s.badge ? `<div class="r" data-d="0.75"><span class="badge">${s.badge}</span></div><div style="height:70px"></div>` : ''}
-    <div class="r fine" data-d="0.9">Meinung, keine Anlageberatung.<br>Trading birgt hohe Verlustrisiken bis zum Totalverlust.</div></div>`,
+  end: (s) => `<div class="center" style="top:1140px"><div class="r h2" data-d="0.55">GoldTraderBen</div><div style="height:22px"></div>
+    <div class="r sub" data-d="0.7" style="font-size:40px">Signale &amp; News · kostenlos auf Telegram</div><div style="height:52px"></div>
+    <div class="r" data-d="0.85"><span class="pill">@GoldTraderBenBot</span></div><div style="height:48px"></div>
+    ${s.badge ? `<div class="r" data-d="1.0"><span class="badge">${s.badge}</span></div><div style="height:60px"></div>` : ''}
+    <div class="r fine" data-d="1.15">Meinung, keine Anlageberatung.<br>Trading birgt hohe Verlustrisiken bis zum Totalverlust.</div></div>`,
 };
-const S = C.scenes.map((s) => {
+const S = C.scenes.map((s, i) => {
   const d = document.createElement('div'); d.className = 'scene'; d.innerHTML = B[s.type](s); root.appendChild(d);
-  const o = { s, el: d, rs: [...d.querySelectorAll('.r')].map((e) => ({ e, d: +e.dataset.d || 0, head: e.closest('.head') })), lates: [...d.querySelectorAll('.late')],
-    heads: [...d.querySelectorAll('.head')], rows: [...d.querySelectorAll('[data-row]')], phone: d.querySelector('.iphone'), fill: d.querySelector('.fill'),
-    rail: d.querySelector('.rail'), pp: [...d.querySelectorAll('.pp')], pb: [...d.querySelectorAll('.pb')], logo: d.querySelector('.logo') };
-  return o;
+  return { s, i, el: d, rs: [...d.querySelectorAll('.r')].map((e) => ({ e, d: +e.dataset.d || 0, head: e.closest('.head') })), lates: [...d.querySelectorAll('.late')],
+    heads: [...d.querySelectorAll('.head')], rows: [...d.querySelectorAll('[data-row]')], phone: d.querySelector('.iphone'),
+    rail: d.querySelector('.rail'), pp: [...d.querySelectorAll('.pp')], pb: [...d.querySelectorAll('.pb')], ul: d.querySelector('.ul') };
 });
+const END = S[S.length - 1], PRE = S[S.length - 2];
 window.READY = document.fonts.ready.then(() => Promise.all([...document.images].map((i) => i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; })))).then(() => {
-  // Überschriften nie mitten im Wort umbrechen: zu breite Zeilen verkleinern
-  for (const e of document.querySelectorAll('.h1, .h2, .h3')) {
+  for (const e of document.querySelectorAll('.h1, .h2, .h3')) {   // nie mitten im Wort umbrechen
     e.style.whiteSpace = 'nowrap'; let fs = parseFloat(getComputedStyle(e).fontSize);
     while (e.scrollWidth > e.clientWidth + 1 && fs > 50) { fs -= 3; e.style.fontSize = fs + 'px'; }
   }
-  for (const o of S) if (o.rail) {   // Schiene: vom ersten bis zum letzten Punkt
+  for (const o of S) if (o.rail) {
     const it = o.el.querySelectorAll('.tli'); const a = it[0].offsetTop, b = it[it.length - 1].offsetTop;
-    o.rail.style.height = (b - a) + 'px'; o.fill.style.height = (b - a) + 'px'; o.tl = [...it].map((e) => e.offsetTop - a); o.tlLen = b - a;
+    o.rail.style.height = (b - a) + 'px'; o.tl = [...it].map((e) => e.offsetTop - a); o.tlLen = b - a;
   }
   return true;
 });
 
-function rev(e, x, dy = 46) {   // Apple-typisch: weich hochgleiten, aus der Unschärfe
-  const a = eo(x / 1.0);
-  e.style.opacity = a; e.style.transform = `translateY(${(1 - a) * dy}px)`; e.style.filter = a > 0.995 ? 'none' : `blur(${(1 - a) * 16}px)`;
+function rev(e, x, dy = 46) {   // weich hoch aus der Unschärfe
+  const a = eo(x / 0.9);
+  e.style.opacity = a; e.style.transform = `translateY(${(1 - a) * dy}px)`; e.style.filter = a > 0.995 ? 'none' : `blur(${(1 - a) * 18}px)`;
+}
+// Unterstreichung mit Haken nach oben wie im Logo – unter dem tatsächlichen Text (nicht dem ganzen Block)
+function underline(e) {
+  const rg = document.createRange(); rg.selectNodeContents(e); const r = rg.getBoundingClientRect(), fs = parseFloat(getComputedStyle(e).fontSize);
+  const y = r.bottom + fs * 0.02, x0 = r.left + fs * 0.04, x1 = r.right - fs * 0.02, w = x1 - x0;
+  return catmull([[x0, y], [x0 + w * .3, y + fs * .05], [x0 + w * .58, y - fs * .02], [x1 - fs * .2, y + fs * .03], [x1 + fs * .12, y - fs * .12], [x1 + fs * .3, y - fs * .42]], 10);
+}
+// Übergang: die Linie zieht als Lichtstreifen einmal quer durchs Bild (Form der Kerzen-Kurve)
+function sweepPath(i) {
+  const off = [0, -240, 200][i % 3], flip = i % 2 ? -1 : 1;
+  return curveSmooth.map(([x, y]) => [CX + flip * ((x - 1022) / 1611) * (W + 260), CY + off + (y - 1067) * 0.75]);
 }
 
 window.renderAt = (t) => {
-  const g1 = document.getElementById('g1'), g2 = document.getElementById('g2');
-  g1.style.transform = `translate(${-210 + Math.sin(t * 0.21) * 160}px, ${-300 + Math.cos(t * 0.17) * 220}px)`;
-  g2.style.transform = `translate(${-100 + Math.cos(t * 0.13) * 200}px, ${900 + Math.sin(t * 0.19) * 160}px)`;
+  $('amber').style.transform = `translate(${CX - 800 + Math.sin(t * .23) * 180}px, ${CY - 950 + Math.cos(t * .19) * 240}px) scale(${1 + .06 * Math.sin(t * .8)})`;
+  // Kamera: driftet immer leicht, Wackler beim Einschlag
+  let cx = Math.sin(t * .31) * 10, cy = Math.cos(t * .27) * 8;
+  if (t >= .17 && t < .9) { const k = Math.exp(-(t - .17) * 9); cx += Math.sin((t - .17) * 70) * 26 * k; cy += Math.cos((t - .17) * 83) * 20 * k; }
+  if (t >= END.s.t && t < END.s.t + .7) { const k = Math.exp(-(t - END.s.t) * 9); cx += Math.sin((t - END.s.t) * 70) * 14 * k; cy += Math.cos((t - END.s.t) * 83) * 10 * k; }
+  $('cam').style.transform = `perspective(2600px) translate(${cx}px, ${cy}px) rotateX(${Math.cos(t * .17) * .8}deg) rotateY(${Math.sin(t * .21) * 1.2}deg)`;
+  lc.clearRect(0, 0, W, H); sc.clearRect(0, 0, W, H);
+
+  // ── Logo: Intro-Einschlag und Endkarte ──
+  const lg = $('logo'), li = $('logoimg'); let G = LG1, lgA = 0, lgDy = 0, lgS = 1, mask = 100;
+  if (t < 1.8) { lgA = t < .23 ? 0 : 1; mask = t < .23 ? 0 : 100 * eo3(seg(t, .23, .67));
+    if (t > 1.2) { const k = eio(seg(t, 1.2, 1.75)); lgDy = -520 * k; lgS = 1 - .12 * k; lgA = 1 - k; } }
+  if (t >= END.s.t) { G = LG2; lgA = 1; mask = 100 * eo3(seg(t, END.s.t, END.s.t + .3)); lgS = 1 + .03 * eo(seg(t, END.s.t, END.s.t + 6)); }
+  lg.style.opacity = lgA; lg.style.display = lgA > 0 ? 'block' : 'none'; lg.style.width = lg.style.height = G.s + 'px';
+  const edge = 'radial-gradient(closest-side, #000 72%, transparent)', wipe = `linear-gradient(90deg, #000 ${mask - 6}%, transparent ${mask + 2}%)`;
+  li.style.webkitMaskImage = li.style.maskImage = mask >= 100 ? edge : `${wipe}, ${edge}`; li.style.maskComposite = 'intersect'; li.style.webkitMaskComposite = 'source-in';
+  lg.style.transform = `translate(${G.x + G.s * (1 - lgS) / 2}px, ${G.y + lgDy + G.s * (1 - lgS) / 2}px) scale(${lgS})`;
+  const sh = $('sheen'), shk = seg(t, END.s.t + .2, END.s.t + 2.2);
+  sh.style.width = G.s * .9 + 'px'; sh.style.height = G.s * .38 + 'px';
+  sh.style.opacity = t > END.s.t + .1 && t < END.s.t + 2.3 ? Math.sin(Math.PI * shk) * .9 : 0;
+  sh.style.transform = `translate(${G.x + lerp(-.1, .75, eo3(shk)) * G.s}px, ${G.y + G.s * .56}px)`;
+  $('flash').style.opacity = Math.max(t >= .17 ? .42 * Math.exp(-(t - .17) * 14) : 0, t >= END.s.t ? .3 * Math.exp(-(t - END.s.t) * 10) : 0);
+
+  // Intro-Licht: Streifen rast heran, Einschlag, Licht läuft a → z
+  const rest = logoCurve(LG1);
+  if (t < .17) {
+    const m = ei3(t / .17), c = [rest.reduce((s, p) => s + p[0], 0) / rest.length, rest.reduce((s, p) => s + p[1], 0) / rest.length], f = [W * .82, H * .14], s2 = .04 + .96 * m;
+    light(rest.map(([x, y]) => [lerp(f[0], c[0], m) + (x - c[0]) * s2, lerp(f[1], c[1], m) + (y - c[1]) * s2]), 0, 1, { w: 3 + 5 * m, alpha: .4 + .6 * m });
+  } else if (t < 1.2) {
+    const h = eo3(seg(t, .23, .67)), base = t < .23 ? 1 : .5 * (1 - seg(t, .67, .95));
+    light(rest, 0, 1, { w: 5, alpha: base, head: false, heat: .6 });
+    if (t >= .23 && t < .8) light(rest, Math.max(0, h - .14), Math.max(.001, h), { w: 7, alpha: 1 - seg(t, .67, .8), headR: 11 });
+    const st = t - .17; sc.save(); sc.globalCompositeOperation = 'lighter';
+    for (const s of SHARDS) { const p = rest[Math.floor(s.u * (rest.length - 1))], x = p[0] + s.vx * st, y = p[1] + s.vy * st + 900 * st * st, a = Math.max(0, 1 - st / .7);
+      if (a <= 0) continue; sc.save(); sc.translate(x, y); sc.rotate(s.rot + s.vr * st); sc.fillStyle = `rgba(255,222,150,${a})`;
+      sc.beginPath(); sc.moveTo(0, -s.s); sc.lineTo(s.s * .5, s.s * .6); sc.lineTo(-s.s * .5, s.s * .4); sc.fill(); sc.restore(); }
+    sc.restore();
+  }
+
+  // ── Szenen ──
   for (const o of S) {
     const { s, el } = o, lt = t - s.t;
     if (t < s.t - 0.01 || t > s.end + 0.8) { el.style.display = 'none'; continue; }
     el.style.display = 'block';
     const k = eio((t - s.end) / 0.7);
-    el.style.opacity = 1 - k; el.style.transform = `scale(${1 - 0.035 * k})`; el.style.filter = k > 0.005 ? `blur(${k * 14}px)` : 'none';
-    // Überschriften-Wechsel bei Fokus-Punkten
+    el.style.opacity = 1 - k; el.style.transform = `scale(${(1 - 0.04 * k) * (1 + 0.012 * eio2(Math.min(lt, 9) / 9))})`; el.style.filter = k > 0.005 ? `blur(${k * 16}px)` : 'none';
     let hk = 0; (s.focus || []).forEach((f, i) => { if (lt >= f.at) hk = i + 1; });
-    const hstart = hk === 0 ? 0 : s.focus[hk - 1].at, hnext = (s.focus || [])[hk] ? s.focus[hk].at : 1e9;
+    const hstart = hk === 0 ? 0 : s.focus[hk - 1].at;
     for (const r of o.rs) {
       if (r.head) {
         const k2 = +r.head.dataset.k;
@@ -304,26 +396,51 @@ window.renderAt = (t) => {
       }
       rev(r.e, lt - r.d, r.e.classList.contains('card') || r.e.classList.contains('li') ? 70 : 46);
     }
-    if (o.logo) { const a = eo(lt / 1.6); o.logo.style.transform = `scale(${0.86 + 0.14 * a + lt * 0.006})`; }
-    if (o.phone) {
-      const a = eo((lt - 0.25) / 1.3);
-      o.phone.style.transform = `translateY(${(1 - a) * 700 - lt * 7}px) scale(${0.94 + 0.06 * a})`;
-      o.phone.style.opacity = clamp((lt - 0.2) / 0.4);
-      for (const l of o.lates) { const x = eo((lt - 0.3 - (+l.dataset.d || 0)) / 0.6); l.style.opacity = x; l.style.transform = `translateY(${(1 - x) * 30}px)`; }
+    if (o.phone) {   // Handy kippt aus der Tiefe nach oben und landet auf dem Schlag
+      const x = seg(lt, .2, .95), a = eo3(x), bounce = lt > .95 ? Math.exp(-(lt - .95) * 8) * Math.sin((lt - .95) * 22) * 12 : 0;
+      o.phone.style.transform = `perspective(2400px) translateY(${(1 - a) * 1100 + bounce - lt * 6}px) rotateX(${(1 - a) * 32}deg) scale(${0.92 + 0.08 * a})`;
+      o.phone.style.opacity = clamp((lt - 0.2) / 0.3);
+      for (const l of o.lates) { const x2 = eo((lt - 0.3 - (+l.dataset.d || 0)) / 0.6); l.style.opacity = x2; l.style.transform = `translateY(${(1 - x2) * 30}px)`; }
       const f = hk ? s.focus[hk - 1] : null, fa = f ? eo((lt - f.at) / 0.5) : 0;
       for (const rw of o.rows) {
         const on = f && rw.dataset.row === f.row;
-        rw.style.background = on ? `rgba(226,182,90,${0.20 * fa})` : 'transparent';
-        rw.style.boxShadow = on ? `0 0 0 ${3 * fa}px rgba(226,182,90,${0.9 * fa})` : 'none';
+        rw.style.background = on ? `rgba(233,187,92,${0.18 * fa})` : 'transparent';
+        rw.style.boxShadow = on ? `0 0 0 ${3 * fa}px rgba(255,214,140,${0.95 * fa}), 0 0 ${40 * fa}px rgba(233,187,92,${0.45 * fa})` : 'none';
         if (!rw.classList.contains('late')) rw.style.opacity = f && !on ? 1 - 0.6 * fa : 1;
         else if (f && !on) rw.style.opacity = Math.min(+rw.style.opacity || 1, 1 - 0.6 * fa);
       }
-      o.pp.forEach((e, i) => { const x = eo((lt - 1.0) / 1.4); e.textContent = Math.round(+e.dataset.p * x) + ' %'; o.pb[i].style.transform = `scaleX(${x * e.dataset.p / 100})`; });
+      o.pp.forEach((e, i) => { const x3 = eo((lt - 1.0) / 1.4); e.textContent = Math.round(+e.dataset.p * x3) + ' %'; o.pb[i].style.transform = `scaleX(${x3 * e.dataset.p / 100})`; });
     }
-    if (o.fill && o.tl) {
-      const step = s.step || 0.9; const prog = clamp((lt - 0.7) / (step * (o.tl.length - 1) + 0.01));
-      o.fill.style.transform = `scaleY(${eo(prog * 1.02) })`;
+    const alpha = 1 - k;
+    // Zeitleiste: das Licht läuft die Schiene hinunter
+    if (o.rail && o.tl) {
+      const step = s.step || 0.9, prog = eo3(clamp((lt - 0.5) / (step * (o.tl.length - 1) + 0.01)));
+      const r = o.rail.getBoundingClientRect(), x = (r.left + r.right) / 2;
+      if (lt > .5) light([[x, r.top], [x, r.top + 1 + (r.height - 1) * prog]], 0, 1, { w: 4, alpha, headR: prog < .999 ? 8 : 5 });
     }
+    // Unterstreichung (Hero, Zahl): das Licht zeichnet den Haken unter das goldene Wort
+    if (o.ul && !(o.i === 0 && C.intro > 0)) {
+      const h = eo3(seg(lt, .75, 1.55)); if (h > 0) light(underline(o.ul), 0, h, { w: 4.5, alpha, headR: 8 });
+    }
+    if (o.ul && o.i === 0 && C.intro > 0) {   // erste Szene: eine Licht-Kopie löst sich vom Logo und wird zur Unterstreichung
+      const U = underline(o.ul);
+      if (t < 2.35) { const a = eo(seg(t, 1.2, 1.35)), kk = eio(seg(t, 1.25, 2.35)); light(morph(rest.map(([x, y]) => [x, y - 520 * eio(seg(t, 1.2, 1.75))]), U, kk), 0, 1, { w: lerp(5, 4.5, kk), alpha: a, headR: 9 }); }
+      else light(U, 0, 1, { w: 4.5, alpha, headR: 8 });
+    }
+    // Übergang zur nächsten Szene: Lichtstreifen quer durchs Bild
+    if (o !== END && o !== PRE && t > s.end && t < s.end + 1.05) {
+      const h = 1.4 * eio2(seg(t, s.end + .02, s.end + .9)), P = sweepPath(o.i);
+      const b = Math.min(1, h), a = Math.min(1, Math.max(0, h - .4)); if (b > a) light(P, a, b, { w: 6, headR: 10 });
+    }
+  }
+  // Vor der Endkarte: der Streifen rastet auf den Schlag in die Logo-Kurve ein
+  if (PRE && t > PRE.s.end - .12 && t < END.s.t) {
+    const P = sweepPath(PRE.i), h = eio2(seg(t, PRE.s.end - .1, END.s.t - .3)), m = ei3(seg(t, END.s.t - .35, END.s.t));
+    light(morph(P, logoCurve(LG2), m), Math.max(0, h - .45) * (1 - m), Math.max(.002, h), { w: 6, headR: 10 });
+  }
+  if (t >= END.s.t && t < END.s.t + 1.2) {
+    const L2 = logoCurve(LG2, 0, 1 + .03 * eo(seg(t, END.s.t, END.s.t + 6)));
+    light(L2, 0, 1, { w: 5, alpha: 1 - seg(t, END.s.t + .3, END.s.t + 1.1), headR: 10 });
   }
 };
 })();

@@ -1,7 +1,9 @@
 {
  "id": "2-signale",
  "title": "Signale lesen",
- "duration": 56.65,
+ "intro": 1.8,
+ "beat": 0.6,
+ "duration": 60.2,
  "scenes": [
   {
    "type": "hero",
@@ -16,8 +18,8 @@
     }
    ],
    "sub": "So liest du es in zehn Sekunden.",
-   "t": 0.25,
-   "end": 4.25
+   "t": 1.8,
+   "end": 5.8
   },
   {
    "type": "phone",
@@ -63,8 +65,8 @@
      "sub": "Spätestens bei TP1 kommt der Stop auf Entry."
     }
    ],
-   "t": 4.8,
-   "end": 23.2
+   "t": 6.6,
+   "end": 25.0
   },
   {
    "type": "bento",
@@ -90,8 +92,8 @@
      "w2": true
     }
    ],
-   "t": 23.75,
-   "end": 30.35
+   "t": 25.8,
+   "end": 32.4
   },
   {
    "type": "phone",
@@ -99,8 +101,8 @@
    "eyebrow": "Updates",
    "title": "Direkt unter dem Signal.",
    "sub": "Jedes Update als Antwort. Du verpasst nichts.",
-   "t": 30.9,
-   "end": 37.3
+   "t": 33.0,
+   "end": 39.4
   },
   {
    "type": "list",
@@ -140,8 +142,8 @@
      "text": "Entry nicht erreicht. Nicht mehr handeln."
     }
    ],
-   "t": 37.85,
-   "end": 45.25
+   "t": 40.2,
+   "end": 47.6
   },
   {
    "type": "hero",
@@ -156,13 +158,13 @@
     }
    ],
    "sub": "Handle nur mit Stop – und nur mit Geld,<br>das du verlieren kannst.",
-   "t": 45.8,
-   "end": 50.8
+   "t": 48.6,
+   "end": 53.6
   },
   {
    "type": "end",
    "badge": "Teil 2 von 5 · Signale lesen",
-   "t": 51.35,
+   "t": 54.6,
    "end": 999
   }
  ]

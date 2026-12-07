@@ -106,7 +106,7 @@ Max. 1–2 % Risiko pro Trade · immer mit Stop · kein Signal ist eine Garantie
 
 ## Erklärvideos
 
-Es gibt fünf kurze Videos im Apple-Look, die nur die Gruppe erklären (Quelle: `telegram-videos/`):
+Es gibt fünf kurze Videos im Look des Spots „Vom Entry zum Ziel“ (goldene Lichtlinie, Logo-Einschlag), die nur die Gruppe erklären (Quelle: `telegram-videos/`):
 1 Willkommen · 2 Signale lesen · 3 Risiko & Lot-Rechner · 4 Dein Tag · 5 Die Community.
 
 - **Kanal:** Teil 1 ist angepinnt, mit dem Hinweis auf alle fünf Teile.

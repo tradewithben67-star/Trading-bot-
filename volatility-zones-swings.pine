@@ -20,7 +20,10 @@
 //     deviation does this; an RMA-based ATR would decay smoothly instead;
 //   * zone gap vs. zone thickness is about 2 : 1, i.e. multipliers of about 2 and 3.
 //
-// Swing labels: small boxes on confirmed pivot highs and pivot lows (ta.pivothigh/low).
+// Swing labels: small boxes on confirmed pivot highs and pivot lows (ta.pivothigh/low),
+// thinned out like a zigzag. Highs and lows alternate; a further high before the next
+// low moves the existing high label instead of adding a second one (same for lows).
+// A new swing needs to be at least `minSwingAtr` x ATR away from the last one.
 // Candle colours (green / orange / yellow): coloured by RSI regime. ASSUMPTION: the
 // picture shows only that up-legs are green, down-legs orange and turns or
 // sideways phases yellow; the rule behind it is not visible.
@@ -39,8 +42,10 @@ innerMult = input.float(2.0, "Inner multiplier", minval = 0.0, step = 0.1, group
 outerMult = input.float(3.0, "Outer multiplier", minval = 0.0, step = 0.1, group = GRP_BANDS, tooltip = "Edge of each zone furthest from the basis, in standard deviations. ASSUMED default.")
 showBasis = input.bool(true, "Show basis line", group = GRP_BANDS)
 
-pivLeft      = input.int(5, "Left bars", minval = 1, group = GRP_PIVOTS, inline = "piv", tooltip = "A swing needs this many lower highs (higher lows) on the left and on the right. ASSUMED default, estimated from how often labels appear. A label appears only after the right-hand bars have closed.")
+pivLeft      = input.int(10, "Left bars", minval = 1, group = GRP_PIVOTS, inline = "piv", tooltip = "A swing high needs this many lower highs on the left and on the right (lows likewise). More bars mean fewer labels. A label appears only after the right-hand bars have closed, so more right-hand bars also mean more delay.")
 pivRight     = input.int(5, "Right bars", minval = 1, group = GRP_PIVOTS, inline = "piv")
+minSwingAtr  = input.float(1.5, "Minimum swing (x ATR)", minval = 0.0, step = 0.25, group = GRP_PIVOTS, tooltip = "A new swing is labelled only if it lies at least this many ATRs away from the previous swing. Higher values hide small wiggles. 0 labels every alternating swing.")
+atrLength    = input.int(14, "ATR length", minval = 1, group = GRP_PIVOTS)
 showHighLbls = input.bool(true, "Label swing highs", group = GRP_PIVOTS)
 showLowLbls  = input.bool(true, "Label swing lows", group = GRP_PIVOTS)
 showLblPrice = input.bool(true, "Show price in labels", group = GRP_PIVOTS, tooltip = "The labels in the picture are too small to read. The price is an ASSUMPTION. Turn this off for plain boxes.")
@@ -82,11 +87,11 @@ float rsiValue  = ta.rsi(close, rsiLength)
 color candleCol = na(rsiValue) ? color(na) : rsiValue >= bullLevel ? bullCol : rsiValue <= bearLevel ? bearCol : neutralCol
 
 // Swings. The value is returned `pivRight` bars after the swing bar.
-float pivHigh = ta.pivothigh(high, pivLeft, pivRight)
-float pivLow  = ta.pivotlow(low, pivLeft, pivRight)
-// Act only on closed bars, so a swing seen on a live bar never fires an alert or label it later takes back.
-bool newPivHigh = barstate.isconfirmed and not na(pivHigh)
-bool newPivLow  = barstate.isconfirmed and not na(pivLow)
+float pivHigh  = ta.pivothigh(high, pivLeft, pivRight)
+float pivLow   = ta.pivotlow(low, pivLeft, pivRight)
+float atrValue = ta.atr(atrLength)
+float minMove  = na(atrValue) ? 0.0 : minSwingAtr * atrValue
+int   swingBar = bar_index - pivRight
 
 // Price reaching a zone. A crossing needs the previous bar's value too, so warm-up bars never trigger.
 bool touchUpper = barstate.isconfirmed and ta.crossover(high, upperInner)
@@ -104,15 +109,51 @@ plot(showBasis ? basis : na, "Basis", basisCol, 1)
 
 barcolor(colorCandles ? candleCol : na, title = "Candle regime")
 
-if newPivHigh and showHighLbls
-    label.new(x = bar_index - pivRight, y = pivHigh, text = showLblPrice ? str.tostring(pivHigh, format.mintick) : "", xloc = xloc.bar_index, yloc = yloc.price, color = highLblBg, style = label.style_label_down, textcolor = highLblTxt, size = size.tiny)
+// ─────────────────────────── Swing labels ───────────────────────────
+swingText(float price) =>
+    showLblPrice ? str.tostring(price, format.mintick) : ""
 
-if newPivLow and showLowLbls
-    label.new(x = bar_index - pivRight, y = pivLow, text = showLblPrice ? str.tostring(pivLow, format.mintick) : "", xloc = xloc.bar_index, yloc = yloc.price, color = lowLblBg, style = label.style_label_up, textcolor = lowLblTxt, size = size.tiny)
+var int   lastDir   = 0           // +1: last swing was a high, -1: a low, 0: none yet
+var float lastPrice = na          // price of the last swing
+var label lastLabel = label(na)   // its label, na when that side is hidden
+
+bool swingHighEvent = false
+bool swingLowEvent  = false
+
+// Only closed bars count, so a swing seen on a live bar never draws a label or fires an alert it later takes back.
+if barstate.isconfirmed and not na(pivHigh)
+    if lastDir == 1
+        // Still in the same up-leg: keep one label and move it to the higher high.
+        if pivHigh > lastPrice
+            lastPrice      := pivHigh
+            swingHighEvent := true
+            if not na(lastLabel)
+                label.set_xy(lastLabel, swingBar, pivHigh)
+                label.set_text(lastLabel, swingText(pivHigh))
+    else if lastDir == 0 or pivHigh - lastPrice >= minMove
+        lastDir        := 1
+        lastPrice      := pivHigh
+        swingHighEvent := true
+        lastLabel      := showHighLbls ? label.new(x = swingBar, y = pivHigh, text = swingText(pivHigh), xloc = xloc.bar_index, yloc = yloc.price, color = highLblBg, style = label.style_label_down, textcolor = highLblTxt, size = size.tiny) : label(na)
+
+if barstate.isconfirmed and not na(pivLow)
+    if lastDir == -1
+        // Still in the same down-leg: keep one label and move it to the lower low.
+        if pivLow < lastPrice
+            lastPrice     := pivLow
+            swingLowEvent := true
+            if not na(lastLabel)
+                label.set_xy(lastLabel, swingBar, pivLow)
+                label.set_text(lastLabel, swingText(pivLow))
+    else if lastDir == 0 or lastPrice - pivLow >= minMove
+        lastDir       := -1
+        lastPrice     := pivLow
+        swingLowEvent := true
+        lastLabel     := showLowLbls ? label.new(x = swingBar, y = pivLow, text = swingText(pivLow), xloc = xloc.bar_index, yloc = yloc.price, color = lowLblBg, style = label.style_label_up, textcolor = lowLblTxt, size = size.tiny) : label(na)
 
 // ─────────────────────────────── Alerts ───────────────────────────────
-// Every condition includes barstate.isconfirmed, so it can only be true on a closed bar.
-alertcondition(newPivHigh, "Swing high confirmed", "{{ticker}} {{interval}}: swing high confirmed")
-alertcondition(newPivLow, "Swing low confirmed", "{{ticker}} {{interval}}: swing low confirmed")
+// Every condition is only true on a closed bar.
+alertcondition(swingHighEvent, "Swing high", "{{ticker}} {{interval}}: new or higher swing high")
+alertcondition(swingLowEvent, "Swing low", "{{ticker}} {{interval}}: new or lower swing low")
 alertcondition(touchUpper, "Price reached upper zone", "{{ticker}} {{interval}}: price reached the upper (red) zone at {{close}}")
 alertcondition(touchLower, "Price reached lower zone", "{{ticker}} {{interval}}: price reached the lower (green) zone at {{close}}")

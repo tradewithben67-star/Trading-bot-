@@ -1,0 +1,118 @@
+//@version=6
+// =====================================================================================
+// Volatility Zones + Swing Labels
+// Rebuilt from a chart screenshot (XAUUSD, OANDA, 1 minute). The screenshot shows no
+// indicator name, legend or parameters, so the calculation below is inferred from what
+// the picture shows. All defaults are assumptions picked to match the picture.
+//
+// Inferred formula
+//   basis       = SMA(close, length)                      -> gray middle line
+//   dev         = StDev(close, length)
+//   upper zone  = basis + innerMult*dev ... basis + outerMult*dev   -> red fill
+//   lower zone  = basis - innerMult*dev ... basis - outerMult*dev   -> green fill
+// Evidence from the picture:
+//   * the red and green zones are the same thickness wherever both are visible
+//     (one shared deviation term);
+//   * halfway between the red zone's lower edge and the green zone's upper edge
+//     lies on the gray line (both zones sit symmetrically around the basis);
+//   * after the price spike the red zone jumps up, stays almost flat, then falls in
+//     steps once the spike bars leave the lookback window. A rolling standard
+//     deviation does this; an RMA-based ATR would decay smoothly instead;
+//   * zone gap vs. zone thickness is about 2 : 1, i.e. multipliers of about 2 and 3.
+//
+// Swing labels: small boxes on confirmed pivot highs and pivot lows (ta.pivothigh/low).
+// Candle colours (green / orange / yellow): coloured by RSI regime. ASSUMPTION: the
+// picture shows only that up-legs are green, down-legs orange and turns or
+// sideways phases yellow; the rule behind it is not visible.
+// =====================================================================================
+indicator("Volatility Zones + Swing Labels", shorttitle = "VZ Swings", overlay = true, max_labels_count = 500)
+
+// ───────────────────────────── Inputs ─────────────────────────────
+const string GRP_BANDS  = "Volatility zones"
+const string GRP_PIVOTS = "Swing labels"
+const string GRP_CANDLE = "Candle colouring"
+const string GRP_STYLE  = "Colours"
+
+src       = input.source(close, "Source", group = GRP_BANDS)
+length    = input.int(50, "Length", minval = 2, group = GRP_BANDS, tooltip = "Lookback of the basis SMA and the standard deviation. ASSUMED default, estimated from how long the red zone stays flat after the spike (about 50 one-minute bars).")
+innerMult = input.float(2.0, "Inner multiplier", minval = 0.0, step = 0.1, group = GRP_BANDS, tooltip = "Edge of each zone nearest the basis, in standard deviations. ASSUMED default.")
+outerMult = input.float(3.0, "Outer multiplier", minval = 0.0, step = 0.1, group = GRP_BANDS, tooltip = "Edge of each zone furthest from the basis, in standard deviations. ASSUMED default.")
+showBasis = input.bool(true, "Show basis line", group = GRP_BANDS)
+
+pivLeft      = input.int(5, "Left bars", minval = 1, group = GRP_PIVOTS, inline = "piv", tooltip = "A swing needs this many lower highs (higher lows) on the left and on the right. ASSUMED default, estimated from how often labels appear. A label appears only after the right-hand bars have closed.")
+pivRight     = input.int(5, "Right bars", minval = 1, group = GRP_PIVOTS, inline = "piv")
+showHighLbls = input.bool(true, "Label swing highs", group = GRP_PIVOTS)
+showLowLbls  = input.bool(true, "Label swing lows", group = GRP_PIVOTS)
+showLblPrice = input.bool(true, "Show price in labels", group = GRP_PIVOTS, tooltip = "The labels in the picture are too small to read. The price is an ASSUMPTION. Turn this off for plain boxes.")
+
+colorCandles = input.bool(true, "Colour candles", group = GRP_CANDLE)
+rsiLength    = input.int(14, "RSI length", minval = 1, group = GRP_CANDLE, tooltip = "ASSUMED rule: RSI at or above the bull level gives green, at or below the bear level gives orange, anything between gives yellow.")
+bullLevel    = input.float(55.0, "Bull level", minval = 0.0, maxval = 100.0, group = GRP_CANDLE)
+bearLevel    = input.float(45.0, "Bear level", minval = 0.0, maxval = 100.0, group = GRP_CANDLE)
+
+upperFillCol = input.color(color.new(#E0484F, 45), "Upper zone fill", group = GRP_STYLE)
+upperEdgeCol = input.color(color.new(#F08A8E, 55), "Upper zone edges", group = GRP_STYLE)
+lowerFillCol = input.color(color.new(#2FA34A, 50), "Lower zone fill", group = GRP_STYLE)
+lowerEdgeCol = input.color(color.new(#7FD08F, 55), "Lower zone edges", group = GRP_STYLE)
+basisCol     = input.color(color.new(#B2B5BE, 30), "Basis line", group = GRP_STYLE)
+bullCol      = input.color(#5FD39A, "Bull candles", group = GRP_STYLE)
+bearCol      = input.color(#FF7A45, "Bear candles", group = GRP_STYLE)
+neutralCol   = input.color(#E6CF7A, "Neutral candles", group = GRP_STYLE)
+highLblBg    = input.color(#F7D9CF, "Swing high label", group = GRP_STYLE, inline = "hl")
+highLblTxt   = input.color(#9E2F2F, "text", group = GRP_STYLE, inline = "hl")
+lowLblBg     = input.color(#CDEFD6, "Swing low label", group = GRP_STYLE, inline = "ll")
+lowLblTxt    = input.color(#1E6B35, "text", group = GRP_STYLE, inline = "ll")
+
+// ─────────────────────────── Calculations ───────────────────────────
+// If the multipliers are swapped, the zone still runs from the smaller to the larger.
+float nearMult = math.min(innerMult, outerMult)
+float farMult  = math.max(innerMult, outerMult)
+
+// Both are na until `length` bars exist, so nothing is plotted during warm-up.
+float basis = ta.sma(src, length)
+float dev   = ta.stdev(src, length)
+
+float upperInner = basis + nearMult * dev
+float upperOuter = basis + farMult  * dev
+float lowerInner = basis - nearMult * dev
+float lowerOuter = basis - farMult  * dev
+
+// Candle regime. ta.rsi handles flat price (no division by zero) and is na during warm-up.
+float rsiValue  = ta.rsi(close, rsiLength)
+color candleCol = na(rsiValue) ? color(na) : rsiValue >= bullLevel ? bullCol : rsiValue <= bearLevel ? bearCol : neutralCol
+
+// Swings. The value is returned `pivRight` bars after the swing bar.
+float pivHigh = ta.pivothigh(high, pivLeft, pivRight)
+float pivLow  = ta.pivotlow(low, pivLeft, pivRight)
+// Act only on closed bars, so a swing seen on a live bar never fires an alert or label it later takes back.
+bool newPivHigh = barstate.isconfirmed and not na(pivHigh)
+bool newPivLow  = barstate.isconfirmed and not na(pivLow)
+
+// Price reaching a zone. A crossing needs the previous bar's value too, so warm-up bars never trigger.
+bool touchUpper = barstate.isconfirmed and ta.crossover(high, upperInner)
+bool touchLower = barstate.isconfirmed and ta.crossunder(low, lowerInner)
+
+// ─────────────────────────────── Plots ───────────────────────────────
+pUpperInner = plot(upperInner, "Upper zone inner", upperEdgeCol, 1)
+pUpperOuter = plot(upperOuter, "Upper zone outer", upperEdgeCol, 1, display = display.all - display.price_scale)
+pLowerInner = plot(lowerInner, "Lower zone inner", lowerEdgeCol, 1)
+pLowerOuter = plot(lowerOuter, "Lower zone outer", lowerEdgeCol, 1, display = display.all - display.price_scale)
+fill(pUpperInner, pUpperOuter, upperFillCol, "Upper zone")
+fill(pLowerInner, pLowerOuter, lowerFillCol, "Lower zone")
+
+plot(showBasis ? basis : na, "Basis", basisCol, 1)
+
+barcolor(colorCandles ? candleCol : na, title = "Candle regime")
+
+if newPivHigh and showHighLbls
+    label.new(x = bar_index - pivRight, y = pivHigh, text = showLblPrice ? str.tostring(pivHigh, format.mintick) : "", xloc = xloc.bar_index, yloc = yloc.price, color = highLblBg, style = label.style_label_down, textcolor = highLblTxt, size = size.tiny)
+
+if newPivLow and showLowLbls
+    label.new(x = bar_index - pivRight, y = pivLow, text = showLblPrice ? str.tostring(pivLow, format.mintick) : "", xloc = xloc.bar_index, yloc = yloc.price, color = lowLblBg, style = label.style_label_up, textcolor = lowLblTxt, size = size.tiny)
+
+// ─────────────────────────────── Alerts ───────────────────────────────
+// Every condition includes barstate.isconfirmed, so it can only be true on a closed bar.
+alertcondition(newPivHigh, "Swing high confirmed", "{{ticker}} {{interval}}: swing high confirmed")
+alertcondition(newPivLow, "Swing low confirmed", "{{ticker}} {{interval}}: swing low confirmed")
+alertcondition(touchUpper, "Price reached upper zone", "{{ticker}} {{interval}}: price reached the upper (red) zone at {{close}}")
+alertcondition(touchLower, "Price reached lower zone", "{{ticker}} {{interval}}: price reached the lower (green) zone at {{close}}")

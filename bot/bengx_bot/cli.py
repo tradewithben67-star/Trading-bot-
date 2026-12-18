@@ -8,6 +8,10 @@
     python -m bengx_bot report                    Zahlen aus dem Protokoll
     python -m bengx_bot export                    signals.json neu schreiben
     python -m bengx_bot telegram                  den Assistenten in Telegram betreiben
+    python -m bengx_bot paar                      Gold gegen Silber: Signale nach Telegram
+    python -m bengx_bot paar --probe              eine Probe-Nachricht schicken
+    python -m bengx_bot paar --gold-csv g.csv --silber-csv s.csv
+                                                  Rückblick über historische Kerzen
     python -m bengx_bot pruefen                   prüft Token, Schlüssel und Modelle
     python -m bengx_bot rules                     das Regelwerk im Klartext
     python -m bengx_bot --bot swing rules         das Regelwerk des Swing-Bots
@@ -326,6 +330,70 @@ def cmd_telegram(args) -> int:
     return 0
 
 
+def cmd_paar(args) -> int:
+    """Gold gegen Silber: Signale nach Telegram, oder ein Rückblick über CSV."""
+    import os
+
+    from .paar import PaarSignale, rueckblick
+    from .paarbot import MT5Kurse, PaarDienst, PaarSettings, telegram_sender
+    from .telegram import HttpTransport, TelegramSettings, load_env_file
+
+    datei = load_env_file(args.env or ".env")
+    umgebung = {**datei, **{k: v for k, v in os.environ.items() if v}}
+    ps = PaarSettings.from_env(umgebung)
+
+    # Rückblick: die Regeln über historische Kerzen rechnen, ohne Telegram.
+    if args.gold_csv or args.silber_csv:
+        if not (args.gold_csv and args.silber_csv):
+            raise ValueError("Für den Rückblick braucht es beide Dateien: "
+                             "--gold-csv und --silber-csv")
+        from .data import load_csv
+        markt = ps.ersatz_markt(konto_usd=args.konto or ps.konto_usd or 10_000.0)
+        print(f"Kosten je Seite (aus bot/.env oder Annahme): Gold Spread "
+              f"{ps.gold_spread} $ + Schlupf {ps.gold_slippage} $, Silber Spread "
+              f"{ps.silber_spread} $ + Schlupf {ps.silber_slippage} $\n",
+              file=sys.stderr)
+        bericht = rueckblick(load_csv(args.gold_csv), load_csv(args.silber_csv),
+                             markt, ps.regeln())
+        print(bericht.text())
+        return 0
+
+    tg = TelegramSettings.from_env(umgebung)
+    if not tg.token or not tg.chat_id:
+        print("Es fehlen TELEGRAM_TOKEN oder TELEGRAM_CHAT_ID in bot/.env.\n"
+              "Beides richtet einrichten.bat ein. Die Chat-Kennung nennt dir der "
+              "normale Telegram-Bot (starten.bat), wenn du ihm schreibst.",
+              file=sys.stderr)
+        return 1
+    senden = telegram_sender(tg.chat_id, HttpTransport(tg.token, timeout=20))
+
+    if args.probe:
+        try:
+            senden("Probe vom Paar-Bot: Wenn du das liest, kommen die Signale an.")
+        except ConnectionError as exc:
+            print(f"Nicht angekommen: {exc}", file=sys.stderr)
+            return 1
+        print("Probe verschickt – schau in Telegram.")
+        return 0
+
+    try:
+        quelle = MT5Kurse(ps)
+    except RuntimeError as exc:
+        print(f"MetaTrader: {exc}", file=sys.stderr)
+        return 1
+    signale = PaarSignale(ps.regeln(), zustand_datei=ps.state_file)
+    dienst = PaarDienst(ps, quelle, senden, signale)
+    dienst.start()
+    if args.once:
+        dienst.runde()
+        return 0
+    try:
+        dienst.run()
+    except KeyboardInterrupt:
+        print("\nBeendet.")
+    return 0
+
+
 def cmd_pruefen(args) -> int:
     """Sagt, was wirklich geht — mit den echten Meldungen der Anbieter."""
     import os
@@ -504,6 +572,18 @@ def build_parser() -> argparse.ArgumentParser:
     tg.add_argument("--once", action="store_true",
                     help="einmal abrufen statt dauerhaft zu laufen")
     tg.set_defaults(func=cmd_telegram)
+
+    pa2 = sub.add_parser("paar", help="Gold gegen Silber: Signale nach Telegram schicken")
+    pa2.add_argument("--env", help="Datei mit den Zugangsdaten (Standard: .env)")
+    pa2.add_argument("--once", action="store_true",
+                     help="einmal abfragen statt dauerhaft zu laufen")
+    pa2.add_argument("--probe", action="store_true",
+                     help="nur eine Probe-Nachricht an Telegram schicken")
+    pa2.add_argument("--gold-csv", help="Rückblick: Kerzen Gold (1 oder 5 Minuten)")
+    pa2.add_argument("--silber-csv", help="Rückblick: Kerzen Silber (1 oder 5 Minuten)")
+    pa2.add_argument("--konto", type=float,
+                     help="Rückblick: Kontogröße in Dollar (Standard 10000)")
+    pa2.set_defaults(func=cmd_paar)
 
     pr = sub.add_parser("pruefen", help="prüft Token, Schlüssel und Modelle")
     pr.add_argument("--env", help="Datei mit den Zugangsdaten (Standard: .env)")

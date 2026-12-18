@@ -1,0 +1,414 @@
+//@version=6
+// BENGX Liquidität · FVG · IFVG · Sessions
+// ─────────────────────────────────────────────────────────────────────────────
+// Zeigt auf einen Blick, wo Liquidität liegt und welche Lücken im Trend zählen:
+//   • Equal Highs / Equal Lows (EQH / EQL) und offene Swing-Hochs/-Tiefs (BSL / SSL)
+//   • Hoch und Tief der letzten Asia-, London- und New-York-Session und des Vortags
+//   • Sweeps: Der Kurs sticht durch ein Niveau und schließt wieder zurück
+//   • FVGs und IFVGs nur aus dem 15- und 5-Minuten-Chart, nur in Trendrichtung,
+//     höchstens 5 Stück (einstellbar)
+// Zonen, Trend, Sweeps und Swings entstehen nur aus abgeschlossenen Kerzen.
+// Zum Lernen und Analysieren. Keine Anlageberatung.
+indicator("BENGX Liquidität · FVG · IFVG · Sessions", "BENGX Liq", overlay = true,
+     max_boxes_count = 50, max_lines_count = 100, max_labels_count = 100)
+
+// ───────────────────────────── Eingaben ─────────────────────────────
+const string G_TR  = "Trend"
+const string G_FVG = "FVG / IFVG"
+const string G_LIQ = "Liquidität"
+const string G_SES = "Sessions"
+const string G_ANZ = "Anzeige"
+
+string trendTfIn = input.timeframe("15", "Trend-Zeitrahmen", group = G_TR)
+int    trendLen  = input.int(5, "Swing-Länge (Trend)", minval = 2, maxval = 20, group = G_TR,
+     tooltip = "Der Trend wird bullisch, wenn eine Kerze über dem letzten Swing-Hoch schließt, und bärisch, wenn sie unter dem letzten Swing-Tief schließt.")
+bool   onlyTrend = input.bool(true, "Nur Zonen in Trendrichtung", group = G_TR)
+
+bool   tf1On    = input.bool(true, "", inline = "z1", group = G_FVG)
+string tf1      = input.timeframe("15", "Zeitrahmen 1", inline = "z1", group = G_FVG)
+bool   tf2On    = input.bool(true, "", inline = "z2", group = G_FVG)
+string tf2      = input.timeframe("5", "Zeitrahmen 2", inline = "z2", group = G_FVG)
+int    maxZones = input.int(5, "Max. Zonen auf dem Chart", minval = 1, maxval = 20, group = G_FVG)
+float  minGap   = input.float(0.25, "Mindestgröße (× ATR)", minval = 0.0, step = 0.05, group = G_FVG,
+     tooltip = "Kleinere Lücken werden ignoriert. ATR(14) des Zeitrahmens der Lücke.")
+bool   showIfvg = input.bool(true, "IFVGs zeigen", group = G_FVG,
+     tooltip = "Schließt eine Kerze ganz durch eine FVG, dreht sie: Aus Unterstützung wird Widerstand und umgekehrt.")
+bool   dropFill = input.bool(true, "Ganz gefüllte FVGs entfernen", group = G_FVG)
+color  cBull    = input.color(color.new(#26a69a, 85), "Bullisch", inline = "zc", group = G_FVG)
+color  cBear    = input.color(color.new(#ef5350, 85), "Bärisch", inline = "zc", group = G_FVG)
+
+int    swLen     = input.int(5, "Swing-Länge", minval = 2, maxval = 30, group = G_LIQ)
+float  tolMult   = input.float(0.1, "Toleranz (× ATR)", minval = 0.0, step = 0.05, group = G_LIQ,
+     tooltip = "Zwei Hochs (Tiefs) innerhalb dieser Spanne gelten als gleich. Ein Niveau gilt erst als abgeholt, wenn der Kurs mindestens so weit darüber (darunter) sticht.")
+int    maxEq     = input.int(3, "Equal Highs/Lows je Seite", minval = 0, maxval = 10, group = G_LIQ)
+int    maxSw     = input.int(2, "Swing-Hochs/-Tiefs je Seite (0 = aus)", minval = 0, maxval = 10, group = G_LIQ)
+bool   showSweep = input.bool(true, "Sweeps markieren", group = G_LIQ)
+int    maxSwLbl  = input.int(5, "Max. Sweep-Markierungen", minval = 1, maxval = 20, group = G_LIQ)
+color  cBsl      = input.color(#2962ff, "Über Hochs (BSL)", inline = "lc", group = G_LIQ)
+color  cSsl      = input.color(#ff9800, "Unter Tiefs (SSL)", inline = "lc", group = G_LIQ)
+
+bool   showSes = input.bool(true, "Session-Hochs und -Tiefs", group = G_SES)
+bool   showPd  = input.bool(true, "Vortageshoch und -tief", group = G_SES)
+string sesTz   = input.string("America/New_York", "Zeitzone der Sessions", group = G_SES,
+     tooltip = "Standard: New Yorker Zeit. Asia 19:00–02:00 = 01:00–08:00 Uhr deutsche Zeit, London 03:00–08:30 = 09:00–14:30 Uhr, New York 08:30–16:00 = 14:30–22:00 Uhr (außer in den Wochen der Zeitumstellung).")
+string sAsia   = input.session("1900-0200", "Asia", group = G_SES)
+string sLon    = input.session("0300-0830", "London", group = G_SES)
+string sNy     = input.session("0830-1600", "New York", group = G_SES)
+color  cSes    = input.color(color.new(color.gray, 0), "Farbe", group = G_SES)
+
+bool   showTable = input.bool(true, "Infotabelle", group = G_ANZ)
+int    extBars   = input.int(15, "Zonen und Linien nach rechts (Kerzen)", minval = 0, maxval = 200, group = G_ANZ)
+
+// ───────────────────────────── Typen ─────────────────────────────
+// Eine Lücke (FVG). dir: +1 trägt von unten (bullisch), -1 drückt von oben (bärisch).
+// inv = true: Die Lücke wurde durchschlossen und ist jetzt eine IFVG.
+type Zone
+    float  top
+    float  bot
+    int    left
+    int    dir
+    bool   inv = false
+    string tf
+
+// Ein Liquiditätsniveau. side: +1 über Hochs (BSL), -1 unter Tiefs (SSL).
+// kind: 0 Swing, 1 Equal High/Low, 2 fest (Session oder Vortag).
+type Liq
+    float  price
+    int    t1
+    int    side
+    int    kind
+    string name
+
+// ───────────────────────────── Hilfsfunktionen ─────────────────────────────
+tfText(simple string tf) =>
+    int m = math.round(timeframe.in_seconds(tf) / 60)
+    m < 60 ? str.tostring(m) + "m" : m < 1440 ? str.tostring(m / 60.0) + "h" : tf
+
+// Läuft im Zeitrahmen der Lücke. Alle Werte stammen aus abgeschlossenen Kerzen:
+// [3] ist Kerze 1, [2] Kerze 2, [1] Kerze 3 der Lücke.
+fvgData(float minAtr) =>
+    float atrV = ta.atr(14)
+    bool  bull = low[1] > high[3] and (low[1] - high[3]) >= minAtr * atrV[1]
+    bool  bear = high[1] < low[3] and (low[3] - high[1]) >= minAtr * atrV[1]
+    [bull, bear, time[2], high[3], low[3], high[1], low[1], close[1], time[1]]
+
+// Marktstruktur im Trend-Zeitrahmen: Schluss über dem letzten Swing-Hoch = bullisch,
+// Schluss unter dem letzten Swing-Tief = bärisch. Gibt den Stand der letzten
+// abgeschlossenen Kerze zurück.
+trendData(int len) =>
+    var int   dir   = 0
+    var float lastH = na
+    var float lastL = na
+    float swH = ta.pivothigh(high, len, len)
+    float swL = ta.pivotlow(low, len, len)
+    if not na(swH)
+        lastH := swH
+    if not na(swL)
+        lastL := swL
+    if not na(lastH) and close > lastH
+        dir   := 1
+        lastH := na
+    if not na(lastL) and close < lastL
+        dir   := -1
+        lastL := na
+    dir[1]
+
+// Prüft die Lücken eines Zeitrahmens gegen dessen letzte abgeschlossene Kerze
+// und legt neue Lücken an.
+updateZones(array<Zone> zs, string lbl, bool ev, bool bull, bool bear, int tl, float h3, float l3, float h1, float l1, float c1, bool keepIfvg, bool dropF) =>
+    bool newBull = false
+    bool newBear = false
+    bool invUp   = false
+    bool invDown = false
+    if ev
+        int n = zs.size()
+        if n > 0
+            for i = n - 1 to 0
+                Zone z = zs.get(i)
+                if z.tf == lbl
+                    if not z.inv
+                        bool through = z.dir == 1 ? c1 < z.bot : c1 > z.top
+                        bool filled  = z.dir == 1 ? l1 <= z.bot : h1 >= z.top
+                        if through
+                            zs.remove(i)
+                            if keepIfvg
+                                z.dir := -z.dir
+                                z.inv := true
+                                // ans Ende: Die neueste Änderung zählt als neueste Zone
+                                zs.push(z)
+                                if z.dir == 1
+                                    invUp := true
+                                else
+                                    invDown := true
+                        else if dropF and filled
+                            zs.remove(i)
+                    else
+                        bool broken = z.dir == 1 ? c1 < z.bot : c1 > z.top
+                        if broken
+                            zs.remove(i)
+        if bull
+            zs.push(Zone.new(l1, h3, tl, 1, false, lbl))
+            newBull := true
+        if bear
+            zs.push(Zone.new(l3, h1, tl, -1, false, lbl))
+            newBear := true
+        while zs.size() > 40
+            zs.shift()
+    [newBull, newBear, invUp, invDown]
+
+// Hoch und Tief einer Session. ended ist true auf der ersten Kerze nach der Session.
+sessionRange(string sess, string tz) =>
+    bool inS = not na(time(timeframe.period, sess, tz))
+    var float hi  = na
+    var float lo  = na
+    var int   hiT = na
+    var int   loT = na
+    if inS and not inS[1]
+        hi  := high
+        lo  := low
+        hiT := time
+        loT := time
+    else if inS and not na(hi)
+        if high > hi
+            hi  := high
+            hiT := time
+        if low < lo
+            lo  := low
+            loT := time
+    bool ended = not inS and inS[1] and not na(hi)
+    [ended, hi, lo, hiT, loT]
+
+// Ersetzt ein festes Niveau gleichen Namens (z. B. "Asia H") durch das neue.
+replaceFixed(array<Liq> ls, string name, float price, int t, int side) =>
+    int n = ls.size()
+    if n > 0
+        for i = n - 1 to 0
+            if ls.get(i).name == name
+                ls.remove(i)
+    ls.push(Liq.new(price, t, side, 2, name))
+
+// Neues Swing-Hoch/-Tief: Liegt schon ein offenes Niveau innerhalb der Toleranz,
+// wird es zum Equal High/Low. Sonst kommt ein neues Swing-Niveau dazu.
+addPivot(array<Liq> ls, float p, int t, int side, float tolV) =>
+    bool merged = false
+    int n = ls.size()
+    if n > 0
+        for i = n - 1 to 0
+            Liq l = ls.get(i)
+            if not merged and l.side == side and math.abs(l.price - p) <= tolV
+                l.price := side == 1 ? math.max(l.price, p) : math.min(l.price, p)
+                l.kind  := 1
+                l.name  := side == 1 ? "EQH" : "EQL"
+                merged  := true
+    if not merged
+        ls.push(Liq.new(p, t, side, 0, side == 1 ? "BSL" : "SSL"))
+    while ls.size() > 60
+        ls.shift()
+
+// Sticht der Kurs mindestens tol durch ein Niveau, ist die Liquidität abgeholt
+// und das Niveau verschwindet. Schließt die Kerze wieder zurück, ist es ein Sweep.
+checkSweeps(array<Liq> ls, float tolV, bool mark, array<label> lbls, int maxL, color cUp, color cDn) =>
+    bool upS = false
+    bool dnS = false
+    int n = ls.size()
+    if n > 0
+        for i = n - 1 to 0
+            Liq l = ls.get(i)
+            bool taken = l.side == 1 ? high > l.price + tolV : low < l.price - tolV
+            if taken
+                bool swept = l.side == 1 ? close < l.price : close > l.price
+                if swept
+                    if l.side == 1
+                        upS := true
+                    else
+                        dnS := true
+                    if mark
+                        lbls.push(label.new(time, l.side == 1 ? high : low, l.name + " Sweep", xloc = xloc.bar_time,
+                                             style = l.side == 1 ? label.style_label_down : label.style_label_up,
+                                             color = color.new(l.side == 1 ? cUp : cDn, 25), textcolor = color.white, size = size.tiny))
+                        while lbls.size() > maxL
+                            label.delete(lbls.shift())
+                ls.remove(i)
+    [upS, dnS]
+
+// Die n nächstgelegenen Niveaus einer Seite und Art.
+pick(array<Liq> ls, int side, int kind, int n) =>
+    array<Liq>   out  = array.new<Liq>()
+    array<float> keys = array.new<float>()
+    array<int>   idx  = array.new<int>()
+    int cnt = ls.size()
+    if cnt > 0
+        for i = 0 to cnt - 1
+            Liq l = ls.get(i)
+            if l.side == side and l.kind == kind
+                keys.push(side == 1 ? l.price : -l.price)
+                idx.push(i)
+    int k = math.min(n, keys.size())
+    if k > 0
+        array<int> ord = keys.sort_indices(order.ascending)
+        for j = 0 to k - 1
+            out.push(ls.get(idx.get(ord.get(j))))
+    out
+
+nearest(array<Liq> a, array<Liq> b, int side) =>
+    float best = na
+    for l in a
+        if l.side == side and (na(best) or (side == 1 ? l.price < best : l.price > best))
+            best := l.price
+    for l in b
+        if l.side == side and (na(best) or (side == 1 ? l.price < best : l.price > best))
+            best := l.price
+    best
+
+drawLiq(Liq l, int xE, color c, array<line> lns, array<label> lbs) =>
+    string st = l.kind == 0 ? line.style_dotted : l.kind == 1 ? line.style_solid : line.style_dashed
+    lns.push(line.new(l.t1, l.price, xE, l.price, xloc = xloc.bar_time, color = c, style = st, width = l.kind == 1 ? 2 : 1))
+    lbs.push(label.new(xE, l.price, l.name, xloc = xloc.bar_time, style = label.style_label_left,
+                         color = color.new(color.black, 100), textcolor = c, size = size.small))
+
+// ───────────────────────────── Trend ─────────────────────────────
+string reqTr   = timeframe.in_seconds() <= timeframe.in_seconds(trendTfIn) ? trendTfIn : timeframe.period
+string trLabel = tfText(reqTr)
+int    trendDir = nz(request.security(syminfo.tickerid, reqTr, trendData(trendLen), lookahead = barmerge.lookahead_on))
+
+// ───────────────────────────── FVG / IFVG ─────────────────────────────
+// Ein Zeitrahmen wird nur gezeigt, wenn der Chart gleich oder kleiner ist.
+bool   ok1  = tf1On and timeframe.in_seconds() <= timeframe.in_seconds(tf1)
+bool   ok2  = tf2On and tf2 != tf1 and timeframe.in_seconds() <= timeframe.in_seconds(tf2)
+string req1 = ok1 ? tf1 : timeframe.period
+string req2 = ok2 ? tf2 : timeframe.period
+string lbl1 = tfText(tf1)
+string lbl2 = tfText(tf2)
+
+[bu1, be1, tl1, h3a, l3a, h1a, l1a, c1a, id1] = request.security(syminfo.tickerid, req1, fvgData(minGap), lookahead = barmerge.lookahead_on)
+[bu2, be2, tl2, h3b, l3b, h1b, l1b, c1b, id2] = request.security(syminfo.tickerid, req2, fvgData(minGap), lookahead = barmerge.lookahead_on)
+
+// Pro Kerze des Lücken-Zeitrahmens genau einmal auswerten.
+bool ev1 = ok1 and not na(id1) and id1 != nz(id1[1])
+bool ev2 = ok2 and not na(id2) and id2 != nz(id2[1])
+
+var array<Zone> zones = array.new<Zone>()
+[nBu1, nBe1, iUp1, iDn1] = updateZones(zones, lbl1, ev1, bu1, be1, tl1, h3a, l3a, h1a, l1a, c1a, showIfvg, dropFill)
+[nBu2, nBe2, iUp2, iDn2] = updateZones(zones, lbl2, ev2, bu2, be2, tl2, h3b, l3b, h1b, l1b, c1b, showIfvg, dropFill)
+
+// ───────────────────────────── Liquidität ─────────────────────────────
+var array<Liq>   swingLiq  = array.new<Liq>()
+var array<Liq>   fixedLiq  = array.new<Liq>()
+var array<label> sweepLbls = array.new<label>()
+
+float atrC = ta.atr(14)
+float tol  = nz(atrC) * tolMult
+
+[aEnd, aHi, aLo, aHiT, aLoT] = sessionRange(sAsia, sesTz)
+[lEnd, lHi, lLo, lHiT, lLoT] = sessionRange(sLon, sesTz)
+[nEnd, nHi, nLo, nHiT, nLoT] = sessionRange(sNy, sesTz)
+
+if showSes
+    if aEnd
+        replaceFixed(fixedLiq, "Asia H", aHi, aHiT, 1)
+        replaceFixed(fixedLiq, "Asia L", aLo, aLoT, -1)
+    if lEnd
+        replaceFixed(fixedLiq, "London H", lHi, lHiT, 1)
+        replaceFixed(fixedLiq, "London L", lLo, lLoT, -1)
+    if nEnd
+        replaceFixed(fixedLiq, "NY H", nHi, nHiT, 1)
+        replaceFixed(fixedLiq, "NY L", nLo, nLoT, -1)
+
+[pdH, pdL, pdT] = request.security(syminfo.tickerid, "D", [high[1], low[1], time[1]], lookahead = barmerge.lookahead_on)
+bool newDay = not na(pdT) and pdT != nz(pdT[1])
+if showPd and newDay
+    replaceFixed(fixedLiq, "PDH", pdH, pdT, 1)
+    replaceFixed(fixedLiq, "PDL", pdL, pdT, -1)
+
+float ph   = ta.pivothigh(high, swLen, swLen)
+float pl   = ta.pivotlow(low, swLen, swLen)
+int   pivT = time[swLen]
+
+bool bslSweep = false
+bool sslSweep = false
+if barstate.isconfirmed
+    [fUp, fDn] = checkSweeps(fixedLiq, tol, showSweep, sweepLbls, maxSwLbl, cSes, cSes)
+    [sUp, sDn] = checkSweeps(swingLiq, tol, showSweep, sweepLbls, maxSwLbl, cBsl, cSsl)
+    bslSweep := fUp or sUp
+    sslSweep := fDn or sDn
+    if not na(ph)
+        addPivot(swingLiq, ph, pivT, 1, tol)
+    if not na(pl)
+        addPivot(swingLiq, pl, pivT, -1, tol)
+
+// ───────────────────────────── Zeichnen ─────────────────────────────
+// Nur auf der letzten Kerze: alles löschen und den aktuellen Stand neu zeichnen.
+var array<box>   dBoxes = array.new<box>()
+var array<line>  dLines = array.new<line>()
+var array<label> dLbls  = array.new<label>()
+
+if barstate.islast
+    for b in dBoxes
+        box.delete(b)
+    dBoxes.clear()
+    for ln in dLines
+        line.delete(ln)
+    dLines.clear()
+    for lb in dLbls
+        label.delete(lb)
+    dLbls.clear()
+
+    int xEnd = time + extBars * timeframe.in_seconds() * 1000
+
+    // FVG / IFVG: die neuesten Zonen in Trendrichtung
+    int shown  = 0
+    int zCount = zones.size()
+    if zCount > 0
+        for i = zCount - 1 to 0
+            Zone z = zones.get(i)
+            bool match = not onlyTrend or trendDir == 0 or z.dir == trendDir
+            if match and shown < maxZones
+                color c = z.dir == 1 ? cBull : cBear
+                dBoxes.push(box.new(z.left, z.top, xEnd, z.bot, xloc = xloc.bar_time, bgcolor = c,
+                                     border_color = color.new(c, 40), border_style = z.inv ? line.style_dashed : line.style_solid,
+                                     text = z.tf + (z.inv ? " IFVG" : " FVG"), text_size = size.small,
+                                     text_color = color.new(c, 0), text_halign = text.align_right))
+                shown += 1
+
+    // Liquidität: Equal Highs/Lows, Swings, Sessions, Vortag
+    array<Liq> eqUp = pick(swingLiq, 1, 1, maxEq)
+    array<Liq> eqDn = pick(swingLiq, -1, 1, maxEq)
+    array<Liq> swUp = pick(swingLiq, 1, 0, maxSw)
+    array<Liq> swDn = pick(swingLiq, -1, 0, maxSw)
+    for l in eqUp
+        drawLiq(l, xEnd, cBsl, dLines, dLbls)
+    for l in eqDn
+        drawLiq(l, xEnd, cSsl, dLines, dLbls)
+    for l in swUp
+        drawLiq(l, xEnd, color.new(cBsl, 40), dLines, dLbls)
+    for l in swDn
+        drawLiq(l, xEnd, color.new(cSsl, 40), dLines, dLbls)
+    for l in fixedLiq
+        drawLiq(l, xEnd, cSes, dLines, dLbls)
+
+// ───────────────────────────── Infotabelle ─────────────────────────────
+var table info = table.new(position.top_right, 2, 3, bgcolor = color.new(color.black, 80),
+     frame_color = color.new(color.gray, 70), frame_width = 1, border_width = 0)
+
+if barstate.islast and showTable
+    float  nb    = nearest(swingLiq, fixedLiq, 1)
+    float  ns    = nearest(swingLiq, fixedLiq, -1)
+    string trTxt = trendDir == 1 ? "▲ bullisch" : trendDir == -1 ? "▼ bärisch" : "– neutral"
+    color  trCol = trendDir == 1 ? color.new(#26a69a, 0) : trendDir == -1 ? color.new(#ef5350, 0) : color.gray
+    table.cell(info, 0, 0, "Trend " + trLabel, text_color = color.gray, text_size = size.small, text_halign = text.align_left)
+    table.cell(info, 1, 0, trTxt, text_color = trCol, text_size = size.small, text_halign = text.align_right)
+    table.cell(info, 0, 1, "Nächste BSL", text_color = color.gray, text_size = size.small, text_halign = text.align_left)
+    table.cell(info, 1, 1, na(nb) ? "–" : str.tostring(nb, format.mintick) + "  (+" + str.tostring(nb - close, format.mintick) + ")",
+         text_color = cBsl, text_size = size.small, text_halign = text.align_right)
+    table.cell(info, 0, 2, "Nächste SSL", text_color = color.gray, text_size = size.small, text_halign = text.align_left)
+    table.cell(info, 1, 2, na(ns) ? "–" : str.tostring(ns, format.mintick) + "  (−" + str.tostring(close - ns, format.mintick) + ")",
+         text_color = cSsl, text_size = size.small, text_halign = text.align_right)
+
+// ───────────────────────────── Alarme ─────────────────────────────
+bool fvgInTrend  = ((nBu1 or nBu2) and trendDir == 1) or ((nBe1 or nBe2) and trendDir == -1)
+bool ifvgInTrend = ((iUp1 or iUp2) and trendDir == 1) or ((iDn1 or iDn2) and trendDir == -1)
+
+alertcondition(bslSweep, "Sweep über Hochs (BSL)", "{{ticker}}: Liquidität über einem Hoch abgeholt, Kerze zurück geschlossen.")
+alertcondition(sslSweep, "Sweep unter Tiefs (SSL)", "{{ticker}}: Liquidität unter einem Tief abgeholt, Kerze zurück geschlossen.")
+alertcondition(fvgInTrend, "Neue FVG in Trendrichtung", "{{ticker}}: Neue FVG in Trendrichtung.")
+alertcondition(ifvgInTrend, "Neue IFVG in Trendrichtung", "{{ticker}}: Eine FVG wurde durchschlossen und ist jetzt eine IFVG in Trendrichtung.")

@@ -34,6 +34,7 @@ unten rechts führt eine Weiter-Zeile zum nächsten.
 | `media/` | Mediendateien, u. a. das Vorstellungsvideo |
 | `signals.json` | Die Signale für die Fassung auf dem eigenen Server |
 | `bot/` | Der Dauerläufer: der Handelsbot als lauffähiges Python-Programm |
+| `tradingview/bengx_liquiditaet.pine` | TradingView-Indikator (Pine Script 6): Equal Highs/Lows, Session- und Vortagesniveaus, Sweeps, FVGs und IFVGs aus 15m und 5m in Trendrichtung |
 
 ## Signale (G)
 

@@ -12,6 +12,8 @@ Beide erfüllen dieselbe Schnittstelle und teilen sich Maschine, Risikosteuerung
 Backtest, Protokoll und Not-Aus. Reines Standard-Python ab 3.11. Für den Handel selbst gibt es keine
 Abhängigkeiten; nur das freie Schreiben in Telegram braucht `anthropic`.
 
+Dazu kommt der **Paar-Bot** (Gold gegen Silber, 5m). Er handelt nicht, sondern schickt Signale nach Telegram und hat einen eigenen Befehl, siehe unten.
+
 ## Schnellstart
 
 ```bash
@@ -21,7 +23,7 @@ python3 -m bengx_bot rules              # Regelwerk des Dauerläufers
 python3 -m bengx_bot --bot swing rules  # Regelwerk des Swing-Bots
 python3 -m bengx_bot --bot kopierer rules
 python3 -m bengx_bot selftest           # Mechanik auf erfundenen Daten prüfen
-python3 -m unittest discover -s tests -t .   # 278 Tests
+python3 -m unittest discover -s tests -t .   # 430 Tests
 
 cp config.example.toml config.toml      # anpassen
 python3 -m bengx_bot --config config.toml backtest --csv data/xauusd_h1.csv
@@ -114,6 +116,95 @@ er ausgelassen hat.
 
 Schließt Ben, schließt der Kopierer mit (`close_with_source`). Der eigene Stop
 hat trotzdem Vorrang: wird er in derselben Kerze getroffen, gilt er.
+
+## Paar-Bot: Gold gegen Silber
+
+Ein eigener Bot neben den dreien, mit eigenem Befehl (`paar`) und eigener
+Startdatei (`paarsignale.bat`). Er **handelt nicht**: Er schickt dir die Signale
+nach Telegram, sobald sie kommen. Die Orders stellst du selbst.
+
+**Die Idee** ist Paarhandel, die Keimzelle der statistischen Arbitrage. Gold und
+Silber laufen meist zusammen. Reißt der Abstand ungewöhnlich weit auf, wird das
+zurückliegende Metall gekauft und das vorauslaufende verkauft, in der Erwartung,
+dass sich der Abstand wieder schließt. Die Richtung des Gesamtmarkts ist damit
+größtenteils abgesichert. Ob das innerhalb eines Tages nach Kosten trägt, ist
+**nicht belegt**.
+
+| Regel | Startwert |
+| --- | --- |
+| Spread | `ln(Gold) − β · ln(Silber)`, 5-Minuten-Kerzen |
+| β | aus den letzten 500 Kerzen (knapp zwei Handelstage) |
+| z-Wert | Abstand vom Mittel der letzten 100 Kerzen (gut 8 Stunden), in Schwankungen |
+| Filter | Halbwertszeit höchstens 60 Minuten, β positiv |
+| Einstieg | z ≥ +2: Gold verkaufen, Silber kaufen · z ≤ −2: Gold kaufen, Silber verkaufen |
+| Kosten | erwarteter Weg zurück zu z = 0 mindestens 4 × Spread und Schlupf **beider** Seiten |
+| Größe | 0,5 % Risiko bis zum Stop, Silber-Seite = β × Gold-Seite, beide zusammen höchstens 5 × Konto |
+| Ausstieg | z = 0 (Ziel), z = ±3,5 (Stop), nach 2 Stunden, vor den US-Daten um 08:25 New Yorker Zeit, um 17:30 |
+| Handelszeit | neue Trades 09:00–17:00 deutscher Zeit, nicht 08:00–09:00 New Yorker Zeit |
+| Tageslimits | ein Paar gleichzeitig, höchstens 4 Trades, nach 2 Stops Schluss |
+
+Die Zahlen stehen in `bengx_bot/paar.py` unter `Regeln`.
+
+**Einrichten (Windows):**
+
+1. MetaTrader 5 öffnen und anmelden. Zum Üben mit einem Demokonto.
+2. `pip install MetaTrader5`
+3. In `bot/.env` stehen schon `TELEGRAM_TOKEN` und `TELEGRAM_CHAT_ID` (von
+   `einrichten.bat`). Heißen Gold und Silber bei deinem Broker nicht `XAUUSD`
+   und `XAGUSD`, trag die Namen aus der Marktübersicht als `PAAR_GOLD` und
+   `PAAR_SILBER` ein. Weitere Schalter stehen in `.env.example`.
+4. Probe: `py -3 -m bengx_bot paar --probe`. Es kommt eine Nachricht in Telegram an.
+5. `paarsignale.bat` doppelklicken und das Fenster offen lassen.
+
+Beim Start holt er gut 600 Kerzen aus MetaTrader und rechnet damit sofort. Spread,
+Unzen je Lot, Lot-Schritte und Kontostand liest er beim Broker ab. Ein Euro-Konto
+rechnet er über EURUSD in Dollar um.
+
+**So sieht ein Signal aus:**
+
+```
+PAAR-SIGNAL #1 – jetzt einsteigen
+Gold KAUFEN · Silber VERKAUFEN
+
+Gold   3.903,17 → 0,07 Lot (≈ 29.885 $)
+Silber 46,152 → 0,06 Lot (≈ 15.351 $)
+
+z -2,42 · Ziel 0,0 · Stop -3,50
+β 0,51 · Halbwertszeit 46 min
+Risiko ≈ 50 $ (0,50 %) · Kosten ≈ 20 $
+
+Beide Orders sofort nacheinander. Geht nur eine durch: sofort wieder schließen.
+Den Ausstieg melde ich. Spätestens 12:45 ist das Paar zu.
+```
+
+Dazu kommen die Ausstiegsmeldung mit dem geschätzten Ergebnis, um 17:30 die
+Tagesbilanz und eine Warnung, wenn 15 Minuten lang keine Kurse mehr kommen.
+
+**Neben dem Telegram-Assistenten:** Der Paar-Bot schickt nur und liest keine
+Nachrichten. Deshalb läuft er mit demselben Token gleichzeitig mit `starten.bat`,
+ohne dass Telegram einen der beiden abweist.
+
+**Erst zurückrechnen:**
+
+```bash
+python3 -m bengx_bot paar --gold-csv data/xauusd_m1.csv --silber-csv data/xagusd_m1.csv
+```
+
+Das geht mit 1- oder 5-Minuten-Kerzen, die Zeit in UTC. Die Kosten kommen dabei
+aus `PAAR_GOLD_SPREAD`, `PAAR_SILBER_SPREAD` und den Schlupf-Werten in
+`bot/.env`. Die Standardwerte sind Annahmen: Trag ein, was dein Broker wirklich
+verlangt.
+
+**Was er nicht kann:**
+
+* Der Stop bei z = ±3,5 ist **keine Order beim Broker**. Der Bot meldet ihn.
+  Fällt der Rechner oder MetaTrader aus, kommt keine Meldung. Dann gilt:
+  spätestens um 17:30 beide Seiten selbst schließen.
+* Ergebnisse sind mit Schlusskursen und festen Kosten geschätzt. Echte
+  Ausführung ist schlechter, vor allem bei Nachrichten und wenn zwischen beiden
+  Orders Zeit vergeht.
+* Für die Uhrzeit nimmt er die Uhr des Rechners. Sie muss stimmen (Windows:
+  Zeit automatisch festlegen).
 
 ## Assistent in Telegram
 
@@ -342,9 +433,11 @@ nachrechnen, was die breiteren Spreads kosten.
 | `assistant.py` | der Chat-Teil: Werkzeuge, Anweisung, Gesprächsfaden |
 | `llm.py` | die beiden Anbieter Gemini und Claude hinter einer Schnittstelle |
 | `telegram.py` | Telegram-Anbindung, langer Abruf, Befehle |
+| `paar.py` | Paar-Bot: Uhrzeiten, β, z-Wert, Halbwertszeit, Einstieg, Ausstieg, Rückblick |
+| `paarbot.py` | Paar-Bot im Betrieb: Kurse aus MetaTrader 5, Versand nach Telegram |
 | `cli.py` | Kommandozeile |
 | `einrichten.py` | Einrichtung: .env anlegen, Token prüfen, Chat-Kennung holen |
-| `einrichten.bat`, `starten.bat`, `pruefen.bat` | zum Doppelklicken unter Windows |
+| `einrichten.bat`, `starten.bat`, `pruefen.bat`, `paarsignale.bat` | zum Doppelklicken unter Windows |
 
 Backtest und Live benutzen **dieselbe** `engine.py`. Was der Test prüft, läuft
 später auch wirklich so.
@@ -355,7 +448,7 @@ später auch wirklich so.
 python3 -m unittest discover -s tests -t .
 ```
 
-278 Tests. Sie decken die Indikatoren, jede einzelne Regel aller drei Bots, die
+430 Tests. Sie decken die Indikatoren, jede einzelne Regel aller drei Bots, die
 Zeitrahmen-Aggregation, Swing-Punkte, Sweeps und Lücken, die Risikogrenzen, die
 Kostenrechnung des Brokers, die Ausstiegslogik (kein Blick in die Zukunft, Stop
 vor Ziel, Trailing nur enger), den Backtest, das Protokollformat und die

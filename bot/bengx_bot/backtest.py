@@ -90,6 +90,13 @@ class BacktestResult:
         return round(worst, 4)
 
     @property
+    def halted_since(self) -> str | None:
+        """Ab wann die Drawdown-Grenze jeden Einstieg verhindert hat. Sie löst
+        sich nie von selbst: danach steht der Backtest praktisch still."""
+        return next((s["ts"] for s in self.signals
+                     if s["result"].startswith("Drawdown-Grenze")), None)
+
+    @property
     def longest_loss_streak(self) -> int:
         best = run = 0
         for t in self.trades:
@@ -119,6 +126,7 @@ class BacktestResult:
             "expectancy_r": self.expectancy_r,
             "max_drawdown": self.max_drawdown,
             "longest_loss_streak": self.longest_loss_streak,
+            "halted_since": self.halted_since,
             "rejections": self.rejections,
         }
 
@@ -147,6 +155,9 @@ class BacktestResult:
             f"Max. Rückgang   {pct(s['max_drawdown'])}",
             f"Längste Serie   {s['longest_loss_streak']} Verluste in Folge",
         ]
+        if s["halted_since"]:
+            lines += ["", f"ACHTUNG: Drawdown-Grenze erreicht, ab {s['halted_since'][:10]} "
+                          "kein Einstieg mehr."]
         if s["rejections"]:
             lines.append("")
             lines.append("Abgelehnte Signale:")

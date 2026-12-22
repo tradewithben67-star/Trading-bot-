@@ -15,7 +15,8 @@ Gewicht. Nur dann wird gehandelt.
    Stop hinter dem Stop-Level, Ziel am Ende der Bewegung. Unter dem
    Mindest-CRV gibt es keinen Trade.
 
-Jede Bewegung wird höchstens einmal gehandelt. Sie ist erledigt, sobald der
+Jede Bewegung wird höchstens einmal gehandelt. Ein neues Extrem verschiebt alle
+Level und zählt deshalb als neue Bewegung. Sie ist erledigt, sobald der
 Kurs den Stop oder ihr Ende überläuft.
 
 Was auf Kerze `i` gilt, steht mit dem Schluss von `i - 1` fest; Kerze `i`
@@ -83,6 +84,8 @@ class Konfluenz:
 
     # Limit-Einstieg: der Stop kann noch in der Einstiegskerze fallen.
     stop_in_einstiegskerze = True
+    # Kurslücken über den Stop hinweg kosten mehr als der Stop.
+    stop_mit_luecke = True
     # Nie zugleich long und short.
     nur_eine_richtung = True
 
@@ -263,7 +266,9 @@ class Konfluenz:
         risiko = (entry - stop) * side.sign
         if risiko <= 0:
             return None
-        crv = abs(b.ende - entry) / risiko
+        # Ob die Order gültig ist, steht vor der Kerze fest: das CRV zählt am
+        # Limit, nicht am besseren Kurs nach einer Lücke.
+        crv = abs(b.ende - t.kurs) / abs(t.kurs - stop)
         pips = risiko / self.pip
         if crv < p.min_rr or not p.min_stop_pips <= pips <= p.max_stop_pips:
             log.debug("%s %s: Level %g ausgelassen, CRV %.2f, Stop %.0f Pips",

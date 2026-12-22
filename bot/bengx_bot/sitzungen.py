@@ -20,8 +20,44 @@ from typing import Mapping, Sequence
 from .model import Candle
 
 
+class NewYorkPlus(tzinfo):
+    """New Yorker Uhr plus feste Stunden: die Serverzeit vieler MT5-Broker.
+
+    Mit 7 Stunden liegt Mitternacht auf 17 Uhr New York, also UTC+2/UTC+3 mit
+    US-Sommerzeit. Eine IANA-Zone mit dieser Regel gibt es nicht.
+    """
+
+    def __init__(self, stunden: int) -> None:
+        self._ny = zeitzone("America/New_York")
+        self._plus = timedelta(hours=stunden)
+
+    def utcoffset(self, dt: datetime | None) -> timedelta | None:
+        if dt is None:
+            return None
+        ny = (dt - self._plus).replace(tzinfo=self._ny, fold=dt.fold)
+        return ny.utcoffset() + self._plus
+
+    def dst(self, dt: datetime | None) -> timedelta | None:
+        if dt is None:
+            return None
+        return (dt - self._plus).replace(tzinfo=self._ny, fold=dt.fold).dst()
+
+    def tzname(self, dt: datetime | None) -> str:
+        return f"New_York+{self._plus // timedelta(hours=1)}"
+
+    def fromutc(self, dt: datetime) -> datetime:
+        ny = dt.replace(tzinfo=timezone.utc).astimezone(self._ny)
+        return (ny.replace(tzinfo=None) + self._plus).replace(
+            tzinfo=self, fold=ny.fold)
+
+
 def zeitzone(name: str) -> tzinfo:
-    """`UTC` geht immer; alles andere braucht die Zeitzonendaten des Systems."""
+    """`UTC` geht immer; alles andere braucht die Zeitzonendaten des Systems.
+
+    `New_York+7` ist die Serverzeit von MT5-Brokern mit US-Sommerzeit.
+    """
+    if name.startswith("New_York+") and name[9:].isdigit():
+        return NewYorkPlus(int(name[9:]))
     if name.upper() == "UTC":
         return timezone.utc
     from zoneinfo import ZoneInfo, ZoneInfoNotFoundError

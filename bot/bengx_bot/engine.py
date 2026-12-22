@@ -54,7 +54,12 @@ class TradeEngine:
             hit_stop = candle.low <= pos.stop if long else candle.high >= pos.stop
             if hit_stop:
                 reason = ExitReason.TRAIL if pos.partial_done else ExitReason.STOP
-                trade = self.broker.close(pos, pos.stop, candle.ts, reason)
+                kurs = pos.stop
+                if getattr(self.strategy, "stop_mit_luecke", False):
+                    # Eröffnet die Kerze schon hinter dem Stop, gibt es den
+                    # Stopkurs nicht mehr, nur noch den schlechteren.
+                    kurs = (min if long else max)(kurs, candle.open)
+                trade = self.broker.close(pos, kurs, candle.ts, reason)
                 closed.append(trade)
                 continue
 
@@ -160,6 +165,9 @@ class TradeEngine:
     # ---- Ein Schritt ----------------------------------------------------
     def step(self, candles: Sequence[Candle], ctx: Context, i: int) -> list[Trade]:
         """Verarbeitet genau eine abgeschlossene Kerze."""
+        # Vor den Ausstiegen: sonst fehlen im Tagesverlust alle Verluste vor
+        # dem ersten Signal des Tages.
+        self.risk.roll_day(candles[i].ts)
         trades = self._manage(candles, ctx, i)
         self.risk.equity = self.broker.equity
         self.risk.peak = max(self.risk.peak, self.risk.equity)

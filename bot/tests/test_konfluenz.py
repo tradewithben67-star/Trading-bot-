@@ -1,4 +1,5 @@
 import json
+import os
 import tempfile
 import unittest
 from datetime import date, datetime, timedelta, timezone
@@ -8,11 +9,14 @@ from unittest import mock
 from tests.helpers import candle, rows_to_candles
 from bengx_bot.backtest import run_backtest
 from bengx_bot.bots import make_strategy
+from bengx_bot.broker import PaperBroker
 from bengx_bot.config import Config
 from bengx_bot.data import load_csv, synthetic, write_csv
+from bengx_bot.engine import TradeEngine
 from bengx_bot.fibonacci import Bewegung, Zickzack, fib_level
-from bengx_bot.konfluenz import Konfluenz, datenluecken
+from bengx_bot.konfluenz import Konfluenz, Treffer, datenluecken
 from bengx_bot.model import Candle, ExitReason, Side
+from bengx_bot.risk import RiskManager
 from bengx_bot.runner import LiveGateError, Runner
 from bengx_bot.sitzungen import Sitzung, sitzungsspanne, zeitzone
 from bengx_bot.volumenprofil import Profil, seitwaertsphasen, volumenprofil
@@ -175,6 +179,13 @@ class TestVolumenprofil(unittest.TestCase):
         self.assertEqual(len(ph), 1)
         self.assertEqual((ph[0].bis, ph[0].bekannt), (19, 20))
 
+    def test_schrumpfende_atr_ist_kein_ausbruch(self):
+        cs = pfad(datetime(2026, 1, 5, tzinfo=UTC),
+                  [(0, 100.0)] + [(2, 102.0), (2, 100.0)] * 8 + [(1, 130.0)])
+        atr = [1.0] * 20 + [0.1] * (len(cs) - 20)
+        ph = seitwaertsphasen(cs, atr, min_kerzen=16, max_atr=4.0)
+        self.assertEqual([(p.bis, p.bekannt) for p in ph], [(31, 32)])
+
     def test_ein_trend_ist_keine_seitwaertsphase(self):
         cs = pfad(datetime(2026, 1, 5, tzinfo=UTC), [(0, 100.0), (60, 220.0)])
         self.assertEqual(seitwaertsphasen(cs, [1.0] * 60, 16, 4.0), [])
@@ -274,6 +285,16 @@ class TestChart(unittest.TestCase):
     def test_hoeheres_mindest_crv_verhindert_den_trade(self):
         self.assertEqual(self._long(cfg=cfg_konfluenz(min_rr=3.0)), [])
 
+    def test_luecke_macht_kein_level_handelbar(self):
+        """Am 0,5 reicht das CRV nicht, auch wenn die Kerze günstiger eröffnet."""
+        bot = Konfluenz(cfg_konfluenz(trade_sessions=["asien", "london", "newyork"]))
+        t0 = datetime(2026, 1, 5, 10, tzinfo=UTC)
+        b = Bewegung(0, t0, 3567.58, 0, t0, 3621.66)
+        cs = rows_to_candles([(3600, 3601, 3599, 3600), (3585, 3586, 3584, 3585)],
+                             start=t0, minutes=15)
+        t = Treffer(0.5, b.kurs(0.5), (), (), False, 1.0)
+        self.assertIsNone(bot._einstieg(cs, 1, b, t, 5.0))
+
     def test_ausserhalb_der_sitzung_kein_einstieg(self):
         self.assertEqual(self._long(cfg=cfg_konfluenz(trade_sessions=["asien"])), [])
 
@@ -298,6 +319,42 @@ class TestChart(unittest.TestCase):
         t = [t for t in res.trades if t.side is Side.LONG][0]
         self.assertEqual((t.reason, t.opened_at), (ExitReason.STOP, t.closed_at))
         self.assertLess(t.pnl, 0)
+
+
+class TestAusfuehrung(unittest.TestCase):
+    def _maschine(self, kerzen):
+        cfg = cfg_konfluenz()
+        broker, risk = PaperBroker(cfg), RiskManager(cfg)
+        m = TradeEngine(cfg, mock.Mock(wraps=Konfluenz(cfg)), risk, broker)
+        m.strategy.stop_mit_luecke = True
+        m.strategy.exit_now = None
+        m._forced_exit = lambda *a: None
+        m.strategy.evaluate = lambda *a: None
+        cs = rows_to_candles(kerzen, minutes=15)
+        broker.open(Side.LONG, 50.0, 4000.0, cs[0].ts, 0, 3990.0, 4050.0,
+                    final_target=4050.0)
+        ctx = mock.Mock(atr=[5.0] * len(cs))
+        return m, cs, ctx
+
+    def test_kursluecke_ueber_den_stop(self):
+        m, cs, ctx = self._maschine([(4000, 4001, 3999, 4000),
+                                     (3950, 3955, 3945, 3950)])
+        t = m.step(cs, ctx, 1)[0]
+        self.assertAlmostEqual(t.exit_price, 3949.80)
+
+    def test_verlust_vor_dem_ersten_signal_zaehlt_zum_tag(self):
+        m, cs, ctx = self._maschine([(4000, 4001, 3999, 4000),
+                                     (3999, 4000, 3980, 3985)])
+        m.step(cs, ctx, 1)
+        m.risk.roll_day(cs[1].ts)
+        self.assertGreater(m.risk.day_loss, 0.02)
+
+    def test_bericht_nennt_den_stillstand(self):
+        cfg = cfg_konfluenz()
+        cfg.risk.drawdown_halve, cfg.risk.drawdown_stop = 0.001, 0.002
+        res = run_backtest(cfg, synthetic(6000, seed=3, minutes=15))
+        self.assertIsNotNone(res.halted_since)
+        self.assertIn("ACHTUNG: Drawdown-Grenze", res.report())
 
 
 class TestRandfaelle(unittest.TestCase):
@@ -439,6 +496,66 @@ class TestMetaTraderExport(unittest.TestCase):
     def test_serverzeit_wird_umgerechnet(self):
         a, _ = self._lesen(zeitzone("Europe/Athens"))       # Sommer: UTC+3
         self.assertEqual(a.ts, datetime(2026, 7, 15, 7, 0, tzinfo=UTC))
+
+
+class TestImport(unittest.TestCase):
+    KOPF = "time,open,high,low,close,volume\n"
+
+    def _lesen(self, text, tz=UTC, kodierung="utf-8", stand=None):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "x.csv"
+            p.write_text(text, encoding=kodierung)
+            if stand:
+                os.utime(p, (stand.timestamp(),) * 2)
+            return load_csv(p, tz)
+
+    def test_us_umstellung_weicht_von_athen_ab(self):
+        """10. März 2026: USA schon Sommerzeit, Europa noch nicht."""
+        ts = datetime(2026, 3, 10, 15, 30)
+        self.assertEqual(ts.replace(tzinfo=zeitzone("New_York+7")).astimezone(UTC).hour, 12)
+        self.assertEqual(ts.replace(tzinfo=zeitzone("Europe/Athens")).astimezone(UTC).hour, 13)
+
+    def test_deutsche_tausenderpunkte(self):
+        c = self._lesen("time;open;high;low;close\n"
+                        "2026-01-05T10:00;3.600,10;3.602,00;3.599,00;3.601,50\n")[0]
+        self.assertEqual((c.open, c.high), (3600.10, 3602.0))
+
+    def test_mehrdeutiges_komma_wird_abgelehnt(self):
+        with self.assertRaisesRegex(ValueError, "nicht eindeutig"):
+            self._lesen("time;open;high;low;close\n"
+                        "2026-01-05T10:00;3,600;3,602;3,599;3,601\n")
+
+    def test_tickvolumen_geht_vor(self):
+        c = self._lesen("Time,Open,High,Low,Close,Volume,Tick Volume\n"
+                        "2026-01-05T10:00,1,1,1,1,0,1834\n")[0]
+        self.assertEqual(c.volume, 1834)
+
+    def test_laufende_kerze_faellt_weg(self):
+        text = self.KOPF + ("2026-01-05T10:00,1,1,1,1,5\n2026-01-05T10:15,1,1,1,1,5\n"
+                            "2026-01-05T10:30,1,1,1,1,5\n")
+        um = lambda m: datetime(2026, 1, 5, 10, m, tzinfo=UTC)
+        self.assertEqual(len(self._lesen(text, stand=um(40))), 2)
+        self.assertEqual(len(self._lesen(text, stand=um(45))), 3)
+
+    def test_doppelte_zeile_und_utf16(self):
+        text = self.KOPF + "2026-01-05T10:00,1,1,1,1,5\n2026-01-05T10:00,2,2,2,2,5\n"
+        for k in ("utf-8", "utf-16"):
+            cs = self._lesen(text, kodierung=k)
+            self.assertEqual([c.close for c in cs], [2.0])
+
+    def test_halbe_zeile_ist_ein_lesbarer_fehler(self):
+        with self.assertRaisesRegex(ValueError, "unvollständig"):
+            self._lesen(self.KOPF + "2026-01-05T10:00,1,1\n")
+
+    def test_ohne_kopfzeile_wie_mt4(self):
+        c = self._lesen("2026.01.05,10:00,1.5,2,1,1.5,77\n")[0]
+        self.assertEqual((c.ts.hour, c.open, c.volume), (10, 1.5, 77))
+
+    def test_zeiten_in_der_zukunft(self):
+        t = datetime.now(UTC) + timedelta(hours=2)
+        zeilen = "".join(f"{(t + i * M15).isoformat()},1,1,1,1,5\n" for i in range(2))
+        with self.assertRaisesRegex(ValueError, "Zukunft"):
+            self._lesen(self.KOPF + zeilen)
 
 
 class TestKonfiguration(unittest.TestCase):

@@ -155,7 +155,7 @@ csv = "data/xauusd_h1.csv"
 timeframe_minutes = 60
 warmup_bars = 260
 timezone = "UTC"          # für Zeiten ohne Zone. MetaTrader exportiert Serverzeit,
-                          # bei vielen Brokern etwa "Europe/Athens"
+                          # bei vielen Brokern "New_York+7", sonst "Europe/Athens"
 
 [live]
 enabled = false           # bewusst einschalten, sonst läuft nichts echt

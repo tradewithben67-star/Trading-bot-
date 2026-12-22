@@ -45,7 +45,10 @@ def seitwaertsphasen(candles: Sequence[Candle], atr: Sequence[float | None],
             start, hoch, tief = i, close, close
             continue
         neu_hoch, neu_tief = max(hoch, close), min(tief, close)
-        if neu_hoch - neu_tief <= band:
+        # Ist die Phase lang genug, beendet sie nur ein echter Ausbruch — nicht
+        # ein Band, das bloß mit der ATR schrumpft.
+        drin = i - start >= min_kerzen and tief <= close <= hoch
+        if drin or neu_hoch - neu_tief <= band:
             hoch, tief = neu_hoch, neu_tief
             continue
         if i - start >= min_kerzen:

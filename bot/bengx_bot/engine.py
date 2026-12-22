@@ -9,7 +9,7 @@ from typing import Callable, Sequence
 
 from .broker import PaperBroker
 from .config import Config
-from .model import Candle, ExitReason, Position, Side, Trade
+from .model import Candle, ExitReason, Position, Side, Signal, Trade
 from .risk import RiskManager
 from .strategy import Context, Dauerlaeufer
 
@@ -24,6 +24,9 @@ class TradeEngine:
         self.broker = broker
         self.on_event = on_event or (lambda kind, data: None)
         self.rejections: dict[str, int] = {}
+        # Kennungen schon eröffneter Signale — eine zweite Position auf
+        # dasselbe Signal gibt es nie, auch nicht nach einem Neustart.
+        self.gehandelt: set[str] = set()
 
     # ---- Ausstiege -----------------------------------------------------
     def _trail_for(self, pos: Position, atr: float) -> float:
@@ -113,11 +116,14 @@ class TradeEngine:
         signal = self.strategy.evaluate(candles, ctx, i)
         if signal is None:
             return None
+        if signal.source_id is not None and signal.source_id in self.gehandelt:
+            return self._ablehnen(signal, "Signal schon gehandelt")
+        if getattr(self.strategy, "nur_eine_richtung", False) and any(
+                p.side is not signal.side for p in self.broker.positions):
+            return self._ablehnen(signal, "Gegenposition offen")
         decision = self.risk.evaluate(signal, len(self.broker.positions), i)
         if not decision.allowed:
-            self.rejections[decision.reason] = self.rejections.get(decision.reason, 0) + 1
-            self.on_event("rejected", {"signal": signal, "reason": decision.reason})
-            return None
+            return self._ablehnen(signal, decision.reason)
         pos = self.broker.open(
             side=signal.side,
             size=decision.size,
@@ -130,8 +136,26 @@ class TradeEngine:
             final_target=signal.final_target,
             source_id=signal.source_id,
         )
+        if signal.source_id is not None:
+            self.gehandelt.add(signal.source_id)
         self.on_event("open", {"position": pos, "signal": signal})
         return pos
+
+    def _ablehnen(self, signal: Signal, grund: str) -> None:
+        self.rejections[grund] = self.rejections.get(grund, 0) + 1
+        self.on_event("rejected", {"signal": signal, "reason": grund})
+
+    def _stop_in_einstiegskerze(self, pos: Position, candle: Candle,
+                                i: int) -> list[Trade]:
+        """Wer mit einem Limit einsteigt, kann in derselben Kerze ausgestoppt
+        werden: der Stop liegt hinter dem Limit, also kam er danach."""
+        long = pos.side is Side.LONG
+        if (candle.low > pos.stop) if long else (candle.high < pos.stop):
+            return []
+        trade = self.broker.close(pos, pos.stop, candle.ts, ExitReason.STOP)
+        self.risk.on_trade_closed(trade, i)
+        self.on_event("close", {"trade": trade})
+        return [trade]
 
     # ---- Ein Schritt ----------------------------------------------------
     def step(self, candles: Sequence[Candle], ctx: Context, i: int) -> list[Trade]:
@@ -140,7 +164,10 @@ class TradeEngine:
         self.risk.equity = self.broker.equity
         self.risk.peak = max(self.risk.peak, self.risk.equity)
         if not self.risk.halted_reason:
-            self._enter(candles, ctx, i)
+            pos = self._enter(candles, ctx, i)
+            if pos is not None and getattr(self.strategy,
+                                           "stop_in_einstiegskerze", False):
+                trades += self._stop_in_einstiegskerze(pos, candles[i], i)
         return trades
 
     def flatten(self, candle: Candle, reason: ExitReason = ExitReason.KILL) -> list[Trade]:

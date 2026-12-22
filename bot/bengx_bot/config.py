@@ -11,6 +11,11 @@ from dataclasses import dataclass, asdict, field
 from pathlib import Path
 from typing import Any
 
+from .sitzungen import sitzungen_lesen, zeitzone
+
+
+BOT_NAMEN = ("dauerlaeufer", "swing", "kopierer", "konfluenz")
+
 
 @dataclass
 class MarketConfig:
@@ -54,7 +59,7 @@ class StrategyConfig:
 
 @dataclass
 class BotConfig:
-    name: str = "dauerlaeufer"        # "dauerlaeufer" oder "swing"
+    name: str = "dauerlaeufer"        # einer aus BOT_NAMEN
 
 
 @dataclass
@@ -112,6 +117,64 @@ class CopyConfig:
 
 
 @dataclass
+class KonfluenzConfig:
+    """Der Konfluenz-Bot: Fibonacci trifft Volumenprofil."""
+
+    timeframe_minutes: int = 15
+    atr_period: int = 14
+
+    # Bewegungen und Fibonacci
+    fib_ratios: list[float] = field(
+        default_factory=lambda: [0.5, 0.618, 0.786, 0.882])
+    min_leg_atr: float = 5.0          # so weit muss der Kurs drehen
+    confirm_bars: int = 2             # so lange muss das Ende stehen
+    max_leg_age_bars: int = 96
+
+    # Seitwärtsphasen und Volumenprofil
+    phase_min_bars: int = 16
+    phase_max_atr: float = 4.0        # Band der Schlusskurse in ATR
+    profile_bins: int = 24
+    value_area: float = 0.70
+    max_profiles: int = 2             # so viele jüngste Phasen zählen
+    profile_max_age_bars: int = 192
+    min_volume_coverage: float = 0.8  # Anteil der Kerzen mit Volumen
+
+    # Konfluenz
+    tolerance_mode: str = "atr"       # atr | range (Anteil der Bewegung)
+    tolerance: float = 0.25
+    zone_required: bool = False
+    min_score: float = 1.0
+    score_extra_level: float = 0.5    # je weiterem Volumenlevel
+    score_zone: float = 1.0           # je Orderblock oder Zone
+    score_fib: float = 0.5            # Level der anderen Bewegung
+
+    # Zonen und Orderblocks
+    structure_lookback: int = 2
+    impulse_bars: int = 3
+    impulse_atr: float = 1.5
+    base_max_bars: int = 4
+    zone_max_age_bars: int = 192
+
+    # Trade
+    stop_level: float = 0.882
+    stop_buffer: float = 0.015        # Anteil der Bewegung
+    min_rr: float = 2.0
+    min_stop_pips: float = 20.0
+    max_stop_pips: float = 600.0
+    max_hold_bars: int = 96
+    friday_cutoff_hour: int = 19      # UTC
+
+    # Sitzungen: "von-bis Zeitzone"
+    sessions: dict[str, str] = field(default_factory=lambda: {
+        "asien": "00:00-08:00 UTC",
+        "london": "07:00-16:00 UTC",
+        "newyork": "12:00-21:00 UTC",
+    })
+    trade_sessions: list[str] = field(
+        default_factory=lambda: ["london", "newyork"])
+
+
+@dataclass
 class RiskConfig:
     risk_per_trade: float = 0.005     # 0,5 % des Kontos je Position
     max_positions: int = 2
@@ -126,6 +189,7 @@ class DataConfig:
     csv: str = "data/xauusd_h1.csv"
     timeframe_minutes: int = 60
     warmup_bars: int = 260
+    timezone: str = "UTC"             # für Zeiten ohne Zone, z. B. MetaTrader
 
 
 @dataclass
@@ -133,6 +197,8 @@ class LiveConfig:
     enabled: bool = False             # muss bewusst eingeschaltet werden
     broker: str = "paper"             # "paper" ist der einzige fertige Anschluss
     poll_seconds: int = 60
+    retries: int = 5                  # Versuche, wenn die Kursdatei nicht lesbar ist
+    retry_seconds: float = 2.0        # erste Wartezeit, danach je verdoppelt
     killswitch_file: str = "state/KILLSWITCH"
     state_dir: str = "state"
     journal: str = "state/trades.jsonl"
@@ -147,6 +213,7 @@ class Config:
     strategy: StrategyConfig = field(default_factory=StrategyConfig)
     swing: SwingConfig = field(default_factory=SwingConfig)
     copy: CopyConfig = field(default_factory=CopyConfig)
+    konfluenz: KonfluenzConfig = field(default_factory=KonfluenzConfig)
     risk: RiskConfig = field(default_factory=RiskConfig)
     data: DataConfig = field(default_factory=DataConfig)
     live: LiveConfig = field(default_factory=LiveConfig)
@@ -179,6 +246,7 @@ class Config:
             strategy=build(StrategyConfig, "strategy"),
             swing=build(SwingConfig, "swing"),
             copy=build(CopyConfig, "copy"),
+            konfluenz=build(KonfluenzConfig, "konfluenz"),
             risk=build(RiskConfig, "risk"),
             data=build(DataConfig, "data"),
             live=build(LiveConfig, "live"),
@@ -188,11 +256,16 @@ class Config:
 
     def validate(self) -> None:
         s, r, m = self.strategy, self.risk, self.market
-        if self.bot.name not in ("dauerlaeufer", "swing", "kopierer"):
+        if self.bot.name not in BOT_NAMEN:
             raise ValueError(f"unbekannter Bot: {self.bot.name!r} "
-                             "(erlaubt: dauerlaeufer, swing, kopierer)")
+                             f"(erlaubt: {', '.join(BOT_NAMEN)})")
         self._validate_swing()
         self._validate_copy()
+        self._validate_konfluenz()
+        zeitzone(self.data.timezone)
+        if self.live.retries < 1 or self.live.retry_seconds < 0:
+            raise ValueError("live.retries muss mindestens 1 sein, "
+                             "retry_seconds nicht negativ")
         if m.pip <= 0:
             raise ValueError("market.pip muss größer als 0 sein")
         if s.breakout < 2:
@@ -252,6 +325,44 @@ class Config:
         if self.bot.name == "kopierer" and c.source == "http" and not c.url:
             raise ValueError("copy.source ist \"http\", aber copy.url ist leer")
 
+    def _validate_konfluenz(self) -> None:
+        k = self.konfluenz
+        if not k.fib_ratios or not all(0 < r <= 1 for r in k.fib_ratios):
+            raise ValueError("konfluenz.fib_ratios braucht Zahlen über 0 bis 1")
+        if not 0 < k.stop_level <= 1.5 or k.stop_buffer < 0:
+            raise ValueError("konfluenz: stop_level muss zwischen 0 und 1,5 liegen, "
+                             "stop_buffer darf nicht negativ sein")
+        if min(k.fib_ratios) >= k.stop_level:
+            raise ValueError("konfluenz: mindestens ein Fibonacci-Level muss vor "
+                             "dem stop_level liegen")
+        if k.tolerance_mode not in ("atr", "range"):
+            raise ValueError("konfluenz.tolerance_mode muss atr oder range sein")
+        if k.tolerance < 0:
+            raise ValueError("konfluenz.tolerance darf nicht negativ sein")
+        if not 0 < k.value_area <= 1 or not 0 <= k.min_volume_coverage <= 1:
+            raise ValueError("konfluenz: value_area und min_volume_coverage "
+                             "sind Anteile zwischen 0 und 1")
+        for name in ("timeframe_minutes", "atr_period", "confirm_bars",
+                     "max_leg_age_bars", "phase_min_bars", "max_profiles",
+                     "profile_max_age_bars", "structure_lookback",
+                     "impulse_bars", "base_max_bars", "zone_max_age_bars",
+                     "max_hold_bars"):
+            if getattr(k, name) < 1:
+                raise ValueError(f"konfluenz.{name} muss mindestens 1 sein")
+        if k.profile_bins < 3:
+            raise ValueError("konfluenz.profile_bins muss mindestens 3 sein")
+        for name in ("min_leg_atr", "phase_max_atr", "impulse_atr", "min_rr"):
+            if getattr(k, name) <= 0:
+                raise ValueError(f"konfluenz.{name} muss größer als 0 sein")
+        if k.min_stop_pips >= k.max_stop_pips:
+            raise ValueError("konfluenz.min_stop_pips muss kleiner als "
+                             "max_stop_pips sein")
+        sitzungen_lesen(k.sessions)
+        fremd = set(k.trade_sessions) - set(k.sessions)
+        if fremd or not k.trade_sessions:
+            raise ValueError("konfluenz.trade_sessions muss Namen aus sessions "
+                             f"enthalten, unbekannt: {sorted(fremd)}")
+
     def to_dict(self) -> dict[str, Any]:
         return {k: asdict(v) for k, v in asdict(self).items()} if False else asdict(self)
 
@@ -270,5 +381,9 @@ class Config:
             "copy": asdict(self.copy),
             "risk": asdict(self.risk),
         }
+        # Nur für den eigenen Bot: sonst würden die Freigaben und gespeicherten
+        # Zustände der anderen Bots ungültig, obwohl sich dort nichts ändert.
+        if self.bot.name == "konfluenz":
+            relevant["konfluenz"] = asdict(self.konfluenz)
         blob = json.dumps(relevant, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]

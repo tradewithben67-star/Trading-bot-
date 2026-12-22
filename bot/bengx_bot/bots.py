@@ -1,6 +1,6 @@
-"""Welcher Bot läuft. Beide erfüllen dieselbe Schnittstelle — `prepare`,
+"""Welcher Bot läuft. Alle erfüllen dieselbe Schnittstelle — `prepare`,
 `evaluate`, `warmup_bars`, `exit_rules` —, deshalb arbeiten Maschine,
-Backtest und Runner mit beiden unverändert.
+Backtest und Runner mit allen unverändert.
 """
 
 from __future__ import annotations
@@ -9,6 +9,7 @@ from typing import Protocol, Sequence
 
 from .config import Config
 from .copier import Kopierer
+from .konfluenz import Konfluenz
 from .model import Candle, Signal
 from .strategy import Dauerlaeufer, ExitRules
 from .swing import SwingTrader
@@ -27,6 +28,7 @@ BOTS = {
     "dauerlaeufer": Dauerlaeufer,
     "swing": SwingTrader,
     "kopierer": Kopierer,
+    "konfluenz": Konfluenz,
 }
 
 

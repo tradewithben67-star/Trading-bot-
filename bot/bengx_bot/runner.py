@@ -8,6 +8,7 @@ lassen kann — doppelt verarbeitet wird nichts.
 
 from __future__ import annotations
 
+import logging
 import time
 from datetime import datetime
 from pathlib import Path
@@ -22,7 +23,11 @@ from .journal import Journal, signals_payload, write_signals
 from .model import Candle, ExitReason, Trade
 from .risk import RiskManager
 from .bots import make_strategy
+from .sitzungen import zeitzone
 from .state import BotState, load_state, save_state
+
+
+log = logging.getLogger(__name__)
 
 
 class LiveGateError(RuntimeError):
@@ -102,7 +107,11 @@ class Runner:
         self.broker.equity = st.equity
         self.risk.equity = st.equity
         self.risk.peak = st.peak
+        self.engine.gehandelt.update(st.gehandelt)
         index = {c.ts: i for i, c in enumerate(candles)}
+        # Der gespeicherte Stand ersetzt den im Speicher. Anhängen würde in der
+        # Schleife jede offene Position bei jedem Durchlauf verdoppeln.
+        self.broker.positions.clear()
         for pos in st.positions:
             pos.opened_bar = index.get(pos.opened_at, -1)
             self.broker.positions.append(pos)
@@ -115,11 +124,29 @@ class Runner:
             last_bar_ts=last_ts,
             positions=list(self.broker.positions),
             fingerprint=self.cfg.fingerprint(),
+            gehandelt=sorted(self.engine.gehandelt),
         ))
 
     # ---- Ein Durchlauf ---------------------------------------------------
-    def tick(self) -> dict:
-        candles = load_csv(self.cfg.data.csv)
+    def _kerzen(self, versuche: int) -> list[Candle]:
+        """Kursdatei lesen. Wird sie gerade geschrieben, ist sie kurz weg oder
+        halb fertig — dann mit wachsender Pause noch einmal."""
+        for n in range(1, versuche + 1):
+            try:
+                return load_csv(self.cfg.data.csv,
+                                zeitzone(self.cfg.data.timezone))
+            except (OSError, ValueError) as exc:
+                if n == versuche:
+                    log.error("Kursdatei nicht lesbar nach %d Versuch(en): %s", n, exc)
+                    raise
+                pause = self.cfg.live.retry_seconds * 2 ** (n - 1)
+                log.warning("Kursdatei nicht lesbar (Versuch %d von %d), weiter in "
+                            "%.0f s: %s", n, versuche, pause, exc)
+                time.sleep(pause)
+        raise AssertionError("unerreichbar")
+
+    def tick(self, versuche: int = 1) -> dict:
+        candles = self._kerzen(versuche)
         if len(candles) < self.strategy.warmup_bars() + 2:
             return {"status": "zu wenige Kerzen", "bars": len(candles), "new": 0}
 
@@ -160,7 +187,7 @@ class Runner:
     def loop(self, seconds: int | None = None) -> None:
         wait = seconds or self.cfg.live.poll_seconds
         while True:
-            info = self.tick()
+            info = self.tick(self.cfg.live.retries)
             print(f"[{datetime.now().isoformat(timespec='seconds')}] {info}", flush=True)
             if info.get("status") == "Not-Aus":
                 return

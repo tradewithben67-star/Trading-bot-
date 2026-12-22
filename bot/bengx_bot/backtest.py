@@ -34,6 +34,7 @@ class BacktestResult:
     trades: list[Trade] = field(default_factory=list)
     equity_curve: list[tuple[str, float]] = field(default_factory=list)
     rejections: dict[str, int] = field(default_factory=dict)
+    signals: list[dict[str, Any]] = field(default_factory=list)
 
     # ---- Kennzahlen ----------------------------------------------------
     @property
@@ -104,6 +105,7 @@ class BacktestResult:
             "bars": self.bars,
             "start": self.start,
             "end": self.end,
+            "signals": len(self.signals),
             "trades": len(self.trades),
             "wins": len(self.wins),
             "losses": len(self.losses),
@@ -122,6 +124,7 @@ class BacktestResult:
 
     def to_dict(self) -> dict[str, Any]:
         d = self.summary()
+        d["signal_log"] = self.signals
         d["trade_log"] = [t.to_dict() for t in self.trades]
         return d
 
@@ -133,6 +136,7 @@ class BacktestResult:
             f"Backtest {s['bot']} auf {s['symbol']}   Regelwerk {s['fingerprint']}",
             f"Zeitraum        {s['start'][:10]} bis {s['end'][:10]}  ({s['bars']} Kerzen)",
             "",
+            f"Signale         {s['signals']}",
             f"Trades          {s['trades']}   davon {s['wins']} im Plus, {s['losses']} im Minus",
             f"Trefferquote    {pct(s['winrate'])}",
             f"Pips gesamt     {s['total_pips']:+.1f}",
@@ -160,7 +164,19 @@ def run_backtest(config: Config, candles: Sequence[Candle],
     ctx = strategy.prepare(candles)
     broker = PaperBroker(config)
     risk = RiskManager(config)
-    engine = TradeEngine(config, strategy, risk, broker)
+    signale: list[dict[str, Any]] = []
+
+    def merken(kind: str, data: dict) -> None:
+        if kind in ("open", "rejected"):
+            s = data["signal"]
+            signale.append({
+                "ts": s.ts.isoformat(), "side": s.side.value, "entry": s.entry,
+                "stop": s.stop, "target": s.final_target or s.target,
+                "reason": s.reason,
+                "result": "gehandelt" if kind == "open" else data["reason"],
+            })
+
+    engine = TradeEngine(config, strategy, risk, broker, on_event=merken)
 
     warmup = max(strategy.warmup_bars(), config.data.warmup_bars)
     if warmup >= len(candles):
@@ -194,4 +210,5 @@ def run_backtest(config: Config, candles: Sequence[Candle],
 
     result.end_equity = round(broker.equity, 2)
     result.rejections = dict(engine.rejections)
+    result.signals = signale
     return result

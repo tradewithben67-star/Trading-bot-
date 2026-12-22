@@ -1,68 +1,15 @@
-# BENGX Dauerläufer — Beispielkonfiguration
+# BENGX Bots — Beispielkonfiguration
 #
-# Kopieren als config.toml und anpassen. Jede Änderung an [bot]
-# "dauerlaeufer" handelt Stundenkerzen nach Trend und Ausbruch.
-# "swing" handelt Minutenkerzen nach 1h-Sweep, 5m-Fortsetzung und 1m-Einstieg.
-# "kopierer" spiegelt fremde Signale aus einer signals.json.
-name = "dauerlaeufer"
-
-[market], [costs],
-# [strategy] oder [swing]
-# Nur für bot.name = "swing". Der Bot braucht Minutenkerzen in data.csv;
-# die 5-Minuten- und Stundenkerzen rechnet er selbst daraus.
-atr_period = 14
-swing_lookback_h1 = 2            # Fraktalgröße für die Stunden-Swings
-swing_lookback_m1 = 2            # Fraktalgröße für die Minuten-Struktur
-continuation_window_minutes = 120  # Sweep → Fortsetzungskerze
-trigger_window_minutes = 60        # Fortsetzung → BOS oder FVG
-entry_window_minutes = 60          # scharf → Einstieg
-min_continuation_body = 0.5      # Körperanteil der 5m-Kerze
-min_gap_pips = 3.0               # kleinere Lücken zählen nicht
-entry_fill = 0.5                 # 0 = nahe Kante der Gap, 1 = ferne Kante
-allow_pullback = true            # Einstieg im Pullback in die FVG
-allow_ifvg = true                # Einstieg bei Entstehung einer invertierten FVG
-stop_source = "structure"        # structure | sweep | fvg
-stop_buffer_pips = 5.0
-min_stop_pips = 15.0             # engere Stops sind Rauschen
-max_stop_pips = 250.0            # weitere Stops kosten zu viel
-target_mode = "r"                # r | liquidity
-target_r = 3.0
-partial_r = 1.5
-partial_fraction = 0.5
-trail_atr = 2.0
-max_hold_minutes = 480
-session_start_hour = 7
-session_end_hour = 20
-friday_cutoff_hour = 19
-
-[copy]
-# Nur für bot.name = "kopierer".
-source = "file"                  # file = Datei auf der Platte, http = Adresse im Netz
-path = "../signals.json"         # bei source = "file"
-url = ""                         # bei source = "http", z. B. die Seite auf GitHub Pages
-timeout_seconds = 10.0
-entry_mode = "limit"             # limit = nur nahe an Bens Kurs, market = sofort
-max_slippage_pips = 30.0         # wie weit der Kurs von Bens Einstieg weg sein darf
-max_age_minutes = 30.0           # älteren Signalen wird nicht hinterhergelaufen
-follow_stop = true               # Bens Stop übernehmen
-follow_target = true             # Bens Ziel übernehmen
-fallback_stop_atr = 2.0          # falls kein Stop mitkommt
-min_stop_pips = 10.0
-max_stop_pips = 400.0
-close_with_source = true         # mitschließen, sobald Ben schließt
-partial_fraction = 0.0           # 0 = kein Teilverkauf, reine Kopie
-trail_atr = 2.0
-max_hold_bars = 480
-friday_cutoff_hour = 19
-atr_period = 14
-
-[risk] ändert den Fingerabdruck des Regelwerks — danach
+# Kopieren als config.toml und anpassen. Jede Änderung an [bot], [market],
+# [costs], [strategy], [swing], [copy], [konfluenz] oder
+# [risk] ändert den Fingerabdruck des Regelwerks — danach
 # verlangt der Live-Betrieb einen neuen Backtest.
 
 [bot]
 # "dauerlaeufer" handelt Stundenkerzen nach Trend und Ausbruch.
 # "swing" handelt Minutenkerzen nach 1h-Sweep, 5m-Fortsetzung und 1m-Einstieg.
 # "kopierer" spiegelt fremde Signale aus einer signals.json.
+# "konfluenz" handelt 15-Minuten-Kerzen, wo Fibonacci auf Volumenprofil trifft.
 name = "dauerlaeufer"
 
 [market]
@@ -148,6 +95,53 @@ max_hold_bars = 480
 friday_cutoff_hour = 19
 atr_period = 14
 
+[konfluenz]
+# Nur für bot.name = "konfluenz". Braucht 15-Minuten-Kerzen MIT Volumen in
+# data.csv. Von Bens Chart stammen: fib_ratios, profile_bins, max_profiles,
+# stop_level, stop_buffer. Von ihm bestätigt: zone_required, min_rr.
+# Alles andere sind Startwerte, noch nicht an echten Kursen geprüft.
+timeframe_minutes = 15
+atr_period = 14
+fib_ratios = [0.5, 0.618, 0.786, 0.882]
+min_leg_atr = 5.0                # so weit muss der Kurs drehen (in ATR)
+confirm_bars = 2                 # so lange muss das Ende der Bewegung stehen
+max_leg_age_bars = 96            # danach ist die Bewegung zu alt
+phase_min_bars = 16              # Seitwärtsphase: mindestens so viele Kerzen
+phase_max_atr = 4.0              # Seitwärtsphase: Band der Schlusskurse in ATR
+profile_bins = 24                # Preisstufen im Volumenprofil
+value_area = 0.7                 # Anteil des Volumens zwischen VAL und VAH
+max_profiles = 2                 # so viele jüngste Seitwärtsphasen zählen
+profile_max_age_bars = 192
+min_volume_coverage = 0.8        # so viele Kerzen brauchen ein Volumen
+tolerance_mode = "atr"           # atr | range (Anteil der Bewegung)
+tolerance = 0.25                 # größter Abstand Fibonacci zu Volumenlevel
+zone_required = false            # true = ohne Zone oder Orderblock kein Trade
+min_score = 1.0                  # 1 Punkt = Fibonacci trifft ein Volumenlevel
+score_extra_level = 0.5          # je weiterem Volumenlevel
+score_zone = 1.0                 # je Orderblock oder Zone
+score_fib = 0.5                  # Level der anderen Bewegung am selben Kurs
+structure_lookback = 2           # Fraktalgröße für den Strukturbruch
+impulse_bars = 3                 # so schnell muss der Schub kommen
+impulse_atr = 1.5                # so groß muss der Schub sein
+base_max_bars = 4                # ruhige Kerzen vor einer Zone
+zone_max_age_bars = 192
+stop_level = 0.882               # der Stop liegt hinter diesem Level
+stop_buffer = 0.015              # Puffer dahinter, als Anteil der Bewegung
+min_rr = 2.0                     # Mindest-CRV, sonst kein Trade
+min_stop_pips = 20.0
+max_stop_pips = 600.0
+max_hold_bars = 96
+friday_cutoff_hour = 19          # UTC
+trade_sessions = ["london", "newyork"]   # nur hier wird eingestiegen
+
+[konfluenz.sessions]
+# "von-bis Zeitzone". Mit UTC bleiben die Stunden das ganze Jahr gleich; mit
+# z. B. "08:00-17:00 Europe/London" folgt das Fenster der Sommerzeit.
+# Unter Windows braucht alles außer UTC: pip install tzdata
+asien = "00:00-08:00 UTC"
+london = "07:00-16:00 UTC"
+newyork = "12:00-21:00 UTC"
+
 [risk]
 start_equity = 10000.0
 risk_per_trade = 0.005    # 0,5 Prozent je Position
@@ -160,6 +154,8 @@ drawdown_stop = 0.15      # ab 15 Prozent kein neuer Einstieg
 csv = "data/xauusd_h1.csv"
 timeframe_minutes = 60
 warmup_bars = 260
+timezone = "UTC"          # für Zeiten ohne Zone. MetaTrader exportiert Serverzeit,
+                          # bei vielen Brokern etwa "Europe/Athens"
 
 [live]
 enabled = false           # bewusst einschalten, sonst läuft nichts echt
@@ -168,6 +164,8 @@ enabled = false           # bewusst einschalten, sonst läuft nichts echt
 # nach dem Vorbild von broker.Broker, mit Zugangsdaten aus der Umgebung.
 broker = "paper"
 poll_seconds = 60
+retries = 5               # Versuche, wenn die Kursdatei gerade nicht lesbar ist
+retry_seconds = 2.0       # erste Wartezeit, danach je verdoppelt
 state_dir = "state"
 journal = "state/trades.jsonl"
 killswitch_file = "state/KILLSWITCH"

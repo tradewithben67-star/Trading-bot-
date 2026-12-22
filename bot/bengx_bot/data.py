@@ -2,8 +2,11 @@
 
 Unterstützt wird eine CSV-Datei mit den Spalten Zeit, Open, High, Low, Close
 und optional Volumen. Die Spaltennamen dürfen variieren; Zeiten dürfen als
-ISO-Text oder als Unix-Zeitstempel stehen. Zeiten ohne Zeitzone werden als UTC
-gelesen.
+ISO-Text oder als Unix-Zeitstempel stehen. Zeiten ohne Zeitzone gelten in der
+Zone aus `data.timezone`, ohne Angabe in UTC.
+
+Auch der Kerzenexport aus MetaTrader 5 geht: Datum und Uhrzeit in zwei Spalten,
+das Volumen in <TICKVOL>. <VOL> steht dort bei Gold auf 0.
 """
 
 from __future__ import annotations
@@ -11,7 +14,7 @@ from __future__ import annotations
 import csv
 import math
 import random
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, tzinfo
 from pathlib import Path
 from typing import Iterable, Iterator, Sequence
 
@@ -23,7 +26,7 @@ _ALIASES = {
     "high": ("high", "h"),
     "low": ("low", "l"),
     "close": ("close", "c", "price"),
-    "volume": ("volume", "vol", "v", "tickvolume", "tick_volume"),
+    "volume": ("tickvol", "volume", "vol", "v", "tickvolume", "tick_volume"),
 }
 
 
@@ -31,7 +34,7 @@ def _norm(name: str) -> str:
     return name.strip().lower().replace(" ", "").replace("<", "").replace(">", "")
 
 
-def _parse_time(raw: str) -> datetime:
+def _parse_time(raw: str, tz: tzinfo = timezone.utc) -> datetime:
     raw = raw.strip()
     if not raw:
         raise ValueError("leerer Zeitstempel")
@@ -44,7 +47,7 @@ def _parse_time(raw: str) -> datetime:
     try:
         dt = datetime.fromisoformat(text)
     except ValueError:
-        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y.%m.%d %H:%M",
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y.%m.%d %H:%M", "%Y.%m.%d %H:%M:%S",
                     "%d.%m.%Y %H:%M", "%Y/%m/%d %H:%M"):
             try:
                 dt = datetime.strptime(raw, fmt)
@@ -53,7 +56,7 @@ def _parse_time(raw: str) -> datetime:
                 continue
         else:
             raise ValueError(f"Zeitstempel nicht lesbar: {raw!r}")
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    return (dt if dt.tzinfo else dt.replace(tzinfo=tz)).astimezone(timezone.utc)
 
 
 def _parse_number(raw: str) -> float:
@@ -65,7 +68,7 @@ def _parse_number(raw: str) -> float:
     return float(text)
 
 
-def load_csv(path: str | Path) -> list[Candle]:
+def load_csv(path: str | Path, tz: tzinfo = timezone.utc) -> list[Candle]:
     """Liest eine CSV-Datei und gibt die Kerzen nach Zeit sortiert zurück."""
     p = Path(path)
     if not p.exists():
@@ -95,6 +98,8 @@ def load_csv(path: str | Path) -> list[Candle]:
             )
 
         t_col = column(_TIME_KEYS, "die Zeit")
+        # Datum und Uhrzeit getrennt, wie im Export aus MetaTrader
+        d_col = lookup.get("date") if t_col == lookup.get("time") else None
         cols = {k: column(v, k) for k, v in _ALIASES.items() if k != "volume"}
         try:
             v_col = column(_ALIASES["volume"], "Volumen")
@@ -107,7 +112,8 @@ def load_csv(path: str | Path) -> list[Candle]:
                 continue
             try:
                 candles.append(Candle(
-                    ts=_parse_time(row[t_col]),
+                    ts=_parse_time(f"{row[d_col]} {row[t_col]}" if d_col
+                                   else row[t_col], tz),
                     open=_parse_number(row[cols["open"]]),
                     high=_parse_number(row[cols["high"]]),
                     low=_parse_number(row[cols["low"]]),

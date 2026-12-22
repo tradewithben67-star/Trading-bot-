@@ -54,6 +54,7 @@ class BotState:
     last_bar_ts: str | None = None
     positions: list[Position] = field(default_factory=list)
     fingerprint: str = ""
+    gehandelt: list[str] = field(default_factory=list)   # Kennungen von Signalen
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -61,6 +62,7 @@ class BotState:
             "peak": round(self.peak, 2),
             "last_bar_ts": self.last_bar_ts,
             "fingerprint": self.fingerprint,
+            "gehandelt": self.gehandelt,
             "positions": [_pos_to_dict(p) for p in self.positions],
         }
 
@@ -71,6 +73,7 @@ class BotState:
             peak=float(d.get("peak", d["equity"])),
             last_bar_ts=d.get("last_bar_ts"),
             fingerprint=d.get("fingerprint", ""),
+            gehandelt=list(d.get("gehandelt", [])),
             positions=[_pos_from_dict(p) for p in d.get("positions", [])],
         )
 

@@ -12,26 +12,30 @@
     python -m bengx_bot rules                     das Regelwerk im Klartext
     python -m bengx_bot --bot swing rules         das Regelwerk des Swing-Bots
     python -m bengx_bot --bot kopierer rules      das Regelwerk des Kopierers
+    python -m bengx_bot --bot konfluenz rules     das Regelwerk des Konfluenz-Bots
 
 Welcher Bot läuft, steht in der Konfiguration unter [bot] name und lässt sich
 mit --bot überschreiben. Der Dauerläufer arbeitet auf Stundenkerzen, der
-Swing-Bot auf Minutenkerzen, aus denen er 5m und 1h selbst rechnet, und der
-Kopierer spiegelt fremde Signale aus einer signals.json.
+Swing-Bot auf Minutenkerzen, aus denen er 5m und 1h selbst rechnet, der
+Konfluenz-Bot auf 15-Minuten-Kerzen mit Volumen, und der Kopierer spiegelt
+fremde Signale aus einer signals.json.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import logging
 import sys
 from dataclasses import asdict
 from pathlib import Path
 
 from .backtest import run_backtest
-from .config import Config
+from .config import BOT_NAMEN, Config
 from .data import load_csv, synthetic
 from .journal import Journal, signals_payload, stats, write_signals
 from .runner import LiveGateError, Runner, backtest_path
+from .sitzungen import zeitzone
 
 
 def _load(args) -> Config:
@@ -48,14 +52,23 @@ def _candles(cfg: Config, args):
     if getattr(args, "synthetic", None):
         print(f"Erfundene Kerzen ({args.synthetic}) — nur zur Prüfung der Mechanik.\n",
               file=sys.stderr)
-        return synthetic(args.synthetic, seed=getattr(args, "seed", 7))
-    return load_csv(cfg.data.csv)
+        minuten = (cfg.konfluenz.timeframe_minutes
+                   if cfg.bot.name == "konfluenz" else 60)
+        return synthetic(args.synthetic, seed=getattr(args, "seed", 7),
+                         minutes=minuten)
+    return load_csv(cfg.data.csv, zeitzone(cfg.data.timezone))
 
 
 def cmd_backtest(args) -> int:
     cfg = _load(args)
     result = run_backtest(cfg, _candles(cfg, args))
     print(result.report())
+    if args.signale:
+        print("\nSignale:")
+        for s in result.signals:
+            print(f"  {s['ts'][:16]}  {s['side']:<5}  {s['entry']:.2f}  "
+                  f"Stop {s['stop']:.2f}  Ziel {s['target']:.2f}  "
+                  f"[{s['result']}]  {s['reason']}")
     if args.save:
         if getattr(args, "synthetic", None):
             print("\nNicht gespeichert: ein Backtest auf erfundenen Daten ist keine "
@@ -199,6 +212,54 @@ Dazu gelten alle Risikogrenzen: höchstens {r.max_positions} Positionen,
 kein Einstieg ab {r.drawdown_stop:.1%}, Not-Aus über {cfg.live.killswitch_file}.""")
 
 
+def _rules_konfluenz(cfg: Config) -> str:
+    k, r = cfg.konfluenz, cfg.risk
+    stop = k.stop_level + k.stop_buffer
+    davor = [x for x in sorted(k.fib_ratios) if x < k.stop_level]
+    geht = [x for x in davor if x / (stop - x) >= k.min_rr]
+    einstieg = ", ".join(f"{x:g}" for x in geht) or "keinem Level"
+    if zu_nah := [x for x in davor if x not in geht]:
+        einstieg += (f"\n               ({', '.join(f'{x:g}' for x in zu_nah)} "
+                     f"erreicht mit diesem Stop nie 1:{k.min_rr:g})")
+    tol = (f"{k.tolerance:g} × ATR" if k.tolerance_mode == "atr"
+           else f"{k.tolerance:.1%} der Bewegung")
+    sitzungen = "\n".join(
+        f"               {n}: {t}{'' if n in k.trade_sessions else '  (kein Einstieg)'}"
+        for n, t in k.sessions.items())
+    return (f"""Konfluenz — Regelwerk {cfg.fingerprint()}
+
+Gehandelt wird nur, wo ein Fibonacci-Level auf ein Volumenlevel trifft:
+
+  Bewegung     die letzte ab {k.min_leg_atr:g} × ATR und die davor,
+               höchstens {k.max_leg_age_bars} Kerzen alt
+  Fibonacci    Einstieg an {einstieg}
+  Volumen      POC, VAH, VAL ({k.value_area:.0%}) der letzten {k.max_profiles} Seitwärtsphasen
+               (ab {k.phase_min_bars} Kerzen, Schlusskurse in {k.phase_max_atr:g} × ATR)
+  Konfluenz    höchstens {tol} auseinander
+  Zone/OB      {"Pflicht" if k.zone_required else "erhöht nur die Punktzahl"}, mindestens {k.min_score:g} Punkte
+  Richtung     in Richtung der Bewegung, nie long und short zugleich
+
+Der Trade:
+  Einstieg     Limit auf dem Fibonacci-Level
+  Stop         hinter {k.stop_level:g}, Puffer {k.stop_buffer:.1%} der Bewegung,
+               erlaubt zwischen {k.min_stop_pips:g} und {k.max_stop_pips:g} Pips
+  Ziel         das Ende der Bewegung, ganz raus
+  CRV          mindestens 1:{k.min_rr:g}, sonst kein Trade
+  Haltedauer   höchstens {k.max_hold_bars} Kerzen, freitags bis {k.friday_cutoff_hour:02d}:00 UTC
+  Je Bewegung  höchstens ein Trade
+  Sitzungen
+{sitzungen}
+
+Risiko (steht über der Strategie):
+  je Trade     {r.risk_per_trade:.2%} des Kontos
+  Positionen   höchstens {r.max_positions} gleichzeitig
+  Tagesverlust Schluss ab {r.daily_loss_limit:.1%}
+  Drawdown     ab {r.drawdown_halve:.1%} halbe Größe, ab {r.drawdown_stop:.1%} kein Einstieg
+  Not-Aus      Datei {cfg.live.killswitch_file} anlegen
+
+Der Bot braucht {k.timeframe_minutes}-Minuten-Kerzen mit Volumen.""")
+
+
 def _rules_main(cfg: Config) -> str:
     s, r = cfg.strategy, cfg.risk
     return (f"""Dauerläufer — Regelwerk {cfg.fingerprint()}
@@ -236,10 +297,12 @@ def rules_for(config: Config, name: str | None = None) -> str:
         return _rules_copy(config)
     if gewaehlt == "swing":
         return _rules_swing(config)
+    if gewaehlt == "konfluenz":
+        return _rules_konfluenz(config)
     if gewaehlt == "dauerlaeufer":
         return _rules_main(config)
     raise ValueError(f"Unbekannter Bot: {name!r} "
-                     "(dauerlaeufer, swing oder kopierer)")
+                     f"(erlaubt: {', '.join(BOT_NAMEN)})")
 
 
 def cmd_rules(args) -> int:
@@ -429,11 +492,13 @@ def cmd_selftest(args) -> int:
     print("Selbsttest auf erfundenen Daten — kein Aussagewert über den Markt.\n")
     ok = True
     first = None
-    for name, bars, seed in (("dauerlaeufer", 3000, 3), ("swing", 30000, 9)):
+    for name, bars, seed in (("dauerlaeufer", 3000, 3), ("swing", 30000, 9),
+                             ("konfluenz", 6000, 3)):
         cfg = Config()
         cfg.bot.name = name
         cfg.validate()
-        result = run_backtest(cfg, synthetic(bars, seed=seed, minutes=1))
+        minuten = cfg.konfluenz.timeframe_minutes if name == "konfluenz" else 1
+        result = run_backtest(cfg, synthetic(bars, seed=seed, minutes=minuten))
         print(result.report())
         print()
         ok = ok and result.bars == bars
@@ -468,8 +533,11 @@ def build_parser() -> argparse.ArgumentParser:
         description="BENGX Dauerläufer — regelbasierter Bot für XAU/USD",
     )
     p.add_argument("--config", help="Pfad zur TOML-Konfiguration")
-    p.add_argument("--bot", choices=("dauerlaeufer", "swing", "kopierer"),
+    p.add_argument("--bot", choices=BOT_NAMEN,
                    help="welcher Bot (überschreibt bot.name)")
+    p.add_argument("--log", choices=("debug", "info", "warning", "error"),
+                   default="warning",
+                   help="wie viel ins Protokoll auf stderr geht (Standard: warning)")
     sub = p.add_subparsers(dest="command", required=True)
 
     b = sub.add_parser("backtest", help="Regelwerk über historische Kerzen rechnen")
@@ -479,6 +547,8 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--seed", type=int, default=7)
     b.add_argument("--save", action="store_true",
                    help="Bericht ablegen; nur damit ist der Live-Betrieb freigegeben")
+    b.add_argument("--signale", action="store_true",
+                   help="jedes Signal mit Grund auflisten")
     b.add_argument("--json", help="Ergebnis zusätzlich als JSON schreiben")
     b.set_defaults(func=cmd_backtest)
 
@@ -519,6 +589,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    logging.basicConfig(level=args.log.upper(), stream=sys.stderr,
+                        format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     try:
         return args.func(args)
     except (LiveGateError, FileNotFoundError, ValueError) as exc:

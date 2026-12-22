@@ -1,14 +1,15 @@
 # Die Bots
 
-Die drei Bots aus dem Bereich **X** der Website, alle auf XAU/USD:
+Die drei Bots aus dem Bereich **X** der Website und der Konfluenz-Bot, alle auf XAU/USD:
 
 | `[bot] name` | Bot | Zeitrahmen | Idee |
 | --- | --- | --- | --- |
 | `dauerlaeufer` | **Dauerläufer** | 1h | Trendfolge: Ausbruch im gerichteten Markt |
 | `swing` | **Swing** | 1m (+5m, 1h) | Liquiditäts-Sweep, Fortsetzung, Einstieg in die Lücke |
 | `kopierer` | **Signal-Kopierer** | beliebig | spiegelt Bens Signale aus einer `signals.json` |
+| `konfluenz` | **Konfluenz** | 15m | Fibonacci-Level trifft Volumenprofil |
 
-Beide erfüllen dieselbe Schnittstelle und teilen sich Maschine, Risikosteuerung,
+Alle erfüllen dieselbe Schnittstelle und teilen sich Maschine, Risikosteuerung,
 Backtest, Protokoll und Not-Aus. Reines Standard-Python ab 3.11. Für den Handel selbst gibt es keine
 Abhängigkeiten; nur das freie Schreiben in Telegram braucht `anthropic`.
 
@@ -20,8 +21,9 @@ cd bot
 python3 -m bengx_bot rules              # Regelwerk des Dauerläufers
 python3 -m bengx_bot --bot swing rules  # Regelwerk des Swing-Bots
 python3 -m bengx_bot --bot kopierer rules
+python3 -m bengx_bot --bot konfluenz rules
 python3 -m bengx_bot selftest           # Mechanik auf erfundenen Daten prüfen
-python3 -m unittest discover -s tests -t .   # 278 Tests
+python3 -m unittest discover -s tests -t .   # 415 Tests
 
 cp config.example.toml config.toml      # anpassen
 python3 -m bengx_bot --config config.toml backtest --csv data/xauusd_h1.csv
@@ -114,6 +116,47 @@ er ausgelassen hat.
 
 Schließt Ben, schließt der Kopierer mit (`close_with_source`). Der eigene Stop
 hat trotzdem Vorrang: wird er in derselben Kerze getroffen, gilt er.
+
+## Konfluenz
+
+Ein Fibonacci-Level allein ist nur eine Linie. Gehandelt wird erst, wenn am
+selben Kurs auch ein Volumenlevel liegt.
+
+| Schritt | Regel | Datei |
+| --- | --- | --- |
+| **Bewegung** | Die letzte Bewegung ab 5 × ATR und die davor. 0 ist ihr Ende, 1 ihr Anfang; das Ende wandert mit, bis es zwei Kerzen steht | `fibonacci.py` |
+| **Volumen** | POC, VAH und VAL (70 %) der letzten zwei abgeschlossenen Seitwärtsphasen: mindestens 16 Kerzen, Schlusskurse in einem Band von 4 × ATR | `volumenprofil.py` |
+| **Konfluenz** | Fibonacci- und Volumenlevel höchstens 0,25 × ATR auseinander | `konfluenz.py` |
+| **Zusatz** | Orderblock oder Angebots-/Nachfragezone am Level erhöht die Punktzahl; mit `zone_required = true` ist sie Pflicht | `zonen.py` |
+| **Sitzung** | Einstieg nur in London und New York | `sitzungen.py` |
+
+**Einstieg** ist ein Limit auf dem Fibonacci-Level in Richtung der Bewegung:
+nach einem Anstieg long im Rücklauf, nach einem Abverkauf short in der
+Erholung. **Stop** knapp hinter dem 0,882, **Ziel** am Ende der Bewegung, unter
+1:2 kein Trade. Jede Bewegung wird höchstens einmal gehandelt, und nie ist der
+Bot zugleich long und short.
+
+**Das 0,5 löst mit diesen Regeln nie aus.** Von dort bis hinter das 0,882 ist es
+fast so weit wie zum Ziel, das CRV liegt bei höchstens 1:1,3. Gehandelt werden
+0,618 (1:2,2) und 0,786 (1:7,1, dafür mit engem Stop). Das CRV gilt vor Spread
+und Slippage.
+
+```bash
+python3 -m bengx_bot --bot konfluenz backtest --csv data/xauusd_m15.csv --signale
+python3 -m bengx_bot --bot konfluenz --log info paper --loop
+```
+
+`--signale` listet jedes Signal mit seinen Gründen auf. Die CSV braucht
+**15-Minuten-Kerzen mit Volumen**; ohne Volumen gibt es kein Profil und damit
+kein Signal. Bei Gold-CFDs ist das ein Tick-Volumen: es zählt Kursänderungen
+beim eigenen Broker, keine gehandelten Unzen. Die Level weichen deshalb von
+Broker zu Broker etwas ab.
+
+Der Kerzenexport aus MetaTrader 5 lässt sich direkt einlesen. Er enthält aber
+**Serverzeit**, nicht UTC. Die Zone steht in `data.timezone`; bei vielen Brokern
+passt `"Europe/Athens"` (im März und Herbst wenige Wochen eine Stunde daneben,
+weil die Server oft nach US-Sommerzeit umstellen). Mit der falschen Zone liegen
+die Sitzungen falsch.
 
 ## Assistent in Telegram
 
@@ -329,6 +372,11 @@ nachrechnen, was die breiteren Spreads kosten.
 | `strategy.py` | Regelwerk des Dauerläufers |
 | `swing.py` | Regelwerk des Swing-Bots |
 | `copier.py` | Signal-Kopierer samt Datei- und HTTP-Quelle |
+| `konfluenz.py` | Regelwerk des Konfluenz-Bots |
+| `fibonacci.py` | Bewegungen finden, Fibonacci-Level rechnen |
+| `volumenprofil.py` | Seitwärtsphasen, POC, VAH und VAL |
+| `zonen.py` | Orderblocks, Angebots- und Nachfragezonen |
+| `sitzungen.py` | Sitzungen mit Zeitzone und Sommerzeit |
 | `timeframes.py` | 5m und 1h aus Minutenkerzen, Swing-Punkte, Sweeps, FVGs |
 | `bots.py` | welcher Bot läuft |
 | `risk.py` | Positionsgröße und alle Grenzen |
@@ -355,7 +403,7 @@ später auch wirklich so.
 python3 -m unittest discover -s tests -t .
 ```
 
-278 Tests. Sie decken die Indikatoren, jede einzelne Regel aller drei Bots, die
+415 Tests. Sie decken die Indikatoren, jede einzelne Regel aller Bots, die
 Zeitrahmen-Aggregation, Swing-Punkte, Sweeps und Lücken, die Risikogrenzen, die
 Kostenrechnung des Brokers, die Ausstiegslogik (kein Blick in die Zukunft, Stop
 vor Ziel, Trailing nur enger), den Backtest, das Protokollformat und die

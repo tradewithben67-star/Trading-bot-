@@ -53,7 +53,9 @@ class TradeEngine:
             #    Stop — wir wissen nicht, was zuerst kam, und rechnen uns nicht reich.
             hit_stop = candle.low <= pos.stop if long else candle.high >= pos.stop
             if hit_stop:
-                reason = ExitReason.TRAIL if pos.partial_done else ExitReason.STOP
+                am_einstand = p.breakeven_pips > 0 and pos.stop == pos.entry
+                reason = (ExitReason.TRAIL if pos.partial_done or am_einstand
+                          else ExitReason.STOP)
                 kurs = pos.stop
                 if getattr(self.strategy, "stop_mit_luecke", False):
                     # Eröffnet die Kerze schon hinter dem Stop, gibt es den
@@ -70,6 +72,13 @@ class TradeEngine:
                     self.broker.reduce(pos, p.partial_fraction, pos.target)
                     pos.stop = max(pos.stop, pos.entry) if long else min(pos.stop, pos.entry)
                     self.on_event("partial", {"id": pos.id, "price": pos.target})
+
+            # 2b. Weit genug im Plus: Stop auf Einstand. Er gilt ab der nächsten
+            #     Kerze, denn die Reihenfolge innerhalb dieser kennt niemand.
+            if p.breakeven_pips > 0:
+                weg = (candle.high - pos.entry if long else pos.entry - candle.low)
+                if weg >= p.breakeven_pips * self.broker.pip:
+                    pos.stop = (max if long else min)(pos.stop, pos.entry)
 
             # 3. Endziel: wenn eines gesetzt ist und erreicht wird, ist der
             #    Trade fertig — der Rest geht zum Zielkurs raus.
@@ -91,7 +100,7 @@ class TradeEngine:
                 continue
 
             # 5. Stop nachziehen, sobald das Teilziel gelaufen ist.
-            if pos.partial_done and atr:
+            if pos.partial_done and atr and p.breakeven_pips <= 0:
                 trail = self._trail_for(pos, float(atr))
                 pos.stop = max(pos.stop, trail) if long else min(pos.stop, trail)
 

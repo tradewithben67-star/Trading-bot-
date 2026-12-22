@@ -396,6 +396,61 @@ class TestAusfuehrung(unittest.TestCase):
         self.assertIn("ACHTUNG: Drawdown-Grenze", res.report())
 
 
+class TestPositionsfuehrung(unittest.TestCase):
+    """Bens Regeln: ab 50 Pips Einstand, bei 100 Pips die Hälfte raus."""
+
+    def _lauf(self, kerzen, side=Side.LONG, **over):
+        cfg = cfg_konfluenz(**over)
+        broker, risk = PaperBroker(cfg), RiskManager(cfg)
+        bot = Konfluenz(cfg)
+        bot.evaluate = lambda *a: None
+        m = TradeEngine(cfg, bot, risk, broker)
+        cs = rows_to_candles(kerzen, minutes=15, start=datetime(2026, 1, 5, 8, tzinfo=UTC))
+        g = side.sign
+        pos = broker.open(side, 10.0, 4000.0, cs[0].ts, 0, 4000 - g * 15,
+                          4000 + g * 10, final_target=4000 + g * 30)
+        ctx, zu = mock.Mock(atr=[5.0] * len(cs)), []
+        for i in range(1, len(cs)):
+            zu += m.step(cs, ctx, i)
+        return pos, zu
+
+    START = (4000, 4001, 3999, 4000)
+
+    def test_einstand_ab_50_pips(self):
+        pos, zu = self._lauf([self.START, (4000, 4006, 3999, 4005), (4005, 4005, 3990, 3992)])
+        self.assertEqual(zu[0].reason, ExitReason.TRAIL)
+        self.assertAlmostEqual(zu[0].r_multiple, 0, delta=0.05)
+
+    def test_unter_50_pips_bleibt_der_stop(self):
+        pos, zu = self._lauf([self.START, (4000, 4004.9, 3999, 4004), (4004, 4004, 3990, 3992)])
+        self.assertEqual((zu, pos.stop), ([], 3985))
+
+    def test_teilgewinn_bei_100_pips_und_rest_am_ziel(self):
+        pos, zu = self._lauf([self.START, (4000, 4011, 3999.5, 4010), (4010, 4031, 4009, 4030)])
+        self.assertTrue(pos.partial_done)
+        self.assertEqual(zu[0].reason, ExitReason.TARGET)
+        self.assertAlmostEqual(zu[0].pnl, 5 * 9.6 + 5 * 29.6, delta=0.01)
+
+    def test_nach_dem_teilgewinn_wird_nicht_nachgezogen(self):
+        pos, zu = self._lauf([self.START, (4000, 4028, 3999.5, 4027), (4027, 4027, 4002, 4003)])
+        self.assertEqual((zu, pos.stop), ([], pos.entry))
+
+    def test_short_gespiegelt(self):
+        pos, zu = self._lauf([self.START, (4000, 4001, 3989, 3990), (3990, 4001, 3989, 4000)],
+                             side=Side.SHORT)
+        self.assertTrue(pos.partial_done)
+        self.assertGreater(zu[0].pnl, 0)
+
+    def test_abschaltbar(self):
+        pos, zu = self._lauf([self.START, (4000, 4020, 3999, 4019)],
+                             breakeven_pips=0.0, partial_fraction=0.0)
+        self.assertEqual((pos.stop, pos.partial_done), (3985, False))
+
+    def test_teilverkauf_ohne_einstand_wird_abgelehnt(self):
+        with self.assertRaisesRegex(ValueError, "breakeven_pips"):
+            cfg_konfluenz(breakeven_pips=0.0)
+
+
 class TestRandfaelle(unittest.TestCase):
     def test_voellig_flacher_markt(self):
         cs = rows_to_candles([(2000.0,) * 4] * 200, minutes=15)

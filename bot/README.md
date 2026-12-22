@@ -23,7 +23,7 @@ python3 -m bengx_bot --bot swing rules  # Regelwerk des Swing-Bots
 python3 -m bengx_bot --bot kopierer rules
 python3 -m bengx_bot --bot konfluenz rules
 python3 -m bengx_bot selftest           # Mechanik auf erfundenen Daten prüfen
-python3 -m unittest discover -s tests -t .   # 433 Tests
+python3 -m unittest discover -s tests -t .   # 440 Tests
 
 cp config.example.toml config.toml      # anpassen
 python3 -m bengx_bot --config config.toml backtest --csv data/xauusd_h1.csv
@@ -136,6 +136,11 @@ Erholung. **Stop** knapp hinter dem 0,882, **Ziel** am Ende der Bewegung, unter
 1:1,2 kein Trade. Jede Bewegung wird höchstens einmal gehandelt (ein neues Extrem
 verschiebt alle Level und zählt als neue Bewegung), und nie ist der Bot zugleich
 long und short.
+
+**Positionsführung:** ab 50 Pips im Plus rückt der Stop auf den Einstieg, bei
+100 Pips geht die Hälfte raus, der Rest läuft bis zum Ende der Bewegung. Ein
+Ausstieg am Einstand kostet noch Spread und Slippage; der Bericht zeigt deshalb
+Trefferquote und „Ohne Verlust" getrennt.
 
 Mit dem Stop hinter dem 0,882 ergeben sich feste Verhältnisse: 0,5 bringt etwa
 1:1,3, 0,618 etwa 1:2,2 und 0,786 etwa 1:7,1 bei engem Stop. Mit `min_rr = 2.0`
@@ -404,7 +409,7 @@ später auch wirklich so.
 python3 -m unittest discover -s tests -t .
 ```
 
-433 Tests. Sie decken die Indikatoren, jede einzelne Regel aller Bots, die
+440 Tests. Sie decken die Indikatoren, jede einzelne Regel aller Bots, die
 Zeitrahmen-Aggregation, Swing-Punkte, Sweeps und Lücken, die Risikogrenzen, die
 Kostenrechnung des Brokers, die Ausstiegslogik (kein Blick in die Zukunft, Stop
 vor Ziel, Trailing nur enger), den Backtest, das Protokollformat und die

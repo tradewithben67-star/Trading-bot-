@@ -98,7 +98,8 @@ atr_period = 14
 [konfluenz]
 # Nur für bot.name = "konfluenz". Braucht 15-Minuten-Kerzen MIT Volumen in
 # data.csv. Von Bens Charts stammen: fib_ratios, profile_bins, profile_source,
-# tolerance, stop_level, stop_buffer, min_rr. Von ihm bestätigt: zone_required.
+# tolerance, stop_level, stop_buffer, min_rr. Von ihm genannt: zone_required,
+# breakeven_pips, partial_pips, partial_fraction.
 # Alles andere sind Startwerte, noch nicht an echten Kursen geprüft.
 timeframe_minutes = 15
 atr_period = 14
@@ -131,6 +132,9 @@ stop_buffer = 0.015              # Puffer dahinter, als Anteil der Bewegung
 min_rr = 1.2                     # Mindest-CRV; ab 1.3 fällt das 0,5 weg
 min_stop_pips = 20.0
 max_stop_pips = 600.0
+breakeven_pips = 50.0            # dann Stop auf Einstand, 0 = aus
+partial_pips = 100.0             # dann ein Teil raus
+partial_fraction = 0.5           # so viel, 0 = kein Teilverkauf
 max_hold_bars = 96
 friday_cutoff_hour = 19          # UTC
 trade_sessions = ["london", "newyork"]   # nur hier wird eingestiegen

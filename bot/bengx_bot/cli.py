@@ -245,7 +245,9 @@ Der Trade:
   Einstieg     Limit auf dem Fibonacci-Level
   Stop         hinter {k.stop_level:g}, Puffer {k.stop_buffer:.1%} der Bewegung,
                erlaubt zwischen {k.min_stop_pips:g} und {k.max_stop_pips:g} Pips
-  Ziel         das Ende der Bewegung, ganz raus
+  Einstand     Stop auf Einstieg {f"ab {k.breakeven_pips:g} Pips" if k.breakeven_pips else "aus"}
+  Teilgewinn   {f"{k.partial_fraction:.0%} raus bei {k.partial_pips:g} Pips" if k.partial_fraction else "aus"}
+  Ziel         das Ende der Bewegung, dort der Rest raus
   CRV          mindestens 1:{k.min_rr:g}, sonst kein Trade
   Haltedauer   höchstens {k.max_hold_bars} Kerzen, freitags bis {k.friday_cutoff_hour:02d}:00 UTC
   Je Bewegung  höchstens ein Trade

@@ -162,6 +162,9 @@ class KonfluenzConfig:
     min_rr: float = 1.2               # so ist auch das 0,5 handelbar
     min_stop_pips: float = 20.0
     max_stop_pips: float = 600.0
+    breakeven_pips: float = 50.0      # dann Stop auf Einstand, 0 = aus
+    partial_pips: float = 100.0       # dann ein Teil raus
+    partial_fraction: float = 0.5     # so viel, 0 = kein Teilverkauf
     max_hold_bars: int = 96
     friday_cutoff_hour: int = 19      # UTC
 
@@ -357,6 +360,14 @@ class Config:
         for name in ("min_leg_atr", "phase_max_atr", "impulse_atr", "min_rr"):
             if getattr(k, name) <= 0:
                 raise ValueError(f"konfluenz.{name} muss größer als 0 sein")
+        if k.breakeven_pips < 0 or k.partial_pips < 0:
+            raise ValueError("konfluenz.breakeven_pips und partial_pips dürfen "
+                             "nicht negativ sein")
+        if not 0 <= k.partial_fraction < 1:
+            raise ValueError("konfluenz.partial_fraction muss zwischen 0 und 1 liegen")
+        if k.partial_fraction > 0 and not 0 < k.breakeven_pips <= k.partial_pips:
+            raise ValueError("konfluenz.breakeven_pips muss über 0 und höchstens "
+                             "partial_pips sein, wenn ein Teil verkauft wird")
         if k.min_stop_pips >= k.max_stop_pips:
             raise ValueError("konfluenz.min_stop_pips muss kleiner als "
                              "max_stop_pips sein")

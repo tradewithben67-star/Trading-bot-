@@ -100,8 +100,9 @@ class Konfluenz:
         return self.p.atr_period + 2 * self.p.phase_min_bars
 
     def exit_rules(self) -> ExitRules:
-        """Alles oder nichts: ganzer Ausstieg am Ziel, kein Teilverkauf."""
-        return ExitRules(partial_r=1.0, partial_fraction=0.0, trail_atr=0.0,
+        """Erst Einstand, dann Teilgewinn, der Rest läuft bis zum Ziel."""
+        return ExitRules(partial_r=1.0, partial_fraction=self.p.partial_fraction,
+                         trail_atr=0.0, breakeven_pips=self.p.breakeven_pips,
                          time_stop_bars=self.p.max_hold_bars,
                          friday_cutoff_hour=self.p.friday_cutoff_hour)
 
@@ -300,8 +301,12 @@ class Konfluenz:
         if t.anderes_fib:
             teile.append("zweites Fib")
         teile += [f"Punkte {t.punkte:g}", f"CRV {crv:.1f}"]
+        ziel = b.ende
+        if p.partial_fraction > 0:
+            teil = entry + side.sign * p.partial_pips * self.pip
+            ziel = (min if side is Side.LONG else max)(teil, b.ende)
         return Signal(ts=bar.ts, side=side, entry=entry, stop=stop,
-                      target=b.ende, atr=float(atr), adx=0.0,
+                      target=ziel, atr=float(atr), adx=0.0,
                       reason=" · ".join(teile), final_target=b.ende,
                       source_id=kennung(b))
 

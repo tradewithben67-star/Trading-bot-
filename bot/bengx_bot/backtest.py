@@ -16,7 +16,7 @@ from typing import Any, Sequence
 from .broker import PaperBroker
 from .config import Config
 from .engine import TradeEngine
-from .model import Candle, Trade
+from .model import Candle, ExitReason, Trade
 from .bots import make_strategy
 from .risk import RiskManager
 
@@ -117,6 +117,9 @@ class BacktestResult:
             "wins": len(self.wins),
             "losses": len(self.losses),
             "winrate": round(self.winrate, 4) if self.winrate is not None else None,
+            "no_loss_rate": round(sum(
+                t.pnl > 0 or t.reason is ExitReason.TRAIL for t in self.trades)
+                / len(self.trades), 4) if self.trades else None,
             "total_pips": self.total_pips,
             "start_equity": round(self.start_equity, 2),
             "end_equity": round(self.end_equity, 2),
@@ -147,6 +150,9 @@ class BacktestResult:
             f"Signale         {s['signals']}",
             f"Trades          {s['trades']}   davon {s['wins']} im Plus, {s['losses']} im Minus",
             f"Trefferquote    {pct(s['winrate'])}",
+            *([f"Ohne Verlust    {pct(s['no_loss_rate'])}   (Break-even mitgezählt)"]
+              if any(t.reason is ExitReason.TRAIL and t.pnl <= 0
+                     for t in self.trades) else []),
             f"Pips gesamt     {s['total_pips']:+.1f}",
             f"Ergebnis        {s['net_pnl']:+.2f} ({pct(s['net_return'])})",
             f"Kapital         {s['start_equity']:.2f} → {s['end_equity']:.2f}",
@@ -216,7 +222,6 @@ def run_backtest(config: Config, candles: Sequence[Candle],
 
     # Was am Ende noch offen ist, wird zum letzten Kurs geschlossen —
     # sonst stünde ein unrealisierter Gewinn im Ergebnis.
-    from .model import ExitReason
     result.trades.extend(engine.flatten(candles[-1], ExitReason.MANUAL))
 
     result.end_equity = round(broker.equity, 2)

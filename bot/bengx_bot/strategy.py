@@ -39,6 +39,7 @@ class ExitRules:
     trail_atr: float
     time_stop_bars: int
     friday_cutoff_hour: int
+    breakeven_pips: float = 0.0       # ab diesem Gewinn Stop auf Einstand, 0 = aus
 
 
 @dataclass(frozen=True, slots=True)

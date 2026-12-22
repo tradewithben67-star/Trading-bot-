@@ -14,7 +14,7 @@ from typing import Any
 from .sitzungen import sitzungen_lesen, zeitzone
 
 
-BOT_NAMEN = ("dauerlaeufer", "swing", "kopierer", "konfluenz")
+BOT_NAMEN = ("dauerlaeufer", "swing", "kopierer", "konfluenz", "value")
 
 
 @dataclass
@@ -178,6 +178,42 @@ class KonfluenzConfig:
         default_factory=lambda: ["london", "newyork"])
 
 
+def uhrzeit(text: str) -> int:
+    """"08:30" als Minuten seit Mitternacht."""
+    h, _, m = text.partition(":")
+    if not (h.isdigit() and m.isdigit() and int(h) < 24 and int(m) < 60):
+        raise ValueError(f"keine Uhrzeit: {text!r} (erwartet HH:MM)")
+    return int(h) * 60 + int(m)
+
+
+@dataclass
+class ValueConfig:
+    """Der Value-Bot: Volumenprofil des Tages. Uhrzeiten in New York."""
+
+    timeframe_minutes: int = 5
+    atr_period: int = 48
+    price_step: float = 0.5           # USD je Preisstufe im Profil
+    value_area: float = 0.70
+    max_trades_per_day: int = 2
+    flat_at: str = "16:45"            # Schluss dieser Kerze: alles zu
+
+    # Ausbruch aus dem Wertbereich von Asien und London
+    profile_until: str = "08:30"
+    breakout_window: list[str] = field(default_factory=lambda: ["08:45", "14:00"])
+    breakout_trend_atr: float = 1.0   # so weit muss der Tag schon gelaufen sein
+    breakout_stop_atr: float = 3.0
+    breakout_min_stop_pips: float = 25.0
+    breakout_rr: float = 2.0
+    breakout_max_hold_bars: int = 48
+
+    # Rücksetzer auf ein Volumenlevel, wenn der POC wandert
+    pullback_window: list[str] = field(default_factory=lambda: ["08:00", "15:00"])
+    pullback_stop_atr: float = 5.0
+    pullback_min_stop_pips: float = 45.0
+    pullback_rr: float = 2.0
+    pullback_max_hold_bars: int = 144
+
+
 @dataclass
 class RiskConfig:
     risk_per_trade: float = 0.005     # 0,5 % des Kontos je Position
@@ -218,6 +254,7 @@ class Config:
     swing: SwingConfig = field(default_factory=SwingConfig)
     copy: CopyConfig = field(default_factory=CopyConfig)
     konfluenz: KonfluenzConfig = field(default_factory=KonfluenzConfig)
+    value: ValueConfig = field(default_factory=ValueConfig)
     risk: RiskConfig = field(default_factory=RiskConfig)
     data: DataConfig = field(default_factory=DataConfig)
     live: LiveConfig = field(default_factory=LiveConfig)
@@ -251,6 +288,7 @@ class Config:
             swing=build(SwingConfig, "swing"),
             copy=build(CopyConfig, "copy"),
             konfluenz=build(KonfluenzConfig, "konfluenz"),
+            value=build(ValueConfig, "value"),
             risk=build(RiskConfig, "risk"),
             data=build(DataConfig, "data"),
             live=build(LiveConfig, "live"),
@@ -266,6 +304,7 @@ class Config:
         self._validate_swing()
         self._validate_copy()
         self._validate_konfluenz()
+        self._validate_value()
         zeitzone(self.data.timezone)
         if self.live.retries < 1 or self.live.retry_seconds < 0:
             raise ValueError("live.retries muss mindestens 1 sein, "
@@ -328,6 +367,27 @@ class Config:
             raise ValueError("copy.max_hold_bars muss mindestens 1 sein")
         if self.bot.name == "kopierer" and c.source == "http" and not c.url:
             raise ValueError("copy.source ist \"http\", aber copy.url ist leer")
+
+    def _validate_value(self) -> None:
+        v = self.value
+        for name in ("breakout_window", "pullback_window"):
+            fenster = getattr(v, name)
+            if len(fenster) != 2 or uhrzeit(fenster[0]) >= uhrzeit(fenster[1]):
+                raise ValueError(f"value.{name} braucht Anfang und Ende")
+        if not (uhrzeit(v.profile_until) <= uhrzeit(v.breakout_window[0])
+                and uhrzeit(v.breakout_window[1]) <= uhrzeit(v.flat_at) < 18 * 60
+                and uhrzeit(v.pullback_window[1]) <= uhrzeit(v.flat_at)):
+            raise ValueError("value: erst profile_until, dann die Fenster, dann "
+                             "flat_at, alles vor 18:00")
+        if not 0 < v.value_area <= 1:
+            raise ValueError("value.value_area muss zwischen 0 und 1 liegen")
+        for name in ("timeframe_minutes", "atr_period", "price_step",
+                     "max_trades_per_day", "breakout_stop_atr", "breakout_rr",
+                     "breakout_min_stop_pips", "breakout_max_hold_bars",
+                     "pullback_stop_atr", "pullback_rr", "pullback_min_stop_pips",
+                     "pullback_max_hold_bars"):
+            if getattr(v, name) <= 0:
+                raise ValueError(f"value.{name} muss größer als 0 sein")
 
     def _validate_konfluenz(self) -> None:
         k = self.konfluenz
@@ -399,5 +459,7 @@ class Config:
         # Zustände der anderen Bots ungültig, obwohl sich dort nichts ändert.
         if self.bot.name == "konfluenz":
             relevant["konfluenz"] = asdict(self.konfluenz)
+        if self.bot.name == "value":
+            relevant["value"] = asdict(self.value)
         blob = json.dumps(relevant, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]

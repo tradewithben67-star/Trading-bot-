@@ -135,6 +135,11 @@ class TradeEngine:
         if getattr(self.strategy, "nur_eine_richtung", False) and any(
                 p.side is not signal.side for p in self.broker.positions):
             return self._ablehnen(signal, "Gegenposition offen")
+        sperre = getattr(self.strategy, "sperre", None)
+        if sperre is not None:
+            grund = sperre(signal, self.broker.positions, self.gehandelt)
+            if grund:
+                return self._ablehnen(signal, grund)
         decision = self.risk.evaluate(signal, len(self.broker.positions), i)
         if not decision.allowed:
             return self._ablehnen(signal, decision.reason)

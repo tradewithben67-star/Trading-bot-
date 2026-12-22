@@ -13,6 +13,7 @@ from .konfluenz import Konfluenz
 from .model import Candle, Signal
 from .strategy import Dauerlaeufer, ExitRules
 from .swing import SwingTrader
+from .value import ValueTrader
 
 
 class Strategy(Protocol):
@@ -29,6 +30,7 @@ BOTS = {
     "swing": SwingTrader,
     "kopierer": Kopierer,
     "konfluenz": Konfluenz,
+    "value": ValueTrader,
 }
 
 

@@ -1,6 +1,6 @@
 # Die Bots
 
-Die drei Bots aus dem Bereich **X** der Website und der Konfluenz-Bot, alle auf XAU/USD:
+Die drei Bots aus dem Bereich **X** der Website, der Konfluenz- und der Value-Bot, alle auf XAU/USD:
 
 | `[bot] name` | Bot | Zeitrahmen | Idee |
 | --- | --- | --- | --- |
@@ -8,6 +8,7 @@ Die drei Bots aus dem Bereich **X** der Website und der Konfluenz-Bot, alle auf 
 | `swing` | **Swing** | 1m (+5m, 1h) | Liquiditäts-Sweep, Fortsetzung, Einstieg in die Lücke |
 | `kopierer` | **Signal-Kopierer** | beliebig | spiegelt Bens Signale aus einer `signals.json` |
 | `konfluenz` | **Konfluenz** | 15m | Fibonacci-Level trifft Volumenprofil |
+| `value` | **Value** | 5m | Volumenprofil des Tages, gehandelt in New York |
 
 Alle erfüllen dieselbe Schnittstelle und teilen sich Maschine, Risikosteuerung,
 Backtest, Protokoll und Not-Aus. Reines Standard-Python ab 3.11. Für den Handel selbst gibt es keine
@@ -22,8 +23,9 @@ python3 -m bengx_bot rules              # Regelwerk des Dauerläufers
 python3 -m bengx_bot --bot swing rules  # Regelwerk des Swing-Bots
 python3 -m bengx_bot --bot kopierer rules
 python3 -m bengx_bot --bot konfluenz rules
+python3 -m bengx_bot --bot value rules
 python3 -m bengx_bot selftest           # Mechanik auf erfundenen Daten prüfen
-python3 -m unittest discover -s tests -t .   # 440 Tests
+python3 -m unittest discover -s tests -t .   # 457 Tests
 
 cp config.example.toml config.toml      # anpassen
 python3 -m bengx_bot --config config.toml backtest --csv data/xauusd_h1.csv
@@ -163,6 +165,41 @@ Broker, die nach US-Sommerzeit umstellen, `"Europe/Athens"` für die mit
 EU-Sommerzeit. Eine beim Export noch laufende letzte Kerze wird weggelassen.
 Mit der falschen Zone liegen
 die Sitzungen falsch.
+
+## Value
+
+Zwei Einstiege aus dem Volumenprofil des Tages, zusammen gut ein Trade am Tag.
+Alle Uhrzeiten gelten in New York, die Sommerzeit läuft mit.
+
+| Einstieg | Regel | Stop, Ziel |
+| --- | --- | --- |
+| **Ausbruch** 08:45–14:00 | Wertbereich von 18:00 bis 08:30. Eine Kerze schließt über dem VAH (long) oder unter dem VAL (short), und der Tag läuft schon 1 × ATR dorthin | 3 × ATR, 2 R |
+| **Rücksetzer** 08:00–15:00 | Laufender POC über dem von gestern: nur long, darunter nur short. Der Kurs kommt an POC oder VAH/VAL von gestern oder an den laufenden POC zurück und dreht dort | 5 × ATR, 2 R |
+
+Eine Position zur Zeit, höchstens zwei Trades am Tag, vor der Pause um 17:00
+ist alles zu.
+
+**Geprüft** auf echten 5-Minuten-Kerzen (OANDA, mit 0,20 USD Kosten je Seite).
+Die Regeln entstanden nur auf dem ersten Zeitraum, der letzte wurde einmal gerechnet:
+
+| Zeitraum | Trades | je Tag | Ø R | Zufallseinstiege |
+| --- | --- | --- | --- | --- |
+| Entwicklung, Jan 2024 bis Jun 2025 | 454 | 1,21 | +0,065 | −0,043 |
+| Auswahl, Jun 2025 bis Jan 2026 | 202 | 1,26 | +0,093 | +0,003 |
+| Schlusstest, Jan bis Dez 2026 | 279 | 1,22 | +0,078 | −0,022 |
+
+**Das ist ein Hinweis, kein Beweis.** Auf den letzten beiden Zeiträumen zusammen
+sind es +0,084 R mit einer 95-%-Spanne von −0,01 bis +0,18, null ist also nicht
+ausgeschlossen. Erst auf Papier laufen lassen. Wer Werte ändert, braucht einen
+neuen Test auf Kursen, die noch niemand gesehen hat.
+
+```bash
+python3 -m bengx_bot --bot value backtest --csv data/xauusd_m5.csv --signale
+python3 -m bengx_bot --config config.toml --bot value paper --loop
+```
+
+Das Volumen ist das Tick-Volumen des Brokers. Ein anderer Broker liefert andere
+Level und damit andere Trades.
 
 ## Assistent in Telegram
 
@@ -379,6 +416,7 @@ nachrechnen, was die breiteren Spreads kosten.
 | `swing.py` | Regelwerk des Swing-Bots |
 | `copier.py` | Signal-Kopierer samt Datei- und HTTP-Quelle |
 | `konfluenz.py` | Regelwerk des Konfluenz-Bots |
+| `value.py` | Regelwerk des Value-Bots |
 | `fibonacci.py` | Bewegungen finden, Fibonacci-Level rechnen |
 | `volumenprofil.py` | Seitwärtsphasen, POC, VAH und VAL |
 | `zonen.py` | Orderblocks, Angebots- und Nachfragezonen |
@@ -409,7 +447,7 @@ später auch wirklich so.
 python3 -m unittest discover -s tests -t .
 ```
 
-440 Tests. Sie decken die Indikatoren, jede einzelne Regel aller Bots, die
+457 Tests. Sie decken die Indikatoren, jede einzelne Regel aller Bots, die
 Zeitrahmen-Aggregation, Swing-Punkte, Sweeps und Lücken, die Risikogrenzen, die
 Kostenrechnung des Brokers, die Ausstiegslogik (kein Blick in die Zukunft, Stop
 vor Ziel, Trailing nur enger), den Backtest, das Protokollformat und die

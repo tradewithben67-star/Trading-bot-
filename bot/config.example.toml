@@ -147,6 +147,29 @@ asien = "00:00-08:00 UTC"
 london = "07:00-16:00 UTC"
 newyork = "12:00-21:00 UTC"
 
+[value]
+# Nur für bot.name = "value". Braucht 5-Minuten-Kerzen MIT Volumen in data.csv.
+# Uhrzeiten in New York. Die Werte sind so geprüft, wie sie hier stehen: wer
+# einen ändert, hat keinen gültigen Test mehr.
+timeframe_minutes = 5
+atr_period = 48
+price_step = 0.5                 # USD je Preisstufe im Profil
+value_area = 0.7
+max_trades_per_day = 2
+flat_at = "16:45"                # Schluss dieser Kerze: alles zu
+profile_until = "08:30"          # Morgenprofil ab 18:00 Vortag
+breakout_window = ["08:45", "14:00"]
+breakout_trend_atr = 1.0         # so weit muss der Tag schon gelaufen sein
+breakout_stop_atr = 3.0
+breakout_min_stop_pips = 25.0
+breakout_rr = 2.0
+breakout_max_hold_bars = 48
+pullback_window = ["08:00", "15:00"]
+pullback_stop_atr = 5.0
+pullback_min_stop_pips = 45.0
+pullback_rr = 2.0
+pullback_max_hold_bars = 144
+
 [risk]
 start_equity = 10000.0
 risk_per_trade = 0.005    # 0,5 Prozent je Position

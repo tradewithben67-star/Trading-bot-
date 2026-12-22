@@ -13,6 +13,7 @@
     python -m bengx_bot --bot swing rules         das Regelwerk des Swing-Bots
     python -m bengx_bot --bot kopierer rules      das Regelwerk des Kopierers
     python -m bengx_bot --bot konfluenz rules     das Regelwerk des Konfluenz-Bots
+    python -m bengx_bot --bot value rules         das Regelwerk des Value-Bots
 
 Welcher Bot läuft, steht in der Konfiguration unter [bot] name und lässt sich
 mit --bot überschreiben. Der Dauerläufer arbeitet auf Stundenkerzen, der
@@ -52,8 +53,8 @@ def _candles(cfg: Config, args):
     if getattr(args, "synthetic", None):
         print(f"Erfundene Kerzen ({args.synthetic}) — nur zur Prüfung der Mechanik.\n",
               file=sys.stderr)
-        minuten = (cfg.konfluenz.timeframe_minutes
-                   if cfg.bot.name == "konfluenz" else 60)
+        minuten = {"konfluenz": cfg.konfluenz.timeframe_minutes,
+                   "value": cfg.value.timeframe_minutes}.get(cfg.bot.name, 60)
         return synthetic(args.synthetic, seed=getattr(args, "seed", 7),
                          minutes=minuten)
     return load_csv(cfg.data.csv, zeitzone(cfg.data.timezone))
@@ -212,6 +213,38 @@ Dazu gelten alle Risikogrenzen: höchstens {r.max_positions} Positionen,
 kein Einstieg ab {r.drawdown_stop:.1%}, Not-Aus über {cfg.live.killswitch_file}.""")
 
 
+def _rules_value(cfg: Config) -> str:
+    v, r = cfg.value, cfg.risk
+    return (f"""Value — Regelwerk {cfg.fingerprint()}
+
+{v.timeframe_minutes}-Minuten-Kerzen mit Volumen, alle Uhrzeiten in New York.
+Der Handelstag beginnt um 18:00.
+
+1. Ausbruch ({v.breakout_window[0]} bis {v.breakout_window[1]})
+  Profil       Volumen von 18:00 bis {v.profile_until}, Wertbereich {v.value_area:.0%}
+  Einstieg     eine Kerze schließt über dem VAH (long) oder unter dem VAL (short)
+  Filter       der Tag ist schon {v.breakout_trend_atr:g} × ATR in diese Richtung gelaufen
+  Stop         {v.breakout_stop_atr:g} × ATR, mindestens {v.breakout_min_stop_pips:g} Pips
+  Ziel         {v.breakout_rr:g} R, höchstens {v.breakout_max_hold_bars} Kerzen
+
+2. Rücksetzer ({v.pullback_window[0]} bis {v.pullback_window[1]})
+  Richtung     laufender POC über dem von gestern: nur long, darunter: nur short
+  Einstieg     Rücklauf an POC oder VAH/VAL von gestern oder den laufenden POC,
+               die Kerze dreht dort und schließt wieder auf der Trendseite
+  Stop         {v.pullback_stop_atr:g} × ATR, mindestens {v.pullback_min_stop_pips:g} Pips
+  Ziel         {v.pullback_rr:g} R, höchstens {v.pullback_max_hold_bars} Kerzen
+  Je Level     höchstens einmal am Tag
+
+Für beide: eine Position zur Zeit, höchstens {v.max_trades_per_day} Trades am Tag,
+{v.flat_at} ist alles zu.
+
+Risiko (steht über der Strategie):
+  je Trade     {r.risk_per_trade:.2%} des Kontos
+  Tagesverlust Schluss ab {r.daily_loss_limit:.1%}
+  Drawdown     ab {r.drawdown_halve:.1%} halbe Größe, ab {r.drawdown_stop:.1%} kein Einstieg
+  Not-Aus      Datei {cfg.live.killswitch_file} anlegen""")
+
+
 def _rules_konfluenz(cfg: Config) -> str:
     k, r = cfg.konfluenz, cfg.risk
     stop = k.stop_level + k.stop_buffer
@@ -303,6 +336,8 @@ def rules_for(config: Config, name: str | None = None) -> str:
         return _rules_swing(config)
     if gewaehlt == "konfluenz":
         return _rules_konfluenz(config)
+    if gewaehlt == "value":
+        return _rules_value(config)
     if gewaehlt == "dauerlaeufer":
         return _rules_main(config)
     raise ValueError(f"Unbekannter Bot: {name!r} "
@@ -497,11 +532,12 @@ def cmd_selftest(args) -> int:
     ok = True
     first = None
     for name, bars, seed in (("dauerlaeufer", 3000, 3), ("swing", 30000, 9),
-                             ("konfluenz", 6000, 3)):
+                             ("konfluenz", 6000, 3), ("value", 12000, 3)):
         cfg = Config()
         cfg.bot.name = name
         cfg.validate()
-        minuten = cfg.konfluenz.timeframe_minutes if name == "konfluenz" else 1
+        minuten = {"konfluenz": cfg.konfluenz.timeframe_minutes,
+                   "value": cfg.value.timeframe_minutes}.get(name, 1)
         result = run_backtest(cfg, synthetic(bars, seed=seed, minutes=minuten))
         print(result.report())
         print()

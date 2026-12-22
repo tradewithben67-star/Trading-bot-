@@ -23,7 +23,7 @@ python3 -m bengx_bot --bot swing rules  # Regelwerk des Swing-Bots
 python3 -m bengx_bot --bot kopierer rules
 python3 -m bengx_bot --bot konfluenz rules
 python3 -m bengx_bot selftest           # Mechanik auf erfundenen Daten prüfen
-python3 -m unittest discover -s tests -t .   # 429 Tests
+python3 -m unittest discover -s tests -t .   # 433 Tests
 
 cp config.example.toml config.toml      # anpassen
 python3 -m bengx_bot --config config.toml backtest --csv data/xauusd_h1.csv
@@ -125,22 +125,21 @@ selben Kurs auch ein Volumenlevel liegt.
 | Schritt | Regel | Datei |
 | --- | --- | --- |
 | **Bewegung** | Die letzte Bewegung ab 5 × ATR und die davor. 0 ist ihr Ende, 1 ihr Anfang; das Ende wandert mit, bis es zwei Kerzen steht | `fibonacci.py` |
-| **Volumen** | POC, VAH und VAL (70 %) der letzten zwei abgeschlossenen Seitwärtsphasen: mindestens 16 Kerzen, Schlusskurse in einem Band von 4 × ATR | `volumenprofil.py` |
-| **Konfluenz** | Fibonacci- und Volumenlevel höchstens 0,25 × ATR auseinander | `konfluenz.py` |
+| **Volumen** | POC, VAH und VAL (70 %) der Seitwärtsphasen in der Bewegung, ohne eigene die der Bewegung davor: mindestens 16 Kerzen, Schlusskurse in einem Band von 4 × ATR | `volumenprofil.py` |
+| **Konfluenz** | Fibonacci- und Volumenlevel höchstens 3,5 % der Bewegung auseinander | `konfluenz.py` |
 | **Zusatz** | Orderblock oder Angebots-/Nachfragezone am Level erhöht die Punktzahl; mit `zone_required = true` ist sie Pflicht | `zonen.py` |
 | **Sitzung** | Einstieg nur in London und New York | `sitzungen.py` |
 
 **Einstieg** ist ein Limit auf dem Fibonacci-Level in Richtung der Bewegung:
 nach einem Anstieg long im Rücklauf, nach einem Abverkauf short in der
 Erholung. **Stop** knapp hinter dem 0,882, **Ziel** am Ende der Bewegung, unter
-1:2 kein Trade. Jede Bewegung wird höchstens einmal gehandelt (ein neues Extrem
+1:1,2 kein Trade. Jede Bewegung wird höchstens einmal gehandelt (ein neues Extrem
 verschiebt alle Level und zählt als neue Bewegung), und nie ist der Bot zugleich
 long und short.
 
-**Das 0,5 löst mit diesen Regeln nie aus.** Von dort bis hinter das 0,882 ist es
-fast so weit wie zum Ziel, das CRV liegt bei höchstens 1:1,3. Gehandelt werden
-0,618 (1:2,2) und 0,786 (1:7,1, dafür mit engem Stop). Das CRV gilt vor Spread
-und Slippage.
+Mit dem Stop hinter dem 0,882 ergeben sich feste Verhältnisse: 0,5 bringt etwa
+1:1,3, 0,618 etwa 1:2,2 und 0,786 etwa 1:7,1 bei engem Stop. Mit `min_rr = 2.0`
+fällt das 0,5 weg. Das CRV gilt vor Spread und Slippage.
 
 ```bash
 python3 -m bengx_bot --bot konfluenz backtest --csv data/xauusd_m15.csv --signale
@@ -405,7 +404,7 @@ später auch wirklich so.
 python3 -m unittest discover -s tests -t .
 ```
 
-429 Tests. Sie decken die Indikatoren, jede einzelne Regel aller Bots, die
+433 Tests. Sie decken die Indikatoren, jede einzelne Regel aller Bots, die
 Zeitrahmen-Aggregation, Swing-Punkte, Sweeps und Lücken, die Risikogrenzen, die
 Kostenrechnung des Brokers, die Ausstiegslogik (kein Blick in die Zukunft, Stop
 vor Ziel, Trailing nur enger), den Backtest, das Protokollformat und die

@@ -6,8 +6,8 @@ Gewicht. Nur dann wird gehandelt.
 
 1. **Bewegung** — die letzte große Bewegung und ihre Gegenbewegung, jede mit
    ihren Fibonacci-Leveln (`fibonacci.py`).
-2. **Volumen** — POC, VAH und VAL der jüngsten abgeschlossenen
-   Seitwärtsphasen (`volumenprofil.py`).
+2. **Volumen** — POC, VAH und VAL der Seitwärtsphasen innerhalb der Bewegung,
+   ersatzweise der davor (`volumenprofil.py`).
 3. **Konfluenz** — ein Fibonacci-Level und ein Volumenlevel liegen höchstens
    die Toleranz auseinander. Zonen und Orderblocks (`zonen.py`) erhöhen die
    Punktzahl oder sind auf Wunsch Pflicht.
@@ -139,6 +139,28 @@ class Konfluenz:
             return self.p.tolerance * b.groesse
         return self.p.tolerance * atr
 
+    def phasen_fuer(self, b: Bewegung, andere: Bewegung | None,
+                    bekannte: Sequence[Phase], i: int) -> list[Phase]:
+        """Die Seitwärtsphasen, deren Volumen für diese Bewegung zählt.
+
+        Bei "leg" sind es die Pausen in der Bewegung selbst. Hatte sie keine,
+        zählen die der Bewegung davor: eine schnelle Gegenbewegung läuft in die
+        Pausen zurück, aus denen sie kam.
+        """
+        p = self.p
+        if p.profile_source == "recent":
+            return [ph for ph in bekannte[-p.max_profiles:]
+                    if i - ph.bis <= p.profile_max_age_bars]
+
+        def darin(x: Bewegung) -> list[Phase]:
+            return [ph for ph in bekannte
+                    if x.start_index <= (ph.von + ph.bis) / 2 <= x.ende_index]
+
+        eigene = darin(b)
+        if eigene or andere is None or andere.ende_index > b.start_index:
+            return eigene
+        return darin(andere)
+
     def treffer(self, b: Bewegung, andere: Bewegung | None,
                 profile: Sequence[Profil], zonen: Sequence[Zone],
                 atr: float) -> list[Treffer]:
@@ -197,17 +219,17 @@ class Konfluenz:
             # 1. Einstieg prüfen, mit dem Stand vom Schluss der Vorkerze.
             a = atr[i - 1] if i else None
             if a and self.in_session(bar):
-                nutzbar = [profile[ph] for ph in bekannte[-p.max_profiles:]
-                           if i - ph.bis <= p.profile_max_age_bars]
                 paare = ((zickzack.aktuell, zickzack.vorige),
                          (zickzack.vorige, zickzack.aktuell))
                 kandidaten = []
                 for b, andere in paare:
-                    if b is None or not nutzbar or kennung(b) in erledigt:
+                    if b is None or kennung(b) in erledigt:
                         continue
                     alter = i - 1 - b.ende_index
                     if not p.confirm_bars <= alter <= p.max_leg_age_bars:
                         continue
+                    nutzbar = [profile[ph] for ph in
+                               self.phasen_fuer(b, andere, bekannte, i)]
                     for t in self.treffer(b, andere, nutzbar, lebende, a):
                         s = self._einstieg(candles, i, b, t, a)
                         if s is not None:

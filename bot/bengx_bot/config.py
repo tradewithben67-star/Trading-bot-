@@ -135,13 +135,14 @@ class KonfluenzConfig:
     phase_max_atr: float = 4.0        # Band der Schlusskurse in ATR
     profile_bins: int = 24
     value_area: float = 0.70
-    max_profiles: int = 2             # so viele jüngste Phasen zählen
+    profile_source: str = "leg"       # leg = Phasen in der Bewegung | recent = jüngste
+    max_profiles: int = 2             # nur bei "recent": so viele jüngste Phasen
     profile_max_age_bars: int = 192
     min_volume_coverage: float = 0.8  # Anteil der Kerzen mit Volumen
 
     # Konfluenz
-    tolerance_mode: str = "atr"       # atr | range (Anteil der Bewegung)
-    tolerance: float = 0.25
+    tolerance_mode: str = "range"     # atr | range (Anteil der Bewegung)
+    tolerance: float = 0.035
     zone_required: bool = False
     min_score: float = 1.0
     score_extra_level: float = 0.5    # je weiterem Volumenlevel
@@ -158,7 +159,7 @@ class KonfluenzConfig:
     # Trade
     stop_level: float = 0.882
     stop_buffer: float = 0.015        # Anteil der Bewegung
-    min_rr: float = 2.0
+    min_rr: float = 1.2               # so ist auch das 0,5 handelbar
     min_stop_pips: float = 20.0
     max_stop_pips: float = 600.0
     max_hold_bars: int = 96
@@ -337,6 +338,8 @@ class Config:
                              "dem stop_level liegen")
         if k.tolerance_mode not in ("atr", "range"):
             raise ValueError("konfluenz.tolerance_mode muss atr oder range sein")
+        if k.profile_source not in ("leg", "recent"):
+            raise ValueError("konfluenz.profile_source muss leg oder recent sein")
         if k.tolerance < 0:
             raise ValueError("konfluenz.tolerance darf nicht negativ sein")
         if not 0 < k.value_area <= 1 or not 0 <= k.min_volume_coverage <= 1:

@@ -223,6 +223,8 @@ def _rules_konfluenz(cfg: Config) -> str:
                      f"erreicht mit diesem Stop nie 1:{k.min_rr:g})")
     tol = (f"{k.tolerance:g} × ATR" if k.tolerance_mode == "atr"
            else f"{k.tolerance:.1%} der Bewegung")
+    phasen = ("Seitwärtsphasen in der Bewegung" if k.profile_source == "leg"
+              else f"letzten {k.max_profiles} Seitwärtsphasen")
     sitzungen = "\n".join(
         f"               {n}: {t}{'' if n in k.trade_sessions else '  (kein Einstieg)'}"
         for n, t in k.sessions.items())
@@ -233,7 +235,7 @@ Gehandelt wird nur, wo ein Fibonacci-Level auf ein Volumenlevel trifft:
   Bewegung     die letzte ab {k.min_leg_atr:g} × ATR und die davor,
                höchstens {k.max_leg_age_bars} Kerzen alt
   Fibonacci    Einstieg an {einstieg}
-  Volumen      POC, VAH, VAL ({k.value_area:.0%}) der letzten {k.max_profiles} Seitwärtsphasen
+  Volumen      POC, VAH, VAL ({k.value_area:.0%}) der {phasen}
                (ab {k.phase_min_bars} Kerzen, Schlusskurse in {k.phase_max_atr:g} × ATR)
   Konfluenz    höchstens {tol} auseinander
   Zone/OB      {"Pflicht" if k.zone_required else "erhöht nur die Punktzahl"}, mindestens {k.min_score:g} Punkte

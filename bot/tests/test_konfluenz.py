@@ -56,8 +56,8 @@ def chart(nachlauf=((9, 3587.0), (12, 3600.0))):
     3567.58, Gegenbewegung bis 3621.66, Rücklauf an das 0,618 bei 3588.24.
     """
     pendel1 = [(4, 3608.5), (4, 3626.5)] * 6
-    pendel2 = [(4, 3606.0), (4, 3587.0), (4, 3601.0), (4, 3586.0),
-               (4, 3594.0), (4, 3587.0), (4, 3592.0)]
+    pendel2 = [(4, 3606.0), (4, 3587.0), (4, 3601.0), (4, 3587.0),
+               (4, 3597.0), (4, 3587.0), (4, 3592.0)]
     return pfad(datetime(2026, 12, 21, 9, 0, tzinfo=UTC), [
         (0, 3690.0), (24, 3634.5), (3, 3612.0), *pendel1, (5, 3588.0),
         *pendel2, (5, 3569.08), (8, 3620.16), *nachlauf])
@@ -235,8 +235,9 @@ class TestKonfluenz(unittest.TestCase):
         return bot.treffer(self.B, None, [profil], list(zonen), atr=4.0)
 
     def test_toleranz_ist_die_grenze(self):                # 0,25 × 4 = 1 USD
-        self.assertEqual([t.ratio for t in self._treffer(3587.30)], [0.618])
-        self.assertEqual(self._treffer(3587.20), [])
+        over = dict(tolerance_mode="atr", tolerance=0.25)
+        self.assertEqual([t.ratio for t in self._treffer(3587.30, **over)], [0.618])
+        self.assertEqual(self._treffer(3587.20, **over), [])
 
     def test_toleranz_als_anteil_der_bewegung(self):       # 2 % von 54 = 1,08
         over = dict(tolerance_mode="range", tolerance=0.02)
@@ -259,6 +260,44 @@ class TestKonfluenz(unittest.TestCase):
 
     def test_am_stop_level_wird_nicht_eingestiegen(self):
         self.assertEqual(self._treffer(3573.96), [])
+
+
+class TestBensTrades(unittest.TestCase):
+    """Die vier eingezeichneten Trades: Bewegung und Volumenlevel vom Chart
+    abgelesen, Einstieg, Stop und Ziel müssen dazu passen."""
+
+    T0 = datetime(2026, 12, 21, 10, tzinfo=UTC)
+
+    def _pruefen(self, start, ende, level, ratio, einstieg, stop, crv):
+        bot = Konfluenz(cfg_konfluenz(trade_sessions=["asien", "london", "newyork"]))
+        b = Bewegung(0, self.T0, start, 1, self.T0 + M15, ende)
+        profile = [Profil(poc=p, vah=h, val=l, stufen=(), unten=0, hoehe=1)
+                   for h, p, l in level]
+        t = {t.ratio: t for t in bot.treffer(b, None, profile, [], atr=5.0)}[ratio]
+        self.assertAlmostEqual(t.kurs, einstieg, delta=2.1)
+        self.assertAlmostEqual(bot.stop_kurs(b), stop, delta=1.0)
+        davor, bei = t.kurs - b.side.sign * -5, t.kurs
+        cs = rows_to_candles([(davor,) * 4, (davor, max(davor, bei), min(davor, bei), bei)],
+                             start=self.T0, minutes=15)
+        s = bot._einstieg(cs, 1, b, t, 5.0)
+        self.assertIsNotNone(s)
+        self.assertIn(f"CRV {crv}", s.reason)
+
+    def test_short_am_0618(self):
+        self._pruefen(3726.3, 3613.51, [(3690, 3684, 3680.5), (3662.5, 3661, 3653)],
+                      0.618, 3683.16, 3715.27, "2.2")
+
+    def test_short_am_05(self):
+        self._pruefen(3712.32, 3627.39, [(3676.5, 3672, 3669), (3656, 3650, 3647)],
+                      0.5, 3671.88, 3703.40, "1.3")
+
+    def test_short_am_0786(self):
+        self._pruefen(3636.03, 3567.95, [(3623.7, 3619, 3612.8), (3600.2, 3590.7, 3587.5)],
+                      0.786, 3621.33, 3629.60, "7.1")
+
+    def test_long_am_0618(self):
+        self._pruefen(3567.58, 3621.66, [(3600.2, 3590.7, 3587.5)],
+                      0.618, 3588.21, 3573.18, "2.2")
 
 
 class TestChart(unittest.TestCase):
@@ -286,8 +325,8 @@ class TestChart(unittest.TestCase):
         self.assertEqual(self._long(cfg=cfg_konfluenz(min_rr=3.0)), [])
 
     def test_luecke_macht_kein_level_handelbar(self):
-        """Am 0,5 reicht das CRV nicht, auch wenn die Kerze günstiger eröffnet."""
-        bot = Konfluenz(cfg_konfluenz(trade_sessions=["asien", "london", "newyork"]))
+        """Reicht das CRV am 0,5 nicht, hilft auch eine günstigere Eröffnung nicht."""
+        bot = Konfluenz(cfg_konfluenz(min_rr=2.0, trade_sessions=["asien", "london", "newyork"]))
         t0 = datetime(2026, 1, 5, 10, tzinfo=UTC)
         b = Bewegung(0, t0, 3567.58, 0, t0, 3621.66)
         cs = rows_to_candles([(3600, 3601, 3599, 3600), (3585, 3586, 3584, 3585)],

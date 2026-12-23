@@ -1,0 +1,14 @@
+//@version=6
+// Live-Volumen: Volumen der laufenden Kerze rechts neben dem Chart, auf Höhe des aktuellen Kurses.
+indicator("Live-Volumen am Kurs", shorttitle = "Live Vol", overlay = true)
+
+textColorInput = input.color(color.white, "Textfarbe")
+textSizeInput  = input.string(size.normal, "Textgröße", options = [size.tiny, size.small, size.normal, size.large, size.huge])
+offsetInput    = input.int(3, "Abstand rechts (Kerzen)", minval = 0, maxval = 500, tooltip = "Wie viele Kerzen rechts von der letzten Kerze die Anzeige sitzt.")
+
+if barstate.islast
+    // Ein einziges Label, das bei jedem Tick nur verschoben und neu beschriftet wird
+    var label volLabel = label.new(na, na, style = label.style_label_left, color = #2962FF, textcolor = textColorInput, size = textSizeInput)
+    string volText = na(volume) ? "n/a" : str.tostring(volume, format.volume)
+    label.set_xy(volLabel, bar_index + offsetInput, close)
+    label.set_text(volLabel, "Vol " + volText)

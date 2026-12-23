@@ -324,7 +324,7 @@ meist 8:30 und 15:00 Uhr deutscher Zeit. `/premarket` holt ihn jederzeit.
 | --- | --- |
 | Trend | Wandern POC und Value Area von vorgestern über gestern bis Asia in eine Richtung? |
 | Level | VAH, POC, VAL für Asia, gestern, vorgestern, diese Woche, Vorwoche, die letzten 100 Kerzen; dazu der POC der längsten Konsolidierung |
-| Key Areas | ungebrochene Supply- und Demand-Zonen aus 30 min und 1 h; stärker, wenn Volumenlevel darin liegen |
+| Key Areas | ungebrochene Supply- und Demand-Zonen aus 30 min und 1 h; weiter oben, wenn Volumenlevel darin liegen |
 | Wofür wir gucken | Zone, nächstes Level, ab wann sie ungültig ist |
 
 **Kurse:** mit `MT5=1` aus dem offenen MetaTrader (nur Windows, braucht
@@ -341,6 +341,11 @@ python3 -m bengx_bot premarket --sitzung london --csv data/xauusd_m5.csv \
 **Aussagekraft:** Auf 721 Handelstagen sagten die drei Profile die Richtung des
 restlichen Tages nicht messbar besser voraus als die Grundrate. Der Trend
 beschreibt die Struktur, er ist kein Einstiegssignal.
+
+An 1607 berührten Key Areas drehte der Kurs in 55,5 % der Fälle, an zufälligen
+Zonen gleicher Höhe und Entfernung in 56,9 %. Ein Vorteil durch Volumenlevel darin
+war nicht nachweisbar. Wer blind an der Kante einsteigt, verlor nach Kosten im
+Schnitt 0,09 R. Nicht geprüft ist das Warten auf eine Bestätigung.
 
 ## Risiko steht über der Strategie
 

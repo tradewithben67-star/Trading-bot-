@@ -8,6 +8,7 @@
     python -m bengx_bot report                    Zahlen aus dem Protokoll
     python -m bengx_bot export                    signals.json neu schreiben
     python -m bengx_bot telegram                  den Assistenten in Telegram betreiben
+    python -m bengx_bot premarket --sitzung london  Pre-Market-Bericht anzeigen
     python -m bengx_bot pruefen                   prüft Token, Schlüssel und Modelle
     python -m bengx_bot rules                     das Regelwerk im Klartext
     python -m bengx_bot --bot swing rules         das Regelwerk des Swing-Bots
@@ -350,6 +351,78 @@ def cmd_rules(args) -> int:
     return 0
 
 
+def cmd_premarket(args) -> int:
+    """Druckt den Bericht. Verschickt nichts."""
+    import os
+    from datetime import datetime, timedelta, timezone
+
+    from . import premarket
+    from .kerzenquelle import SPANNE, CsvQuelle, quelle_aus
+    from .telegram import load_env_file
+
+    cfg = _load(args)
+    jetzt = datetime.now(timezone.utc)
+    if args.jetzt:
+        jetzt = datetime.fromisoformat(args.jetzt)
+        if jetzt.tzinfo is None:
+            jetzt = jetzt.replace(tzinfo=timezone.utc)
+        jetzt = jetzt.astimezone(timezone.utc)
+    minuten = cfg.premarket.timeframe_minutes
+    if args.csv:
+        # Wie die CSV-Quelle, aber für jeden Zeitpunkt in der Datei.
+        quelle = CsvQuelle(cfg.data.csv, cfg.data.timezone)
+        candles = quelle._zusammenfassen([
+            c for c in load_csv(cfg.data.csv, zeitzone(cfg.data.timezone))
+            if jetzt - SPANNE <= c.ts < jetzt])
+    else:
+        umgebung = {**load_env_file(args.env or ".env"),
+                    **{k: v for k, v in os.environ.items() if v}}
+        try:
+            candles = quelle_aus(cfg, umgebung).laden()
+        except ConnectionError as exc:
+            print(f"Keine Kursdaten: {exc}", file=sys.stderr)
+            return 1
+    candles = [c for c in candles if c.ts + timedelta(minutes=minuten) <= jetzt]
+    pm = premarket.berechnen(candles, args.sitzung, jetzt, cfg.premarket)
+    print(premarket.text(pm))
+    if args.bild:
+        from . import premarket_bild
+        png = premarket_bild.zeichnen(pm, candles, cfg.premarket)
+        if not png:
+            print("Kein Bild entstanden. Fehlt Pillow? pip install pillow",
+                  file=sys.stderr)
+            return 1
+        ziel = Path(args.bild)
+        ziel.parent.mkdir(parents=True, exist_ok=True)
+        ziel.write_bytes(png)
+        print(f"Bild: {ziel}", file=sys.stderr)
+    return 0
+
+
+def _premarket_versand(cfg: Config, umgebung: dict[str, str], netz, chat_id: str):
+    """Der Versand oder None. Ohne ihn läuft der Bot trotzdem."""
+    try:
+        from .kerzenquelle import quelle_aus
+        from .premarket_versand import NAMEN, Versand
+
+        quelle = quelle_aus(cfg, umgebung)
+        pfad = getattr(quelle, "pfad", None)
+        if pfad is not None and not Path(pfad).exists():
+            raise ValueError(f"MT5=1 ist nicht gesetzt und {pfad} gibt es nicht")
+        versand = Versand(cfg, quelle, netz, chat_id)
+        if not versand.erlaubt():
+            raise ValueError("TELEGRAM_CHAT_ID muss dein eigener Chat sein, "
+                             "keine Gruppe")
+        zeiten = [f"{NAMEN[s]} {t:%d.%m. %H:%M} ({t.tzinfo})"
+                  for s, t in versand.naechste_zeiten()]
+        print("Pre-Market: " + (", ".join(zeiten) or "nur auf /premarket")
+              + f", Kurse aus {quelle.name}", file=sys.stderr)
+        return versand
+    except Exception as exc:
+        print(f"Pre-Market: aus, {exc}", file=sys.stderr)
+        return None
+
+
 def cmd_telegram(args) -> int:
     import os
 
@@ -417,7 +490,8 @@ def cmd_telegram(args) -> int:
         print("MetaTrader: aus (MT5=1 in bot/.env schaltet es ein)",
               file=sys.stderr)
 
-    bot = TelegramBot(cfg, tg, netz, verteiler, bruecke)
+    versand = _premarket_versand(cfg, umgebung, netz, tg.chat_id)
+    bot = TelegramBot(cfg, tg, netz, verteiler, bruecke, versand)
     if args.once:
         print(f"{bot.poll_once()} Nachricht(en) verarbeitet.")
         return 0
@@ -614,6 +688,16 @@ def build_parser() -> argparse.ArgumentParser:
     tg.add_argument("--once", action="store_true",
                     help="einmal abrufen statt dauerhaft zu laufen")
     tg.set_defaults(func=cmd_telegram)
+
+    pm = sub.add_parser("premarket",
+                        help="Pre-Market-Bericht anzeigen, verschickt nichts")
+    pm.add_argument("--sitzung", choices=("london", "newyork"), required=True)
+    pm.add_argument("--csv", help="Kursdatei statt der eingestellten Quelle")
+    pm.add_argument("--jetzt", metavar="ISO",
+                    help="Zeitpunkt des Berichts, ohne Zone in UTC")
+    pm.add_argument("--bild", metavar="DATEI", help="Bild als PNG speichern")
+    pm.add_argument("--env", help="Datei mit den Zugangsdaten (Standard: .env)")
+    pm.set_defaults(func=cmd_premarket)
 
     pr = sub.add_parser("pruefen", help="prüft Token, Schlüssel und Modelle")
     pr.add_argument("--env", help="Datei mit den Zugangsdaten (Standard: .env)")

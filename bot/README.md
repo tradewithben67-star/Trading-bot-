@@ -25,7 +25,7 @@ python3 -m bengx_bot --bot kopierer rules
 python3 -m bengx_bot --bot konfluenz rules
 python3 -m bengx_bot --bot value rules
 python3 -m bengx_bot selftest           # Mechanik auf erfundenen Daten prüfen
-python3 -m unittest discover -s tests -t .   # 457 Tests
+python3 -m unittest discover -s tests -t .   # 574 Tests
 
 cp config.example.toml config.toml      # anpassen
 python3 -m bengx_bot --config config.toml backtest --csv data/xauusd_h1.csv
@@ -293,6 +293,7 @@ Ende, was er geändert hat.
 
 | Befehl | Was er tut |
 | --- | --- |
+| `/premarket [london\|newyork]` | den Pre-Market-Bericht jetzt |
 | `/stand` | Kapital, offene Positionen, Zahlen von heute und gesamt, Not-Aus |
 | `/signale [heute\|woche\|monat\|alles]` | die letzten Signale mit Pips und Grund |
 | `/regeln [bot]` | das Regelwerk im Klartext |
@@ -312,6 +313,34 @@ nur laufen: auf deinem Rechner, einem Raspberry Pi oder einem kleinen Server.
 
 Das Modell ist `claude-opus-5-5` mit niedrigem Aufwand — schnell und günstig für
 kurze Antworten. Über `BENGX_MODEL` und `BENGX_EFFORT` änderbar.
+
+### Pre-Market-Bericht
+
+Montag bis Freitag schickt der Bot dir (nur dir, nicht den Gruppen) um 07:30
+Londoner und um 09:00 New Yorker Zeit einen Chart und eine Übersicht. Das sind
+meist 8:30 und 15:00 Uhr deutscher Zeit. `/premarket` holt ihn jederzeit.
+
+| Teil | Was drinsteht |
+| --- | --- |
+| Trend | Wandern POC und Value Area von vorgestern über gestern bis Asia in eine Richtung? |
+| Level | VAH, POC, VAL für Asia, gestern, vorgestern, diese Woche, Vorwoche, die letzten 100 Kerzen; dazu der POC der längsten Konsolidierung |
+| Key Areas | ungebrochene Supply- und Demand-Zonen aus 30 min und 1 h; stärker, wenn Volumenlevel darin liegen |
+| Wofür wir gucken | Zone, nächstes Level, ab wann sie ungültig ist |
+
+**Kurse:** mit `MT5=1` aus dem offenen MetaTrader (nur Windows, braucht
+`MetaTrader5 tzdata pillow`; `einrichten.py` bietet sie an), sonst aus `data.csv` mit 1, 3, 5 oder
+15 Minuten. MetaTrader liefert Serverzeit; der Bot rechnet sie um. Ist sie nicht
+eindeutig, sagt er es und braucht `MT5_ZEITZONE`. Sind Kurse veraltet, kommt ein
+Hinweis statt falscher Zahlen.
+
+```bash
+python3 -m bengx_bot premarket --sitzung london --csv data/xauusd_m5.csv \
+    --jetzt 2026-12-10T07:30 --bild bericht.png      # nur ansehen, sendet nichts
+```
+
+**Aussagekraft:** Auf 721 Handelstagen sagten die drei Profile die Richtung des
+restlichen Tages nicht messbar besser voraus als die Grundrate. Der Trend
+beschreibt die Struktur, er ist kein Einstiegssignal.
 
 ## Risiko steht über der Strategie
 
@@ -417,6 +446,11 @@ nachrechnen, was die breiteren Spreads kosten.
 | `copier.py` | Signal-Kopierer samt Datei- und HTTP-Quelle |
 | `konfluenz.py` | Regelwerk des Konfluenz-Bots |
 | `value.py` | Regelwerk des Value-Bots |
+| `premarket.py` | Pre-Market-Bericht: Profile, Trend, Text |
+| `keyareas.py` | Supply- und Demand-Zonen aus 30 min und 1 h |
+| `premarket_bild.py` | der Chart zum Bericht |
+| `premarket_versand.py` | Zeitplan und Versand des Berichts |
+| `kerzenquelle.py` | 15-min-Kerzen aus MetaTrader oder CSV, in UTC |
 | `fibonacci.py` | Bewegungen finden, Fibonacci-Level rechnen |
 | `volumenprofil.py` | Seitwärtsphasen, POC, VAH und VAL |
 | `zonen.py` | Orderblocks, Angebots- und Nachfragezonen |
@@ -447,7 +481,7 @@ später auch wirklich so.
 python3 -m unittest discover -s tests -t .
 ```
 
-457 Tests. Sie decken die Indikatoren, jede einzelne Regel aller Bots, die
+574 Tests. Sie decken die Indikatoren, jede einzelne Regel aller Bots, die
 Zeitrahmen-Aggregation, Swing-Punkte, Sweeps und Lücken, die Risikogrenzen, die
 Kostenrechnung des Brokers, die Ausstiegslogik (kein Blick in die Zukunft, Stop
 vor Ziel, Trailing nur enger), den Backtest, das Protokollformat und die

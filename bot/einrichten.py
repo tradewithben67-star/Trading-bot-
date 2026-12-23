@@ -298,6 +298,7 @@ def nachtrag(werte: dict[str, str], ueberschrift: bool = True) -> bool:
     Uebernehmen niemand mehr danach gefragt hat.
     """
     if "MT5" in werte:
+        pakete_nachziehen(werte)        # ein Update kann neue Pakete brauchen
         return False
     if ueberschrift:
         print("\nBENGX — eine neue Einstellung")
@@ -325,6 +326,8 @@ def pakete_nachziehen(werte: dict[str, str]) -> None:
     if werte.get("MT5") == "1":
         gebraucht.append(("MetaTrader5", "MetaTrader5",
                           "Trades aus MetaTrader lesen"))
+        gebraucht.append(("tzdata", "tzdata", "Zeitzonen für den Pre-Market-Bericht"))
+        gebraucht.append(("PIL", "pillow", "Chartbild im Pre-Market-Bericht"))
     fehlt = []
     for modul, paket, zweck in gebraucht:
         try:

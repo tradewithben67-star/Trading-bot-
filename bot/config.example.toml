@@ -170,6 +170,36 @@ pullback_min_stop_pips = 45.0
 pullback_rr = 2.0
 pullback_max_hold_bars = 144
 
+[premarket]
+# Der Pre-Market-Bericht im Telegram-Bot. Meldet nur, handelt nicht.
+# Braucht 15-Minuten-Kerzen oder feiner mit Volumen, aus MetaTrader (MT5=1) oder data.csv.
+timeframe_minutes = 15
+asia = "18:00-03:00 America/New_York"
+value_area = 0.7
+price_step = 0.5                             # USD je Preisstufe im Profil
+live_bars = 100                              # Profil am rechten Rand
+zone_timeframes = [30, 60]
+zone_impulse_bars = 3                        # so schnell muss der Schub kommen
+zone_impulse_atr = 1.5                       # so groß muss er sein
+zone_base_max_bars = 4                       # ruhige Kerzen vor dem Schub
+zone_lookback_days = 10                      # Handelstage, aus denen Zonen zählen
+zone_tolerance_atr = 0.25                    # so nah gilt ein Volumenlevel als Treffer
+zone_max_height_atr = 1.5                    # in ATR auf timeframe_minutes; höhere werden verfeinert
+zone_max_distance_atr = 10.0                 # weiter weg vom Kurs ist heute kein Thema
+zone_min_overlap = 0.5                       # ab diesem Anteil der kleineren gilt: dieselbe Zone
+zone_max_level_points = 6.0                  # so viel zählen Volumenlevel höchstens
+zone_structure_bars = 2                      # Kerzen links und rechts eines Swing-Punkts
+max_key_areas = 3                            # je Seite im Bericht
+consolidation_min_bars = 16
+consolidation_max_atr = 4.0
+atr_period = 14
+max_age_minutes = 45                         # ältere Kurse: kein Bericht, sondern Hinweis
+send_london = "07:30 Europe/London"          # leer = aus
+send_newyork = "09:00 America/New_York"      # leer = aus
+grace_minutes = 60                           # so spät darf ein Bericht noch kommen
+image = true                                 # Bild mitschicken, braucht Pillow
+state_file = "state/premarket.json"
+
 [risk]
 start_equity = 10000.0
 risk_per_trade = 0.005    # 0,5 Prozent je Position

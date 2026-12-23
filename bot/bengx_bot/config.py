@@ -8,10 +8,11 @@ import hashlib
 import json
 import tomllib
 from dataclasses import dataclass, asdict, field
+from datetime import time, tzinfo
 from pathlib import Path
 from typing import Any
 
-from .sitzungen import sitzungen_lesen, zeitzone
+from .sitzungen import Sitzung, sitzungen_lesen, zeitzone
 
 
 BOT_NAMEN = ("dauerlaeufer", "swing", "kopierer", "konfluenz", "value")
@@ -186,6 +187,18 @@ def uhrzeit(text: str) -> int:
     return int(h) * 60 + int(m)
 
 
+def sendezeit(text: str) -> tuple[time, tzinfo] | None:
+    """"07:30 Europe/London" als Uhrzeit und Zone; None, wenn leer."""
+    if not text.strip():
+        return None
+    uhr, _, zone = text.strip().partition(" ")
+    if not zone.strip():
+        raise ValueError(f"{text!r} braucht eine Zeitzone, "
+                         'z. B. "07:30 Europe/London"')
+    minuten = uhrzeit(uhr)
+    return time(minuten // 60, minuten % 60), zeitzone(zone.strip())
+
+
 @dataclass
 class ValueConfig:
     """Der Value-Bot: Volumenprofil des Tages. Uhrzeiten in New York."""
@@ -212,6 +225,42 @@ class ValueConfig:
     pullback_min_stop_pips: float = 45.0
     pullback_rr: float = 2.0
     pullback_max_hold_bars: int = 144
+
+
+@dataclass
+class PremarketConfig:
+    """Pre-Market-Bericht für London und New York. Handelt nicht, meldet nur.
+
+    Fenster wie in `Sitzung`: "von-bis Zeitzone". Der Handelstag beginnt um
+    18:00 New York, das ist fast immer 00:00 deutscher Zeit.
+    """
+
+    timeframe_minutes: int = 15
+    asia: str = "18:00-03:00 America/New_York"
+    value_area: float = 0.70
+    price_step: float = 0.5           # USD je Preisstufe im Profil
+    live_bars: int = 100              # Profil am rechten Rand
+    zone_timeframes: list[int] = field(default_factory=lambda: [30, 60])
+    zone_impulse_bars: int = 3        # so schnell muss der Schub kommen
+    zone_impulse_atr: float = 1.5     # so groß muss er sein
+    zone_base_max_bars: int = 4       # ruhige Kerzen vor dem Schub
+    zone_lookback_days: int = 10      # Handelstage, aus denen Zonen zählen
+    zone_tolerance_atr: float = 0.25  # so nah gilt ein Volumenlevel als Treffer
+    zone_max_height_atr: float = 1.5  # in ATR auf timeframe_minutes; höhere werden verfeinert
+    zone_max_distance_atr: float = 10.0  # weiter weg vom Kurs ist heute kein Thema
+    zone_min_overlap: float = 0.5     # ab diesem Anteil der kleineren gilt: dieselbe Zone
+    zone_max_level_points: float = 6.0   # so viel zählen Volumenlevel höchstens
+    zone_structure_bars: int = 2      # Kerzen links und rechts eines Swing-Punkts
+    max_key_areas: int = 3            # je Seite im Bericht
+    consolidation_min_bars: int = 16
+    consolidation_max_atr: float = 4.0
+    atr_period: int = 14
+    max_age_minutes: int = 45         # ältere Kurse: kein Bericht, sondern Hinweis
+    send_london: str = "07:30 Europe/London"      # leer = aus
+    send_newyork: str = "09:00 America/New_York"  # leer = aus
+    grace_minutes: int = 60           # so spät darf ein Bericht noch kommen
+    image: bool = True                # Bild mitschicken, braucht Pillow
+    state_file: str = "state/premarket.json"
 
 
 @dataclass
@@ -255,6 +304,7 @@ class Config:
     copy: CopyConfig = field(default_factory=CopyConfig)
     konfluenz: KonfluenzConfig = field(default_factory=KonfluenzConfig)
     value: ValueConfig = field(default_factory=ValueConfig)
+    premarket: PremarketConfig = field(default_factory=PremarketConfig)
     risk: RiskConfig = field(default_factory=RiskConfig)
     data: DataConfig = field(default_factory=DataConfig)
     live: LiveConfig = field(default_factory=LiveConfig)
@@ -289,6 +339,7 @@ class Config:
             copy=build(CopyConfig, "copy"),
             konfluenz=build(KonfluenzConfig, "konfluenz"),
             value=build(ValueConfig, "value"),
+            premarket=build(PremarketConfig, "premarket"),
             risk=build(RiskConfig, "risk"),
             data=build(DataConfig, "data"),
             live=build(LiveConfig, "live"),
@@ -305,6 +356,7 @@ class Config:
         self._validate_copy()
         self._validate_konfluenz()
         self._validate_value()
+        self._validate_premarket()
         zeitzone(self.data.timezone)
         if self.live.retries < 1 or self.live.retry_seconds < 0:
             raise ValueError("live.retries muss mindestens 1 sein, "
@@ -388,6 +440,51 @@ class Config:
                      "pullback_max_hold_bars"):
             if getattr(v, name) <= 0:
                 raise ValueError(f"value.{name} muss größer als 0 sein")
+
+    def _validate_premarket(self) -> None:
+        p = self.premarket
+        for name in ("asia", "send_london", "send_newyork", "state_file"):
+            if not isinstance(getattr(p, name), str):
+                raise ValueError(f"premarket.{name} muss Text in "
+                                 "Anführungszeichen sein")
+        try:
+            zeitzone("America/New_York")
+            zonendaten = True
+        except ValueError:      # Windows ohne tzdata: die anderen Bots laufen trotzdem
+            zonendaten = False
+        if zonendaten:
+            try:
+                Sitzung.lesen("asia", p.asia)
+                sendezeit(p.send_london)
+                sendezeit(p.send_newyork)
+            except ValueError as exc:
+                raise ValueError(f"premarket: {exc}") from exc
+        if not p.state_file.strip():
+            raise ValueError("premarket.state_file darf nicht leer sein")
+        for name in ("timeframe_minutes", "price_step", "live_bars",
+                     "zone_impulse_bars", "zone_impulse_atr", "zone_base_max_bars",
+                     "zone_lookback_days", "zone_max_height_atr",
+                     "zone_max_distance_atr", "zone_min_overlap",
+                     "zone_structure_bars", "max_key_areas",
+                     "consolidation_min_bars", "consolidation_max_atr",
+                     "atr_period", "max_age_minutes", "grace_minutes"):
+            if getattr(p, name) <= 0:
+                raise ValueError(f"premarket.{name} muss größer als 0 sein")
+        if p.grace_minutes >= 24 * 60:
+            raise ValueError("premarket.grace_minutes muss unter einem Tag liegen")
+        if p.timeframe_minutes != 15:
+            raise ValueError("premarket.timeframe_minutes muss 15 sein, "
+                             "die Kursquelle liefert nur 15-Minuten-Kerzen")
+        if p.zone_tolerance_atr < 0 or p.zone_max_level_points < 0:
+            raise ValueError("premarket.zone_tolerance_atr und zone_max_level_points "
+                             "dürfen nicht negativ sein")
+        if not 0 < p.value_area <= 1 or p.zone_min_overlap > 1:
+            raise ValueError("premarket: value_area und zone_min_overlap sind "
+                             "Anteile zwischen 0 und 1")
+        if not p.zone_timeframes or any(
+                m <= 0 or m % p.timeframe_minutes for m in p.zone_timeframes):
+            raise ValueError("premarket.zone_timeframes braucht Vielfache von "
+                             "timeframe_minutes")
 
     def _validate_konfluenz(self) -> None:
         k = self.konfluenz

@@ -16,7 +16,7 @@ from typing import Any, Sequence
 from .broker import PaperBroker
 from .config import Config
 from .engine import TradeEngine
-from .model import Candle, Trade
+from .model import Candle, ExitReason, Trade
 from .bots import make_strategy
 from .risk import RiskManager
 
@@ -34,6 +34,7 @@ class BacktestResult:
     trades: list[Trade] = field(default_factory=list)
     equity_curve: list[tuple[str, float]] = field(default_factory=list)
     rejections: dict[str, int] = field(default_factory=dict)
+    signals: list[dict[str, Any]] = field(default_factory=list)
 
     # ---- Kennzahlen ----------------------------------------------------
     @property
@@ -89,6 +90,13 @@ class BacktestResult:
         return round(worst, 4)
 
     @property
+    def halted_since(self) -> str | None:
+        """Ab wann die Drawdown-Grenze jeden Einstieg verhindert hat. Sie löst
+        sich nie von selbst: danach steht der Backtest praktisch still."""
+        return next((s["ts"] for s in self.signals
+                     if s["result"].startswith("Drawdown-Grenze")), None)
+
+    @property
     def longest_loss_streak(self) -> int:
         best = run = 0
         for t in self.trades:
@@ -104,10 +112,14 @@ class BacktestResult:
             "bars": self.bars,
             "start": self.start,
             "end": self.end,
+            "signals": len(self.signals),
             "trades": len(self.trades),
             "wins": len(self.wins),
             "losses": len(self.losses),
             "winrate": round(self.winrate, 4) if self.winrate is not None else None,
+            "no_loss_rate": round(sum(
+                t.pnl > 0 or t.reason is ExitReason.TRAIL for t in self.trades)
+                / len(self.trades), 4) if self.trades else None,
             "total_pips": self.total_pips,
             "start_equity": round(self.start_equity, 2),
             "end_equity": round(self.end_equity, 2),
@@ -117,11 +129,13 @@ class BacktestResult:
             "expectancy_r": self.expectancy_r,
             "max_drawdown": self.max_drawdown,
             "longest_loss_streak": self.longest_loss_streak,
+            "halted_since": self.halted_since,
             "rejections": self.rejections,
         }
 
     def to_dict(self) -> dict[str, Any]:
         d = self.summary()
+        d["signal_log"] = self.signals
         d["trade_log"] = [t.to_dict() for t in self.trades]
         return d
 
@@ -133,8 +147,12 @@ class BacktestResult:
             f"Backtest {s['bot']} auf {s['symbol']}   Regelwerk {s['fingerprint']}",
             f"Zeitraum        {s['start'][:10]} bis {s['end'][:10]}  ({s['bars']} Kerzen)",
             "",
+            f"Signale         {s['signals']}",
             f"Trades          {s['trades']}   davon {s['wins']} im Plus, {s['losses']} im Minus",
             f"Trefferquote    {pct(s['winrate'])}",
+            *([f"Ohne Verlust    {pct(s['no_loss_rate'])}   (Break-even mitgezählt)"]
+              if any(t.reason is ExitReason.TRAIL and t.pnl <= 0
+                     for t in self.trades) else []),
             f"Pips gesamt     {s['total_pips']:+.1f}",
             f"Ergebnis        {s['net_pnl']:+.2f} ({pct(s['net_return'])})",
             f"Kapital         {s['start_equity']:.2f} → {s['end_equity']:.2f}",
@@ -143,6 +161,9 @@ class BacktestResult:
             f"Max. Rückgang   {pct(s['max_drawdown'])}",
             f"Längste Serie   {s['longest_loss_streak']} Verluste in Folge",
         ]
+        if s["halted_since"]:
+            lines += ["", f"ACHTUNG: Drawdown-Grenze erreicht, ab {s['halted_since'][:10]} "
+                          "kein Einstieg mehr."]
         if s["rejections"]:
             lines.append("")
             lines.append("Abgelehnte Signale:")
@@ -160,7 +181,19 @@ def run_backtest(config: Config, candles: Sequence[Candle],
     ctx = strategy.prepare(candles)
     broker = PaperBroker(config)
     risk = RiskManager(config)
-    engine = TradeEngine(config, strategy, risk, broker)
+    signale: list[dict[str, Any]] = []
+
+    def merken(kind: str, data: dict) -> None:
+        if kind in ("open", "rejected"):
+            s = data["signal"]
+            signale.append({
+                "ts": s.ts.isoformat(), "side": s.side.value, "entry": s.entry,
+                "stop": s.stop, "target": s.final_target or s.target,
+                "reason": s.reason,
+                "result": "gehandelt" if kind == "open" else data["reason"],
+            })
+
+    engine = TradeEngine(config, strategy, risk, broker, on_event=merken)
 
     warmup = max(strategy.warmup_bars(), config.data.warmup_bars)
     if warmup >= len(candles):
@@ -189,9 +222,9 @@ def run_backtest(config: Config, candles: Sequence[Candle],
 
     # Was am Ende noch offen ist, wird zum letzten Kurs geschlossen —
     # sonst stünde ein unrealisierter Gewinn im Ergebnis.
-    from .model import ExitReason
     result.trades.extend(engine.flatten(candles[-1], ExitReason.MANUAL))
 
     result.end_equity = round(broker.equity, 2)
     result.rejections = dict(engine.rejections)
+    result.signals = signale
     return result

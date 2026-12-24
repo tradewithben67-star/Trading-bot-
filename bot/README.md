@@ -1,14 +1,16 @@
 # Die Bots
 
-Die drei Bots aus dem Bereich **X** der Website, alle auf XAU/USD:
+Die drei Bots aus dem Bereich **X** der Website, der Konfluenz- und der Value-Bot, alle auf XAU/USD:
 
 | `[bot] name` | Bot | Zeitrahmen | Idee |
 | --- | --- | --- | --- |
 | `dauerlaeufer` | **Dauerläufer** | 1h | Trendfolge: Ausbruch im gerichteten Markt |
 | `swing` | **Swing** | 1m (+5m, 1h) | Liquiditäts-Sweep, Fortsetzung, Einstieg in die Lücke |
 | `kopierer` | **Signal-Kopierer** | beliebig | spiegelt Bens Signale aus einer `signals.json` |
+| `konfluenz` | **Konfluenz** | 15m | Fibonacci-Level trifft Volumenprofil |
+| `value` | **Value** | 5m | Volumenprofil des Tages, gehandelt in New York |
 
-Beide erfüllen dieselbe Schnittstelle und teilen sich Maschine, Risikosteuerung,
+Alle erfüllen dieselbe Schnittstelle und teilen sich Maschine, Risikosteuerung,
 Backtest, Protokoll und Not-Aus. Reines Standard-Python ab 3.11. Für den Handel selbst gibt es keine
 Abhängigkeiten; nur das freie Schreiben in Telegram braucht `anthropic`.
 
@@ -20,8 +22,10 @@ cd bot
 python3 -m bengx_bot rules              # Regelwerk des Dauerläufers
 python3 -m bengx_bot --bot swing rules  # Regelwerk des Swing-Bots
 python3 -m bengx_bot --bot kopierer rules
+python3 -m bengx_bot --bot konfluenz rules
+python3 -m bengx_bot --bot value rules
 python3 -m bengx_bot selftest           # Mechanik auf erfundenen Daten prüfen
-python3 -m unittest discover -s tests -t .   # 278 Tests
+python3 -m unittest discover -s tests -t .   # 574 Tests
 
 cp config.example.toml config.toml      # anpassen
 python3 -m bengx_bot --config config.toml backtest --csv data/xauusd_h1.csv
@@ -115,6 +119,88 @@ er ausgelassen hat.
 Schließt Ben, schließt der Kopierer mit (`close_with_source`). Der eigene Stop
 hat trotzdem Vorrang: wird er in derselben Kerze getroffen, gilt er.
 
+## Konfluenz
+
+Ein Fibonacci-Level allein ist nur eine Linie. Gehandelt wird erst, wenn am
+selben Kurs auch ein Volumenlevel liegt.
+
+| Schritt | Regel | Datei |
+| --- | --- | --- |
+| **Bewegung** | Die letzte Bewegung ab 5 × ATR und die davor. 0 ist ihr Ende, 1 ihr Anfang; das Ende wandert mit, bis es zwei Kerzen steht | `fibonacci.py` |
+| **Volumen** | POC, VAH und VAL (70 %) der Seitwärtsphasen in der Bewegung, ohne eigene die der Bewegung davor: mindestens 16 Kerzen, Schlusskurse in einem Band von 4 × ATR | `volumenprofil.py` |
+| **Konfluenz** | Fibonacci- und Volumenlevel höchstens 3,5 % der Bewegung auseinander | `konfluenz.py` |
+| **Zusatz** | Orderblock oder Angebots-/Nachfragezone am Level erhöht die Punktzahl; mit `zone_required = true` ist sie Pflicht | `zonen.py` |
+| **Sitzung** | Einstieg nur in London und New York | `sitzungen.py` |
+
+**Einstieg** ist ein Limit auf dem Fibonacci-Level in Richtung der Bewegung:
+nach einem Anstieg long im Rücklauf, nach einem Abverkauf short in der
+Erholung. **Stop** knapp hinter dem 0,882, **Ziel** am Ende der Bewegung, unter
+1:1,2 kein Trade. Jede Bewegung wird höchstens einmal gehandelt (ein neues Extrem
+verschiebt alle Level und zählt als neue Bewegung), und nie ist der Bot zugleich
+long und short.
+
+**Positionsführung:** ab 50 Pips im Plus rückt der Stop auf den Einstieg, bei
+100 Pips geht die Hälfte raus, der Rest läuft bis zum Ende der Bewegung. Ein
+Ausstieg am Einstand kostet noch Spread und Slippage; der Bericht zeigt deshalb
+Trefferquote und „Ohne Verlust" getrennt.
+
+Mit dem Stop hinter dem 0,882 ergeben sich feste Verhältnisse: 0,5 bringt etwa
+1:1,3, 0,618 etwa 1:2,2 und 0,786 etwa 1:7,1 bei engem Stop. Mit `min_rr = 2.0`
+fällt das 0,5 weg. Das CRV gilt vor Spread und Slippage.
+
+```bash
+python3 -m bengx_bot --bot konfluenz backtest --csv data/xauusd_m15.csv --signale
+python3 -m bengx_bot --bot konfluenz --log info paper --loop
+```
+
+`--signale` listet jedes Signal mit seinen Gründen auf. Die CSV braucht
+**15-Minuten-Kerzen mit Volumen**; ohne Volumen gibt es kein Profil und damit
+kein Signal. Bei Gold-CFDs ist das ein Tick-Volumen: es zählt Kursänderungen
+beim eigenen Broker, keine gehandelten Unzen. Die Level weichen deshalb von
+Broker zu Broker etwas ab.
+
+Der Kerzenexport aus MetaTrader 5 lässt sich direkt einlesen. Er enthält aber
+**Serverzeit**, nicht UTC. Die Zone steht in `data.timezone`: `"New_York+7"` für
+Broker, die nach US-Sommerzeit umstellen, `"Europe/Athens"` für die mit
+EU-Sommerzeit. Eine beim Export noch laufende letzte Kerze wird weggelassen.
+Mit der falschen Zone liegen
+die Sitzungen falsch.
+
+## Value
+
+Zwei Einstiege aus dem Volumenprofil des Tages, zusammen gut ein Trade am Tag.
+Alle Uhrzeiten gelten in New York, die Sommerzeit läuft mit.
+
+| Einstieg | Regel | Stop, Ziel |
+| --- | --- | --- |
+| **Ausbruch** 08:45–14:00 | Wertbereich von 18:00 bis 08:30. Eine Kerze schließt über dem VAH (long) oder unter dem VAL (short), und der Tag läuft schon 1 × ATR dorthin | 3 × ATR, 2 R |
+| **Rücksetzer** 08:00–15:00 | Laufender POC über dem von gestern: nur long, darunter nur short. Der Kurs kommt an POC oder VAH/VAL von gestern oder an den laufenden POC zurück und dreht dort | 5 × ATR, 2 R |
+
+Eine Position zur Zeit, höchstens zwei Trades am Tag, vor der Pause um 17:00
+ist alles zu.
+
+**Geprüft** auf echten 5-Minuten-Kerzen (OANDA, mit 0,20 USD Kosten je Seite).
+Die Regeln entstanden nur auf dem ersten Zeitraum, der letzte wurde einmal gerechnet:
+
+| Zeitraum | Trades | je Tag | Ø R | Zufallseinstiege |
+| --- | --- | --- | --- | --- |
+| Entwicklung, Jan 2024 bis Jun 2025 | 454 | 1,21 | +0,065 | −0,043 |
+| Auswahl, Jun 2025 bis Jan 2026 | 202 | 1,26 | +0,093 | +0,003 |
+| Schlusstest, Jan bis Dez 2026 | 279 | 1,22 | +0,078 | −0,022 |
+
+**Das ist ein Hinweis, kein Beweis.** Auf den letzten beiden Zeiträumen zusammen
+sind es +0,084 R mit einer 95-%-Spanne von −0,01 bis +0,18, null ist also nicht
+ausgeschlossen. Erst auf Papier laufen lassen. Wer Werte ändert, braucht einen
+neuen Test auf Kursen, die noch niemand gesehen hat.
+
+```bash
+python3 -m bengx_bot --bot value backtest --csv data/xauusd_m5.csv --signale
+python3 -m bengx_bot --config config.toml --bot value paper --loop
+```
+
+Das Volumen ist das Tick-Volumen des Brokers. Ein anderer Broker liefert andere
+Level und damit andere Trades.
+
 ## Assistent in Telegram
 
 Ein Bot, dem man normal schreibt. Er läuft auf derselben Maschine wie der
@@ -207,6 +293,7 @@ Ende, was er geändert hat.
 
 | Befehl | Was er tut |
 | --- | --- |
+| `/premarket [london\|newyork]` | den Pre-Market-Bericht jetzt |
 | `/stand` | Kapital, offene Positionen, Zahlen von heute und gesamt, Not-Aus |
 | `/signale [heute\|woche\|monat\|alles]` | die letzten Signale mit Pips und Grund |
 | `/regeln [bot]` | das Regelwerk im Klartext |
@@ -226,6 +313,39 @@ nur laufen: auf deinem Rechner, einem Raspberry Pi oder einem kleinen Server.
 
 Das Modell ist `claude-opus-5-5` mit niedrigem Aufwand — schnell und günstig für
 kurze Antworten. Über `BENGX_MODEL` und `BENGX_EFFORT` änderbar.
+
+### Pre-Market-Bericht
+
+Montag bis Freitag schickt der Bot dir (nur dir, nicht den Gruppen) um 07:30
+Londoner und um 09:00 New Yorker Zeit einen Chart und eine Übersicht. Das sind
+meist 8:30 und 15:00 Uhr deutscher Zeit. `/premarket` holt ihn jederzeit.
+
+| Teil | Was drinsteht |
+| --- | --- |
+| Trend | Wandern POC und Value Area von vorgestern über gestern bis Asia in eine Richtung? |
+| Level | VAH, POC, VAL für Asia, gestern, vorgestern, diese Woche, Vorwoche, die letzten 100 Kerzen; dazu der POC der längsten Konsolidierung |
+| Key Areas | ungebrochene Supply- und Demand-Zonen aus 30 min und 1 h; weiter oben, wenn Volumenlevel darin liegen |
+| Wofür wir gucken | Zone, nächstes Level, ab wann sie ungültig ist |
+
+**Kurse:** mit `MT5=1` aus dem offenen MetaTrader (nur Windows, braucht
+`MetaTrader5 tzdata pillow`; `einrichten.py` bietet sie an), sonst aus `data.csv` mit 1, 3, 5 oder
+15 Minuten. MetaTrader liefert Serverzeit; der Bot rechnet sie um. Ist sie nicht
+eindeutig, sagt er es und braucht `MT5_ZEITZONE`. Sind Kurse veraltet, kommt ein
+Hinweis statt falscher Zahlen.
+
+```bash
+python3 -m bengx_bot premarket --sitzung london --csv data/xauusd_m5.csv \
+    --jetzt 2026-12-10T07:30 --bild bericht.png      # nur ansehen, sendet nichts
+```
+
+**Aussagekraft:** Auf 721 Handelstagen sagten die drei Profile die Richtung des
+restlichen Tages nicht messbar besser voraus als die Grundrate. Der Trend
+beschreibt die Struktur, er ist kein Einstiegssignal.
+
+An 1607 berührten Key Areas drehte der Kurs in 55,5 % der Fälle, an zufälligen
+Zonen gleicher Höhe und Entfernung in 56,9 %. Ein Vorteil durch Volumenlevel darin
+war nicht nachweisbar. Wer blind an der Kante einsteigt, verlor nach Kosten im
+Schnitt 0,09 R. Nicht geprüft ist das Warten auf eine Bestätigung.
 
 ## Risiko steht über der Strategie
 
@@ -329,6 +449,17 @@ nachrechnen, was die breiteren Spreads kosten.
 | `strategy.py` | Regelwerk des Dauerläufers |
 | `swing.py` | Regelwerk des Swing-Bots |
 | `copier.py` | Signal-Kopierer samt Datei- und HTTP-Quelle |
+| `konfluenz.py` | Regelwerk des Konfluenz-Bots |
+| `value.py` | Regelwerk des Value-Bots |
+| `premarket.py` | Pre-Market-Bericht: Profile, Trend, Text |
+| `keyareas.py` | Supply- und Demand-Zonen aus 30 min und 1 h |
+| `premarket_bild.py` | der Chart zum Bericht |
+| `premarket_versand.py` | Zeitplan und Versand des Berichts |
+| `kerzenquelle.py` | 15-min-Kerzen aus MetaTrader oder CSV, in UTC |
+| `fibonacci.py` | Bewegungen finden, Fibonacci-Level rechnen |
+| `volumenprofil.py` | Seitwärtsphasen, POC, VAH und VAL |
+| `zonen.py` | Orderblocks, Angebots- und Nachfragezonen |
+| `sitzungen.py` | Sitzungen mit Zeitzone und Sommerzeit |
 | `timeframes.py` | 5m und 1h aus Minutenkerzen, Swing-Punkte, Sweeps, FVGs |
 | `bots.py` | welcher Bot läuft |
 | `risk.py` | Positionsgröße und alle Grenzen |
@@ -355,7 +486,7 @@ später auch wirklich so.
 python3 -m unittest discover -s tests -t .
 ```
 
-278 Tests. Sie decken die Indikatoren, jede einzelne Regel aller drei Bots, die
+574 Tests. Sie decken die Indikatoren, jede einzelne Regel aller Bots, die
 Zeitrahmen-Aggregation, Swing-Punkte, Sweeps und Lücken, die Risikogrenzen, die
 Kostenrechnung des Brokers, die Ausstiegslogik (kein Blick in die Zukunft, Stop
 vor Ziel, Trailing nur enger), den Backtest, das Protokollformat und die

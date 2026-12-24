@@ -8,8 +8,14 @@ import hashlib
 import json
 import tomllib
 from dataclasses import dataclass, asdict, field
+from datetime import time, tzinfo
 from pathlib import Path
 from typing import Any
+
+from .sitzungen import Sitzung, sitzungen_lesen, zeitzone
+
+
+BOT_NAMEN = ("dauerlaeufer", "swing", "kopierer", "konfluenz", "value")
 
 
 @dataclass
@@ -54,7 +60,7 @@ class StrategyConfig:
 
 @dataclass
 class BotConfig:
-    name: str = "dauerlaeufer"        # "dauerlaeufer" oder "swing"
+    name: str = "dauerlaeufer"        # einer aus BOT_NAMEN
 
 
 @dataclass
@@ -112,6 +118,152 @@ class CopyConfig:
 
 
 @dataclass
+class KonfluenzConfig:
+    """Der Konfluenz-Bot: Fibonacci trifft Volumenprofil."""
+
+    timeframe_minutes: int = 15
+    atr_period: int = 14
+
+    # Bewegungen und Fibonacci
+    fib_ratios: list[float] = field(
+        default_factory=lambda: [0.5, 0.618, 0.786, 0.882])
+    min_leg_atr: float = 5.0          # so weit muss der Kurs drehen
+    confirm_bars: int = 2             # so lange muss das Ende stehen
+    max_leg_age_bars: int = 96
+
+    # Seitwärtsphasen und Volumenprofil
+    phase_min_bars: int = 16
+    phase_max_atr: float = 4.0        # Band der Schlusskurse in ATR
+    profile_bins: int = 24
+    value_area: float = 0.70
+    profile_source: str = "leg"       # leg = Phasen in der Bewegung | recent = jüngste
+    max_profiles: int = 2             # nur bei "recent": so viele jüngste Phasen
+    profile_max_age_bars: int = 192
+    min_volume_coverage: float = 0.8  # Anteil der Kerzen mit Volumen
+
+    # Konfluenz
+    tolerance_mode: str = "range"     # atr | range (Anteil der Bewegung)
+    tolerance: float = 0.035
+    zone_required: bool = False
+    min_score: float = 1.0
+    score_extra_level: float = 0.5    # je weiterem Volumenlevel
+    score_zone: float = 1.0           # je Orderblock oder Zone
+    score_fib: float = 0.5            # Level der anderen Bewegung
+
+    # Zonen und Orderblocks
+    structure_lookback: int = 2
+    impulse_bars: int = 3
+    impulse_atr: float = 1.5
+    base_max_bars: int = 4
+    zone_max_age_bars: int = 192
+
+    # Trade
+    stop_level: float = 0.882
+    stop_buffer: float = 0.015        # Anteil der Bewegung
+    min_rr: float = 1.2               # so ist auch das 0,5 handelbar
+    min_stop_pips: float = 20.0
+    max_stop_pips: float = 600.0
+    breakeven_pips: float = 50.0      # dann Stop auf Einstand, 0 = aus
+    partial_pips: float = 100.0       # dann ein Teil raus
+    partial_fraction: float = 0.5     # so viel, 0 = kein Teilverkauf
+    max_hold_bars: int = 96
+    friday_cutoff_hour: int = 19      # UTC
+
+    # Sitzungen: "von-bis Zeitzone"
+    sessions: dict[str, str] = field(default_factory=lambda: {
+        "asien": "00:00-08:00 UTC",
+        "london": "07:00-16:00 UTC",
+        "newyork": "12:00-21:00 UTC",
+    })
+    trade_sessions: list[str] = field(
+        default_factory=lambda: ["london", "newyork"])
+
+
+def uhrzeit(text: str) -> int:
+    """"08:30" als Minuten seit Mitternacht."""
+    h, _, m = text.partition(":")
+    if not (h.isdigit() and m.isdigit() and int(h) < 24 and int(m) < 60):
+        raise ValueError(f"keine Uhrzeit: {text!r} (erwartet HH:MM)")
+    return int(h) * 60 + int(m)
+
+
+def sendezeit(text: str) -> tuple[time, tzinfo] | None:
+    """"07:30 Europe/London" als Uhrzeit und Zone; None, wenn leer."""
+    if not text.strip():
+        return None
+    uhr, _, zone = text.strip().partition(" ")
+    if not zone.strip():
+        raise ValueError(f"{text!r} braucht eine Zeitzone, "
+                         'z. B. "07:30 Europe/London"')
+    minuten = uhrzeit(uhr)
+    return time(minuten // 60, minuten % 60), zeitzone(zone.strip())
+
+
+@dataclass
+class ValueConfig:
+    """Der Value-Bot: Volumenprofil des Tages. Uhrzeiten in New York."""
+
+    timeframe_minutes: int = 5
+    atr_period: int = 48
+    price_step: float = 0.5           # USD je Preisstufe im Profil
+    value_area: float = 0.70
+    max_trades_per_day: int = 2
+    flat_at: str = "16:45"            # Schluss dieser Kerze: alles zu
+
+    # Ausbruch aus dem Wertbereich von Asien und London
+    profile_until: str = "08:30"
+    breakout_window: list[str] = field(default_factory=lambda: ["08:45", "14:00"])
+    breakout_trend_atr: float = 1.0   # so weit muss der Tag schon gelaufen sein
+    breakout_stop_atr: float = 3.0
+    breakout_min_stop_pips: float = 25.0
+    breakout_rr: float = 2.0
+    breakout_max_hold_bars: int = 48
+
+    # Rücksetzer auf ein Volumenlevel, wenn der POC wandert
+    pullback_window: list[str] = field(default_factory=lambda: ["08:00", "15:00"])
+    pullback_stop_atr: float = 5.0
+    pullback_min_stop_pips: float = 45.0
+    pullback_rr: float = 2.0
+    pullback_max_hold_bars: int = 144
+
+
+@dataclass
+class PremarketConfig:
+    """Pre-Market-Bericht für London und New York. Handelt nicht, meldet nur.
+
+    Fenster wie in `Sitzung`: "von-bis Zeitzone". Der Handelstag beginnt um
+    18:00 New York, das ist fast immer 00:00 deutscher Zeit.
+    """
+
+    timeframe_minutes: int = 15
+    asia: str = "18:00-03:00 America/New_York"
+    value_area: float = 0.70
+    price_step: float = 0.5           # USD je Preisstufe im Profil
+    live_bars: int = 100              # Profil am rechten Rand
+    zone_timeframes: list[int] = field(default_factory=lambda: [30, 60])
+    zone_impulse_bars: int = 3        # so schnell muss der Schub kommen
+    zone_impulse_atr: float = 1.5     # so groß muss er sein
+    zone_base_max_bars: int = 4       # ruhige Kerzen vor dem Schub
+    zone_lookback_days: int = 10      # Handelstage, aus denen Zonen zählen
+    zone_tolerance_atr: float = 0.25  # so nah gilt ein Volumenlevel als Treffer
+    zone_max_height_atr: float = 1.5  # in ATR auf timeframe_minutes; höhere werden verfeinert
+    zone_max_distance_atr: float = 10.0  # weiter weg vom Kurs ist heute kein Thema
+    zone_min_overlap: float = 0.5     # ab diesem Anteil der kleineren gilt: dieselbe Zone
+    zone_max_level_points: float = 6.0   # so viel zählen Volumenlevel höchstens
+    zone_structure_bars: int = 2      # Kerzen links und rechts eines Swing-Punkts
+    max_key_areas: int = 3            # je Seite im Bericht
+    consolidation_min_bars: int = 16
+    consolidation_max_atr: float = 4.0
+    atr_period: int = 14
+    max_age_minutes: int = 45         # ältere Kurse: kein Bericht, sondern Hinweis
+    send_london: str = "07:30 Europe/London"      # leer = aus
+    send_newyork: str = "09:00 America/New_York"  # leer = aus
+    grace_minutes: int = 60           # so spät darf ein Bericht noch kommen
+    image: bool = True                # Bild mitschicken, braucht Pillow
+    state_file: str = "state/premarket.json"
+
+
+@dataclass
 class RiskConfig:
     risk_per_trade: float = 0.005     # 0,5 % des Kontos je Position
     max_positions: int = 2
@@ -126,6 +278,7 @@ class DataConfig:
     csv: str = "data/xauusd_h1.csv"
     timeframe_minutes: int = 60
     warmup_bars: int = 260
+    timezone: str = "UTC"             # für Zeiten ohne Zone, z. B. MetaTrader
 
 
 @dataclass
@@ -133,6 +286,8 @@ class LiveConfig:
     enabled: bool = False             # muss bewusst eingeschaltet werden
     broker: str = "paper"             # "paper" ist der einzige fertige Anschluss
     poll_seconds: int = 60
+    retries: int = 5                  # Versuche, wenn die Kursdatei nicht lesbar ist
+    retry_seconds: float = 2.0        # erste Wartezeit, danach je verdoppelt
     killswitch_file: str = "state/KILLSWITCH"
     state_dir: str = "state"
     journal: str = "state/trades.jsonl"
@@ -147,6 +302,9 @@ class Config:
     strategy: StrategyConfig = field(default_factory=StrategyConfig)
     swing: SwingConfig = field(default_factory=SwingConfig)
     copy: CopyConfig = field(default_factory=CopyConfig)
+    konfluenz: KonfluenzConfig = field(default_factory=KonfluenzConfig)
+    value: ValueConfig = field(default_factory=ValueConfig)
+    premarket: PremarketConfig = field(default_factory=PremarketConfig)
     risk: RiskConfig = field(default_factory=RiskConfig)
     data: DataConfig = field(default_factory=DataConfig)
     live: LiveConfig = field(default_factory=LiveConfig)
@@ -179,6 +337,9 @@ class Config:
             strategy=build(StrategyConfig, "strategy"),
             swing=build(SwingConfig, "swing"),
             copy=build(CopyConfig, "copy"),
+            konfluenz=build(KonfluenzConfig, "konfluenz"),
+            value=build(ValueConfig, "value"),
+            premarket=build(PremarketConfig, "premarket"),
             risk=build(RiskConfig, "risk"),
             data=build(DataConfig, "data"),
             live=build(LiveConfig, "live"),
@@ -188,11 +349,18 @@ class Config:
 
     def validate(self) -> None:
         s, r, m = self.strategy, self.risk, self.market
-        if self.bot.name not in ("dauerlaeufer", "swing", "kopierer"):
+        if self.bot.name not in BOT_NAMEN:
             raise ValueError(f"unbekannter Bot: {self.bot.name!r} "
-                             "(erlaubt: dauerlaeufer, swing, kopierer)")
+                             f"(erlaubt: {', '.join(BOT_NAMEN)})")
         self._validate_swing()
         self._validate_copy()
+        self._validate_konfluenz()
+        self._validate_value()
+        self._validate_premarket()
+        zeitzone(self.data.timezone)
+        if self.live.retries < 1 or self.live.retry_seconds < 0:
+            raise ValueError("live.retries muss mindestens 1 sein, "
+                             "retry_seconds nicht negativ")
         if m.pip <= 0:
             raise ValueError("market.pip muss größer als 0 sein")
         if s.breakout < 2:
@@ -252,6 +420,120 @@ class Config:
         if self.bot.name == "kopierer" and c.source == "http" and not c.url:
             raise ValueError("copy.source ist \"http\", aber copy.url ist leer")
 
+    def _validate_value(self) -> None:
+        v = self.value
+        for name in ("breakout_window", "pullback_window"):
+            fenster = getattr(v, name)
+            if len(fenster) != 2 or uhrzeit(fenster[0]) >= uhrzeit(fenster[1]):
+                raise ValueError(f"value.{name} braucht Anfang und Ende")
+        if not (uhrzeit(v.profile_until) <= uhrzeit(v.breakout_window[0])
+                and uhrzeit(v.breakout_window[1]) <= uhrzeit(v.flat_at) < 18 * 60
+                and uhrzeit(v.pullback_window[1]) <= uhrzeit(v.flat_at)):
+            raise ValueError("value: erst profile_until, dann die Fenster, dann "
+                             "flat_at, alles vor 18:00")
+        if not 0 < v.value_area <= 1:
+            raise ValueError("value.value_area muss zwischen 0 und 1 liegen")
+        for name in ("timeframe_minutes", "atr_period", "price_step",
+                     "max_trades_per_day", "breakout_stop_atr", "breakout_rr",
+                     "breakout_min_stop_pips", "breakout_max_hold_bars",
+                     "pullback_stop_atr", "pullback_rr", "pullback_min_stop_pips",
+                     "pullback_max_hold_bars"):
+            if getattr(v, name) <= 0:
+                raise ValueError(f"value.{name} muss größer als 0 sein")
+
+    def _validate_premarket(self) -> None:
+        p = self.premarket
+        for name in ("asia", "send_london", "send_newyork", "state_file"):
+            if not isinstance(getattr(p, name), str):
+                raise ValueError(f"premarket.{name} muss Text in "
+                                 "Anführungszeichen sein")
+        try:
+            zeitzone("America/New_York")
+            zonendaten = True
+        except ValueError:      # Windows ohne tzdata: die anderen Bots laufen trotzdem
+            zonendaten = False
+        if zonendaten:
+            try:
+                Sitzung.lesen("asia", p.asia)
+                sendezeit(p.send_london)
+                sendezeit(p.send_newyork)
+            except ValueError as exc:
+                raise ValueError(f"premarket: {exc}") from exc
+        if not p.state_file.strip():
+            raise ValueError("premarket.state_file darf nicht leer sein")
+        for name in ("timeframe_minutes", "price_step", "live_bars",
+                     "zone_impulse_bars", "zone_impulse_atr", "zone_base_max_bars",
+                     "zone_lookback_days", "zone_max_height_atr",
+                     "zone_max_distance_atr", "zone_min_overlap",
+                     "zone_structure_bars", "max_key_areas",
+                     "consolidation_min_bars", "consolidation_max_atr",
+                     "atr_period", "max_age_minutes", "grace_minutes"):
+            if getattr(p, name) <= 0:
+                raise ValueError(f"premarket.{name} muss größer als 0 sein")
+        if p.grace_minutes >= 24 * 60:
+            raise ValueError("premarket.grace_minutes muss unter einem Tag liegen")
+        if p.timeframe_minutes != 15:
+            raise ValueError("premarket.timeframe_minutes muss 15 sein, "
+                             "die Kursquelle liefert nur 15-Minuten-Kerzen")
+        if p.zone_tolerance_atr < 0 or p.zone_max_level_points < 0:
+            raise ValueError("premarket.zone_tolerance_atr und zone_max_level_points "
+                             "dürfen nicht negativ sein")
+        if not 0 < p.value_area <= 1 or p.zone_min_overlap > 1:
+            raise ValueError("premarket: value_area und zone_min_overlap sind "
+                             "Anteile zwischen 0 und 1")
+        if not p.zone_timeframes or any(
+                m <= 0 or m % p.timeframe_minutes for m in p.zone_timeframes):
+            raise ValueError("premarket.zone_timeframes braucht Vielfache von "
+                             "timeframe_minutes")
+
+    def _validate_konfluenz(self) -> None:
+        k = self.konfluenz
+        if not k.fib_ratios or not all(0 < r <= 1 for r in k.fib_ratios):
+            raise ValueError("konfluenz.fib_ratios braucht Zahlen über 0 bis 1")
+        if not 0 < k.stop_level <= 1.5 or k.stop_buffer < 0:
+            raise ValueError("konfluenz: stop_level muss zwischen 0 und 1,5 liegen, "
+                             "stop_buffer darf nicht negativ sein")
+        if min(k.fib_ratios) >= k.stop_level:
+            raise ValueError("konfluenz: mindestens ein Fibonacci-Level muss vor "
+                             "dem stop_level liegen")
+        if k.tolerance_mode not in ("atr", "range"):
+            raise ValueError("konfluenz.tolerance_mode muss atr oder range sein")
+        if k.profile_source not in ("leg", "recent"):
+            raise ValueError("konfluenz.profile_source muss leg oder recent sein")
+        if k.tolerance < 0:
+            raise ValueError("konfluenz.tolerance darf nicht negativ sein")
+        if not 0 < k.value_area <= 1 or not 0 <= k.min_volume_coverage <= 1:
+            raise ValueError("konfluenz: value_area und min_volume_coverage "
+                             "sind Anteile zwischen 0 und 1")
+        for name in ("timeframe_minutes", "atr_period", "confirm_bars",
+                     "max_leg_age_bars", "phase_min_bars", "max_profiles",
+                     "profile_max_age_bars", "structure_lookback",
+                     "impulse_bars", "base_max_bars", "zone_max_age_bars",
+                     "max_hold_bars"):
+            if getattr(k, name) < 1:
+                raise ValueError(f"konfluenz.{name} muss mindestens 1 sein")
+        if k.profile_bins < 3:
+            raise ValueError("konfluenz.profile_bins muss mindestens 3 sein")
+        for name in ("min_leg_atr", "phase_max_atr", "impulse_atr", "min_rr"):
+            if getattr(k, name) <= 0:
+                raise ValueError(f"konfluenz.{name} muss größer als 0 sein")
+        if k.breakeven_pips < 0 or k.partial_pips < 0:
+            raise ValueError("konfluenz.breakeven_pips und partial_pips dürfen "
+                             "nicht negativ sein")
+        if not 0 <= k.partial_fraction < 1:
+            raise ValueError("konfluenz.partial_fraction muss zwischen 0 und 1 liegen")
+        if k.partial_fraction > 0 and not 0 < k.breakeven_pips <= k.partial_pips:
+            raise ValueError("konfluenz.breakeven_pips muss über 0 und höchstens "
+                             "partial_pips sein, wenn ein Teil verkauft wird")
+        if k.min_stop_pips >= k.max_stop_pips:
+            raise ValueError("konfluenz.min_stop_pips muss kleiner als "
+                             "max_stop_pips sein")
+        sitzungen_lesen(k.sessions)
+        fremd = set(k.trade_sessions) - set(k.sessions)
+        if fremd or not k.trade_sessions:
+            raise ValueError("konfluenz.trade_sessions muss Namen aus sessions "
+                             f"enthalten, unbekannt: {sorted(fremd)}")
+
     def to_dict(self) -> dict[str, Any]:
         return {k: asdict(v) for k, v in asdict(self).items()} if False else asdict(self)
 
@@ -270,5 +552,11 @@ class Config:
             "copy": asdict(self.copy),
             "risk": asdict(self.risk),
         }
+        # Nur für den eigenen Bot: sonst würden die Freigaben und gespeicherten
+        # Zustände der anderen Bots ungültig, obwohl sich dort nichts ändert.
+        if self.bot.name == "konfluenz":
+            relevant["konfluenz"] = asdict(self.konfluenz)
+        if self.bot.name == "value":
+            relevant["value"] = asdict(self.value)
         blob = json.dumps(relevant, sort_keys=True, separators=(",", ":"))
         return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]

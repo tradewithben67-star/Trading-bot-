@@ -103,6 +103,11 @@ Sie führt dich durch fünf Schritte:
    Die Folgefrage „Ohne Rückfrage?" beantworte mit **Nein**, solange du
    dich nicht hundertprozentig darauf verlässt.
 
+Mit MetaTrader kommt auch der **Pre-Market-Bericht** von selbst: Montag bis
+Freitag um 8:30 Uhr für London und um 15:00 Uhr für New York, nur an dich.
+Die Pakete `tzdata` und `pillow` bietet die Einrichtung dafür mit an.
+`/premarket` schickt ihn sofort.
+
 Danach prüft sie von selbst. Fehlt etwas, **startet sie den Bot nicht**
 und sagt dir genau, was. Mach davon ein Foto und schick es mir.
 

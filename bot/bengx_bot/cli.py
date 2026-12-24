@@ -8,30 +8,36 @@
     python -m bengx_bot report                    Zahlen aus dem Protokoll
     python -m bengx_bot export                    signals.json neu schreiben
     python -m bengx_bot telegram                  den Assistenten in Telegram betreiben
+    python -m bengx_bot premarket --sitzung london  Pre-Market-Bericht anzeigen
     python -m bengx_bot pruefen                   prüft Token, Schlüssel und Modelle
     python -m bengx_bot rules                     das Regelwerk im Klartext
     python -m bengx_bot --bot swing rules         das Regelwerk des Swing-Bots
     python -m bengx_bot --bot kopierer rules      das Regelwerk des Kopierers
+    python -m bengx_bot --bot konfluenz rules     das Regelwerk des Konfluenz-Bots
+    python -m bengx_bot --bot value rules         das Regelwerk des Value-Bots
 
 Welcher Bot läuft, steht in der Konfiguration unter [bot] name und lässt sich
 mit --bot überschreiben. Der Dauerläufer arbeitet auf Stundenkerzen, der
-Swing-Bot auf Minutenkerzen, aus denen er 5m und 1h selbst rechnet, und der
-Kopierer spiegelt fremde Signale aus einer signals.json.
+Swing-Bot auf Minutenkerzen, aus denen er 5m und 1h selbst rechnet, der
+Konfluenz-Bot auf 15-Minuten-Kerzen mit Volumen, und der Kopierer spiegelt
+fremde Signale aus einer signals.json.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import logging
 import sys
 from dataclasses import asdict
 from pathlib import Path
 
 from .backtest import run_backtest
-from .config import Config
+from .config import BOT_NAMEN, Config
 from .data import load_csv, synthetic
 from .journal import Journal, signals_payload, stats, write_signals
 from .runner import LiveGateError, Runner, backtest_path
+from .sitzungen import zeitzone
 
 
 def _load(args) -> Config:
@@ -48,14 +54,23 @@ def _candles(cfg: Config, args):
     if getattr(args, "synthetic", None):
         print(f"Erfundene Kerzen ({args.synthetic}) — nur zur Prüfung der Mechanik.\n",
               file=sys.stderr)
-        return synthetic(args.synthetic, seed=getattr(args, "seed", 7))
-    return load_csv(cfg.data.csv)
+        minuten = {"konfluenz": cfg.konfluenz.timeframe_minutes,
+                   "value": cfg.value.timeframe_minutes}.get(cfg.bot.name, 60)
+        return synthetic(args.synthetic, seed=getattr(args, "seed", 7),
+                         minutes=minuten)
+    return load_csv(cfg.data.csv, zeitzone(cfg.data.timezone))
 
 
 def cmd_backtest(args) -> int:
     cfg = _load(args)
     result = run_backtest(cfg, _candles(cfg, args))
     print(result.report())
+    if args.signale:
+        print("\nSignale:")
+        for s in result.signals:
+            print(f"  {s['ts'][:16]}  {s['side']:<5}  {s['entry']:.2f}  "
+                  f"Stop {s['stop']:.2f}  Ziel {s['target']:.2f}  "
+                  f"[{s['result']}]  {s['reason']}")
     if args.save:
         if getattr(args, "synthetic", None):
             print("\nNicht gespeichert: ein Backtest auf erfundenen Daten ist keine "
@@ -199,6 +214,90 @@ Dazu gelten alle Risikogrenzen: höchstens {r.max_positions} Positionen,
 kein Einstieg ab {r.drawdown_stop:.1%}, Not-Aus über {cfg.live.killswitch_file}.""")
 
 
+def _rules_value(cfg: Config) -> str:
+    v, r = cfg.value, cfg.risk
+    return (f"""Value — Regelwerk {cfg.fingerprint()}
+
+{v.timeframe_minutes}-Minuten-Kerzen mit Volumen, alle Uhrzeiten in New York.
+Der Handelstag beginnt um 18:00.
+
+1. Ausbruch ({v.breakout_window[0]} bis {v.breakout_window[1]})
+  Profil       Volumen von 18:00 bis {v.profile_until}, Wertbereich {v.value_area:.0%}
+  Einstieg     eine Kerze schließt über dem VAH (long) oder unter dem VAL (short)
+  Filter       der Tag ist schon {v.breakout_trend_atr:g} × ATR in diese Richtung gelaufen
+  Stop         {v.breakout_stop_atr:g} × ATR, mindestens {v.breakout_min_stop_pips:g} Pips
+  Ziel         {v.breakout_rr:g} R, höchstens {v.breakout_max_hold_bars} Kerzen
+
+2. Rücksetzer ({v.pullback_window[0]} bis {v.pullback_window[1]})
+  Richtung     laufender POC über dem von gestern: nur long, darunter: nur short
+  Einstieg     Rücklauf an POC oder VAH/VAL von gestern oder den laufenden POC,
+               die Kerze dreht dort und schließt wieder auf der Trendseite
+  Stop         {v.pullback_stop_atr:g} × ATR, mindestens {v.pullback_min_stop_pips:g} Pips
+  Ziel         {v.pullback_rr:g} R, höchstens {v.pullback_max_hold_bars} Kerzen
+  Je Level     höchstens einmal am Tag
+
+Für beide: eine Position zur Zeit, höchstens {v.max_trades_per_day} Trades am Tag,
+{v.flat_at} ist alles zu.
+
+Risiko (steht über der Strategie):
+  je Trade     {r.risk_per_trade:.2%} des Kontos
+  Tagesverlust Schluss ab {r.daily_loss_limit:.1%}
+  Drawdown     ab {r.drawdown_halve:.1%} halbe Größe, ab {r.drawdown_stop:.1%} kein Einstieg
+  Not-Aus      Datei {cfg.live.killswitch_file} anlegen""")
+
+
+def _rules_konfluenz(cfg: Config) -> str:
+    k, r = cfg.konfluenz, cfg.risk
+    stop = k.stop_level + k.stop_buffer
+    davor = [x for x in sorted(k.fib_ratios) if x < k.stop_level]
+    geht = [x for x in davor if x / (stop - x) >= k.min_rr]
+    einstieg = ", ".join(f"{x:g}" for x in geht) or "keinem Level"
+    if zu_nah := [x for x in davor if x not in geht]:
+        einstieg += (f"\n               ({', '.join(f'{x:g}' for x in zu_nah)} "
+                     f"erreicht mit diesem Stop nie 1:{k.min_rr:g})")
+    tol = (f"{k.tolerance:g} × ATR" if k.tolerance_mode == "atr"
+           else f"{k.tolerance:.1%} der Bewegung")
+    phasen = ("Seitwärtsphasen in der Bewegung" if k.profile_source == "leg"
+              else f"letzten {k.max_profiles} Seitwärtsphasen")
+    sitzungen = "\n".join(
+        f"               {n}: {t}{'' if n in k.trade_sessions else '  (kein Einstieg)'}"
+        for n, t in k.sessions.items())
+    return (f"""Konfluenz — Regelwerk {cfg.fingerprint()}
+
+Gehandelt wird nur, wo ein Fibonacci-Level auf ein Volumenlevel trifft:
+
+  Bewegung     die letzte ab {k.min_leg_atr:g} × ATR und die davor,
+               höchstens {k.max_leg_age_bars} Kerzen alt
+  Fibonacci    Einstieg an {einstieg}
+  Volumen      POC, VAH, VAL ({k.value_area:.0%}) der {phasen}
+               (ab {k.phase_min_bars} Kerzen, Schlusskurse in {k.phase_max_atr:g} × ATR)
+  Konfluenz    höchstens {tol} auseinander
+  Zone/OB      {"Pflicht" if k.zone_required else "erhöht nur die Punktzahl"}, mindestens {k.min_score:g} Punkte
+  Richtung     in Richtung der Bewegung, nie long und short zugleich
+
+Der Trade:
+  Einstieg     Limit auf dem Fibonacci-Level
+  Stop         hinter {k.stop_level:g}, Puffer {k.stop_buffer:.1%} der Bewegung,
+               erlaubt zwischen {k.min_stop_pips:g} und {k.max_stop_pips:g} Pips
+  Einstand     Stop auf Einstieg {f"ab {k.breakeven_pips:g} Pips" if k.breakeven_pips else "aus"}
+  Teilgewinn   {f"{k.partial_fraction:.0%} raus bei {k.partial_pips:g} Pips" if k.partial_fraction else "aus"}
+  Ziel         das Ende der Bewegung, dort der Rest raus
+  CRV          mindestens 1:{k.min_rr:g}, sonst kein Trade
+  Haltedauer   höchstens {k.max_hold_bars} Kerzen, freitags bis {k.friday_cutoff_hour:02d}:00 UTC
+  Je Bewegung  höchstens ein Trade
+  Sitzungen
+{sitzungen}
+
+Risiko (steht über der Strategie):
+  je Trade     {r.risk_per_trade:.2%} des Kontos
+  Positionen   höchstens {r.max_positions} gleichzeitig
+  Tagesverlust Schluss ab {r.daily_loss_limit:.1%}
+  Drawdown     ab {r.drawdown_halve:.1%} halbe Größe, ab {r.drawdown_stop:.1%} kein Einstieg
+  Not-Aus      Datei {cfg.live.killswitch_file} anlegen
+
+Der Bot braucht {k.timeframe_minutes}-Minuten-Kerzen mit Volumen.""")
+
+
 def _rules_main(cfg: Config) -> str:
     s, r = cfg.strategy, cfg.risk
     return (f"""Dauerläufer — Regelwerk {cfg.fingerprint()}
@@ -236,16 +335,92 @@ def rules_for(config: Config, name: str | None = None) -> str:
         return _rules_copy(config)
     if gewaehlt == "swing":
         return _rules_swing(config)
+    if gewaehlt == "konfluenz":
+        return _rules_konfluenz(config)
+    if gewaehlt == "value":
+        return _rules_value(config)
     if gewaehlt == "dauerlaeufer":
         return _rules_main(config)
     raise ValueError(f"Unbekannter Bot: {name!r} "
-                     "(dauerlaeufer, swing oder kopierer)")
+                     f"(erlaubt: {', '.join(BOT_NAMEN)})")
 
 
 def cmd_rules(args) -> int:
     cfg = _load(args)
     print(rules_for(cfg))
     return 0
+
+
+def cmd_premarket(args) -> int:
+    """Druckt den Bericht. Verschickt nichts."""
+    import os
+    from datetime import datetime, timedelta, timezone
+
+    from . import premarket
+    from .kerzenquelle import SPANNE, CsvQuelle, quelle_aus
+    from .telegram import load_env_file
+
+    cfg = _load(args)
+    jetzt = datetime.now(timezone.utc)
+    if args.jetzt:
+        jetzt = datetime.fromisoformat(args.jetzt)
+        if jetzt.tzinfo is None:
+            jetzt = jetzt.replace(tzinfo=timezone.utc)
+        jetzt = jetzt.astimezone(timezone.utc)
+    minuten = cfg.premarket.timeframe_minutes
+    if args.csv:
+        # Wie die CSV-Quelle, aber für jeden Zeitpunkt in der Datei.
+        quelle = CsvQuelle(cfg.data.csv, cfg.data.timezone)
+        candles = quelle._zusammenfassen([
+            c for c in load_csv(cfg.data.csv, zeitzone(cfg.data.timezone))
+            if jetzt - SPANNE <= c.ts < jetzt])
+    else:
+        umgebung = {**load_env_file(args.env or ".env"),
+                    **{k: v for k, v in os.environ.items() if v}}
+        try:
+            candles = quelle_aus(cfg, umgebung).laden()
+        except ConnectionError as exc:
+            print(f"Keine Kursdaten: {exc}", file=sys.stderr)
+            return 1
+    candles = [c for c in candles if c.ts + timedelta(minutes=minuten) <= jetzt]
+    pm = premarket.berechnen(candles, args.sitzung, jetzt, cfg.premarket)
+    print(premarket.text(pm))
+    if args.bild:
+        from . import premarket_bild
+        png = premarket_bild.zeichnen(pm, candles, cfg.premarket)
+        if not png:
+            print("Kein Bild entstanden. Fehlt Pillow? pip install pillow",
+                  file=sys.stderr)
+            return 1
+        ziel = Path(args.bild)
+        ziel.parent.mkdir(parents=True, exist_ok=True)
+        ziel.write_bytes(png)
+        print(f"Bild: {ziel}", file=sys.stderr)
+    return 0
+
+
+def _premarket_versand(cfg: Config, umgebung: dict[str, str], netz, chat_id: str):
+    """Der Versand oder None. Ohne ihn läuft der Bot trotzdem."""
+    try:
+        from .kerzenquelle import quelle_aus
+        from .premarket_versand import NAMEN, Versand
+
+        quelle = quelle_aus(cfg, umgebung)
+        pfad = getattr(quelle, "pfad", None)
+        if pfad is not None and not Path(pfad).exists():
+            raise ValueError(f"MT5=1 ist nicht gesetzt und {pfad} gibt es nicht")
+        versand = Versand(cfg, quelle, netz, chat_id)
+        if not versand.erlaubt():
+            raise ValueError("TELEGRAM_CHAT_ID muss dein eigener Chat sein, "
+                             "keine Gruppe")
+        zeiten = [f"{NAMEN[s]} {t:%d.%m. %H:%M} ({t.tzinfo})"
+                  for s, t in versand.naechste_zeiten()]
+        print("Pre-Market: " + (", ".join(zeiten) or "nur auf /premarket")
+              + f", Kurse aus {quelle.name}", file=sys.stderr)
+        return versand
+    except Exception as exc:
+        print(f"Pre-Market: aus, {exc}", file=sys.stderr)
+        return None
 
 
 def cmd_telegram(args) -> int:
@@ -315,7 +490,8 @@ def cmd_telegram(args) -> int:
         print("MetaTrader: aus (MT5=1 in bot/.env schaltet es ein)",
               file=sys.stderr)
 
-    bot = TelegramBot(cfg, tg, netz, verteiler, bruecke)
+    versand = _premarket_versand(cfg, umgebung, netz, tg.chat_id)
+    bot = TelegramBot(cfg, tg, netz, verteiler, bruecke, versand)
     if args.once:
         print(f"{bot.poll_once()} Nachricht(en) verarbeitet.")
         return 0
@@ -429,11 +605,14 @@ def cmd_selftest(args) -> int:
     print("Selbsttest auf erfundenen Daten — kein Aussagewert über den Markt.\n")
     ok = True
     first = None
-    for name, bars, seed in (("dauerlaeufer", 3000, 3), ("swing", 30000, 9)):
+    for name, bars, seed in (("dauerlaeufer", 3000, 3), ("swing", 30000, 9),
+                             ("konfluenz", 6000, 3), ("value", 12000, 3)):
         cfg = Config()
         cfg.bot.name = name
         cfg.validate()
-        result = run_backtest(cfg, synthetic(bars, seed=seed, minutes=1))
+        minuten = {"konfluenz": cfg.konfluenz.timeframe_minutes,
+                   "value": cfg.value.timeframe_minutes}.get(name, 1)
+        result = run_backtest(cfg, synthetic(bars, seed=seed, minutes=minuten))
         print(result.report())
         print()
         ok = ok and result.bars == bars
@@ -468,8 +647,11 @@ def build_parser() -> argparse.ArgumentParser:
         description="BENGX Dauerläufer — regelbasierter Bot für XAU/USD",
     )
     p.add_argument("--config", help="Pfad zur TOML-Konfiguration")
-    p.add_argument("--bot", choices=("dauerlaeufer", "swing", "kopierer"),
+    p.add_argument("--bot", choices=BOT_NAMEN,
                    help="welcher Bot (überschreibt bot.name)")
+    p.add_argument("--log", choices=("debug", "info", "warning", "error"),
+                   default="warning",
+                   help="wie viel ins Protokoll auf stderr geht (Standard: warning)")
     sub = p.add_subparsers(dest="command", required=True)
 
     b = sub.add_parser("backtest", help="Regelwerk über historische Kerzen rechnen")
@@ -479,6 +661,8 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--seed", type=int, default=7)
     b.add_argument("--save", action="store_true",
                    help="Bericht ablegen; nur damit ist der Live-Betrieb freigegeben")
+    b.add_argument("--signale", action="store_true",
+                   help="jedes Signal mit Grund auflisten")
     b.add_argument("--json", help="Ergebnis zusätzlich als JSON schreiben")
     b.set_defaults(func=cmd_backtest)
 
@@ -505,6 +689,16 @@ def build_parser() -> argparse.ArgumentParser:
                     help="einmal abrufen statt dauerhaft zu laufen")
     tg.set_defaults(func=cmd_telegram)
 
+    pm = sub.add_parser("premarket",
+                        help="Pre-Market-Bericht anzeigen, verschickt nichts")
+    pm.add_argument("--sitzung", choices=("london", "newyork"), required=True)
+    pm.add_argument("--csv", help="Kursdatei statt der eingestellten Quelle")
+    pm.add_argument("--jetzt", metavar="ISO",
+                    help="Zeitpunkt des Berichts, ohne Zone in UTC")
+    pm.add_argument("--bild", metavar="DATEI", help="Bild als PNG speichern")
+    pm.add_argument("--env", help="Datei mit den Zugangsdaten (Standard: .env)")
+    pm.set_defaults(func=cmd_premarket)
+
     pr = sub.add_parser("pruefen", help="prüft Token, Schlüssel und Modelle")
     pr.add_argument("--env", help="Datei mit den Zugangsdaten (Standard: .env)")
     pr.add_argument("--schnell", action="store_true",
@@ -519,6 +713,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    logging.basicConfig(level=args.log.upper(), stream=sys.stderr,
+                        format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     try:
         return args.func(args)
     except (LiveGateError, FileNotFoundError, ValueError) as exc:

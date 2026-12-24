@@ -28,11 +28,14 @@ Zugangsdaten kommen aus der Umgebung, nie aus dem Repository:
 
 from __future__ import annotations
 
+import http.client
 import json
+import mimetypes
 import os
 import time
 import urllib.error
 import urllib.request
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol, Sequence
@@ -52,6 +55,10 @@ DOPPELT = (
     "Schließ alle anderen schwarzen Fenster — auch die aus einer "
     "älteren Entpackung — und starte dann neu. Solange zwei laufen, "
     "nimmt der eine dem anderen die Nachrichten weg.")
+
+
+class Ungewiss(ConnectionError):
+    """Abgeschickt, aber ohne brauchbare Antwort: vielleicht angekommen."""
 
 
 class Umgezogen(ConnectionError):
@@ -106,6 +113,8 @@ def load_env_file(path: str | Path) -> dict[str, str]:
 # ---- Verbindung ----------------------------------------------------------
 class Transport(Protocol):
     def call(self, method: str, payload: dict[str, Any]) -> dict[str, Any]: ...
+    def upload(self, method: str, felder: dict[str, Any], feld: str,
+               dateiname: str, daten: bytes) -> dict[str, Any]: ...
     def download(self, file_path: str) -> bytes: ...
 
 
@@ -115,26 +124,61 @@ class HttpTransport:
     timeout: float = 70.0
 
     def call(self, method: str, payload: dict[str, Any]) -> dict[str, Any]:
-        data = json.dumps(payload).encode("utf-8")
-        request = urllib.request.Request(
-            f"{API}/bot{self.token}/{method}", data=data,
-            headers={"Content-Type": "application/json"})
+        return self._anfrage(method, json.dumps(payload).encode("utf-8"),
+                             "application/json", payload.get("chat_id", "?"))
+
+    def upload(self, method: str, felder: dict[str, Any], feld: str,
+               dateiname: str, daten: bytes) -> dict[str, Any]:
+        """Schickt eine Datei als multipart/form-data, etwa mit sendPhoto."""
+        grenze = uuid.uuid4().hex
+        name = "".join("_" if z in '"\\\r\n' else z for z in dateiname)
+        art = mimetypes.guess_type(name)[0] or "application/octet-stream"
+        teile = [f'--{grenze}\r\nContent-Disposition: form-data; name="{k}"'
+                 f"\r\n\r\n{v}\r\n".encode("utf-8") for k, v in felder.items()]
+        teile += [f'--{grenze}\r\nContent-Disposition: form-data; name="{feld}"; '
+                  f'filename="{name}"\r\nContent-Type: {art}\r\n\r\n'.encode("utf-8"),
+                  daten, f"\r\n--{grenze}--\r\n".encode("ascii")]
+        return self._anfrage(method, b"".join(teile),
+                             f"multipart/form-data; boundary={grenze}",
+                             felder.get("chat_id", "?"))
+
+    def _ohne_token(self, text: Any) -> str:
+        return str(text).replace(self.token, "***") if self.token else str(text)
+
+    def _anfrage(self, method: str, data: bytes, art: str,
+                 chat_id: Any) -> dict[str, Any]:
         try:
+            request = urllib.request.Request(
+                f"{API}/bot{self.token}/{method}", data=data,
+                headers={"Content-Type": art})
             with urllib.request.urlopen(request, timeout=self.timeout) as answer:
                 return json.loads(answer.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
-            roh = exc.read().decode("utf-8", "replace")
+            try:
+                roh = exc.read().decode("utf-8", "replace")
+            except (OSError, http.client.HTTPException):
+                roh = ""
             neu = _umgezogen_nach(roh)
             if neu:
-                raise Umgezogen(payload.get("chat_id", "?"), neu) from exc
+                raise Umgezogen(chat_id, neu) from exc
             # Telegrams eigener Text dazu ist englisch und sagt einem
             # Menschen nichts. Das hier ist die häufigste Ursache.
             if exc.code == 409:
                 raise ConnectionError(DOPPELT) from exc
+            art_fehler = Ungewiss if exc.code >= 500 else ConnectionError
+            raise art_fehler(self._ohne_token(
+                f"Telegram antwortet {exc.code}: {roh[:300]}")) from exc
+        except urllib.error.URLError as exc:      # gar nicht erst angekommen
+            raise ConnectionError(self._ohne_token(
+                f"Telegram nicht erreichbar: {exc}")) from exc
+        except (http.client.InvalidURL, UnicodeEncodeError):
+            # Diese Fehler nennen die Adresse samt Token, daher `from None`.
             raise ConnectionError(
-                f"Telegram antwortet {exc.code}: {roh[:300]}") from exc
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            raise ConnectionError(f"Telegram nicht erreichbar: {exc}") from exc
+                "TELEGRAM_TOKEN enthält Zeichen, die dort nicht "
+                "hingehören.") from None
+        except (OSError, http.client.HTTPException, ValueError) as exc:
+            raise Ungewiss(self._ohne_token(
+                f"Telegram nicht erreichbar: {exc}")) from exc
 
     def download(self, file_path: str) -> bytes:
         url = f"{API}/file/bot{self.token}/{file_path}"
@@ -154,6 +198,7 @@ class FakeTransport:
         self.files = files or {}
         self.sent: list[dict[str, Any]] = []
         self.calls: list[tuple[str, dict[str, Any]]] = []
+        self.uploads: list[dict[str, Any]] = []
         self.links = 0
 
     def call(self, method, payload):
@@ -173,6 +218,12 @@ class FakeTransport:
         if method in ("banChatMember", "unbanChatMember"):
             return {"ok": True, "result": True}
         return {"ok": True, "result": {}}
+
+    def upload(self, method, felder, feld, dateiname, daten):
+        self.uploads.append({"method": method, "felder": dict(felder), "feld": feld,
+                             "dateiname": dateiname, "daten": daten})
+        return {"ok": True, "result": {
+            "message_id": len(self.sent) + len(self.uploads)}}
 
     def download(self, file_path):
         return self.files.get(file_path.split("/")[-1], b"")
@@ -199,6 +250,8 @@ Befehle:
 /gruppen     was eingerichtet ist und was heute noch frei ist
 /signale     die letzten Signale
 /rueckblick  den Tagesrückblick jetzt schicken
+/premarket   den Pre-Market-Bericht jetzt, für die nächste Sitzung
+/premarket london | newyork    für eine bestimmte
 /einladung vip Max     Einladungslink, gilt einmal
 /regeln      das Regelwerk eines Bots
 /aus /an     Not-Aus für den Handelsbot
@@ -216,12 +269,14 @@ class TelegramBot:
     def __init__(self, config: Config, settings: TelegramSettings,
                  transport: Transport,
                  verteiler: Verteiler | None = None,
-                 bruecke: Any = None) -> None:
+                 bruecke: Any = None,
+                 versand: Any = None) -> None:
         self.cfg = config
         self.tg = settings
         self.net = transport
         self.verteiler = verteiler
         self.bruecke = bruecke
+        self.versand = versand
         self.offset = 0
 
     # ---- Zugang ---------------------------------------------------------
@@ -355,6 +410,9 @@ class TelegramBot:
             return [f"Rückblick für {raus['tag']} verschickt an "
                     f"{', '.join(raus['gruppen'])} ({raus['signale']} Signale)."]
 
+        if befehl == "/premarket":
+            return self._premarket(rest)
+
         if befehl == "/einladung":
             woerter = rest.split()
             if not woerter:
@@ -418,6 +476,24 @@ class TelegramBot:
             return ["Der Not-Aus war nicht gesetzt."]
 
         return [f"Den Befehl {befehl} kenne ich nicht. /hilfe zeigt die Liste."]
+
+    def _premarket(self, rest: str) -> list[str]:
+        if self.versand is None:
+            return ["Der Pre-Market-Bericht ist hier nicht eingerichtet. "
+                    "Der Grund steht beim Start im Fenster des Bots."]
+        wunsch = "".join(z for z in rest.lower() if z.isalnum())
+        sitzung = {"": "", "london": "london", "newyork": "newyork",
+                   "ny": "newyork"}.get(wunsch)
+        if sitzung is None:
+            return ["So: /premarket london  oder  /premarket newyork"]
+        try:
+            self.versand.senden(sitzung or self.versand.naechste_sitzung())
+        except Ungewiss:
+            return ["Telegram hat den Bericht nicht bestätigt. Falls er oben "
+                    "fehlt oder unvollständig ist, schreib /premarket noch einmal."]
+        except (ValueError, ConnectionError) as exc:
+            return [f"Kein Bericht verschickt. {exc}"]
+        return []                                 # der Bericht ist die Antwort
 
     # ---- Betrieb ----------------------------------------------------------
     def send(self, chat_id: str, text: str) -> None:
@@ -488,8 +564,13 @@ class TelegramBot:
         return "\n".join(zeilen)
 
     def nebenbei(self) -> None:
-        """Was ohne Zutun passiert: Trades, wartende Signale, Rückblick."""
+        """Was ohne Zutun passiert: Trades, Pre-Market, wartende Signale, Rückblick."""
         self.neue_trades()
+        if self.versand is not None:
+            try:
+                self.versand.nebenbei()
+            except Exception as exc:              # der Bericht darf nichts reißen
+                print(f"Pre-Market nicht erledigt: {exc}", flush=True)
         if self.verteiler is None:
             return
         try:
